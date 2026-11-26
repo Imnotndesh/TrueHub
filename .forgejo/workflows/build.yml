@@ -1,0 +1,207 @@
+name: android-release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+concurrency:
+  group: android-release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Cache Gradle downloads and build cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.gradle/buildOutputCleanup
+            .gradle/configuration-cache
+          key: gradle-release-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'gradle/libs.versions.toml') }}
+          restore-keys: |
+            gradle-release-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+
+      - name: Make gradlew executable
+        run: chmod +x ./gradlew
+
+      - name: Resolve version from tag
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="dev-$(date +%Y%m%d%H%M%S)"
+          fi
+          VERSION_NAME=$(echo "$TAG" | sed 's/^v//')
+          case "$TAG" in
+            *-rc*|*-RC*|*-beta*|*-Beta*|*-BETA*) CHANNEL=prerelease ;;
+            *) CHANNEL=stable ;;
+          esac
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
+          echo "resolved TAG=$TAG VERSION_NAME=$VERSION_NAME CHANNEL=$CHANNEL"
+
+      - name: Set up release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.KEYSTORE_ALIAS }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.android"
+          KS="$HOME/.android/truehub-release.jks"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$KS"
+            ALIAS="$KEYSTORE_ALIAS"
+            if [ -z "$ALIAS" ]; then ALIAS=truehub; fi
+          else
+            keytool -genkey -v -keystore "$KS" \
+              -storepass android -alias truehub -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=TrueHub,O=TrueHub,C=US"
+            ALIAS=truehub
+          fi
+          echo "KS=$KS" >> "$GITHUB_ENV"
+          echo "ALIAS=$ALIAS" >> "$GITHUB_ENV"
+
+      - name: Build release APKs
+        env:
+          GRADLE_OPTS: "-Dorg.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8 -XX:+HeapDumpOnOutOfMemoryError"
+        run: |
+          ./gradlew --build-cache writeVersionProperties assembleGithubRelease -PabiSplits=true --no-daemon -PappVersionName="$VERSION_NAME"
+
+      - name: Sign and rename APKs
+        env:
+          STORE_PASS: ${{ secrets.KEYSTORE_PASSWORD || 'android' }}
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)"
+          VERSION_CODE=$(awk -F= '/^versionCode=/{print $2}' app/build/version.properties)
+          echo "VERSION_CODE=$VERSION_CODE" >> "$GITHUB_ENV"
+          mkdir -p dist
+          rm -f /tmp/assets.txt
+          shopt -s nullglob
+          set -- app/build/outputs/apk/github/release/*-release-unsigned.apk
+          if [ "$#" -eq 0 ]; then
+            echo "No unsigned release APKs found" >&2
+            exit 1
+          fi
+          for apk in "$@"; do
+            base=$(basename "$apk" -release-unsigned.apk)
+            abi=$(echo "$base" | sed 's/^app-github-//')
+            case "$abi" in
+              armeabi-v7a) suffix=armv7a ;;
+              arm64-v8a) suffix=arm64 ;;
+              x86_64) suffix=x86_64 ;;
+              *) suffix="$abi" ;;
+            esac
+            out="dist/truehub-$TAG-$suffix.apk"
+            "$APKSIGNER" sign --ks "$KS" --ks-key-alias "$ALIAS" \
+              --ks-pass "pass:$STORE_PASS" --key-pass "pass:$STORE_PASS" \
+              --out "$out" "$apk"
+            "$APKSIGNER" verify --print-certs "$out"
+            echo "$out" >> /tmp/assets.txt
+          done
+          ls -lh dist
+
+      - name: Prepare release notes
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          {
+            if [ -f RELEASE_NOTES.md ]; then cat RELEASE_NOTES.md; else
+              echo "## TrueHub $TAG"
+              echo
+              echo "Android release build."
+            fi
+            echo
+            echo "### Download"
+            echo "Choose the APK for your device architecture. ARM64 is correct for most modern phones."
+            echo
+            echo "### Installing a new version"
+            echo "If your existing install was signed with a different certificate, uninstall it first."
+          } > release_notes_body.md
+          cat release_notes_body.md
+
+      - name: Generate update manifest
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          set -euo pipefail
+          PUBLISHED_AT="$(date -u +%Y-%m-%dT%H:%M:%SZ)" python3 - <<'PY'
+          import glob, hashlib, json, os
+          tag = os.environ["TAG"]
+          repo = os.environ["GITHUB_REPOSITORY"]
+          server = os.environ["GITHUB_SERVER_URL"]
+          assets = {}
+          for path in sorted(glob.glob("dist/*.apk")):
+              name = os.path.basename(path)
+              key = name.rsplit("-", 1)[-1][:-4]
+              h = hashlib.sha256()
+              with open(path, "rb") as f:
+                  for chunk in iter(lambda: f.read(1024 * 1024), b""):
+                      h.update(chunk)
+              assets[key] = {
+                  "url": server + "/" + repo + "/releases/download/" + tag + "/" + name,
+                  "size": os.path.getsize(path),
+                  "sha256": h.hexdigest(),
+              }
+          manifest = {
+              "versionName": os.environ["VERSION_NAME"],
+              "versionCode": int(os.environ["VERSION_CODE"]),
+              "tag": tag,
+              "channel": os.environ["CHANNEL"],
+              "publishedAt": os.environ["PUBLISHED_AT"],
+              "minSupportedVersionCode": 0,
+              "assets": assets,
+          }
+          with open("update-manifest.json", "w") as f:
+              json.dump(manifest, f, indent=2)
+          print(json.dumps(manifest, indent=2))
+          PY
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          TOKEN: ${{ secrets.TRUEHUB_RELEASE_TOKEN || github.token }}
+        run: |
+          set -euo pipefail
+          API="$GITHUB_SERVER_URL/api/v1/repos/$GITHUB_REPOSITORY"
+          PRE=false
+          if [ "$CHANNEL" = "prerelease" ]; then PRE=true; fi
+          existing="$(curl -fsS -H "Authorization: token $TOKEN" "$API/releases/tags/$TAG" || true)"
+          ID="$(printf '%s' "$existing" | jq -r '.id // empty' 2>/dev/null || true)"
+          if [ -n "$ID" ]; then
+            curl -fsS -X DELETE -H "Authorization: token $TOKEN" "$API/releases/$ID"
+          fi
+          PAYLOAD="$(jq -n --arg tag "$TAG" --arg name "Release $TAG" --rawfile body release_notes_body.md --argjson pre "$PRE" '{tag_name:$tag,name:$name,body:$body,prerelease:$pre,draft:false}')"
+          CREATED="$(curl -fsS -H "Authorization: token $TOKEN" -H 'Content-Type: application/json' -d "$PAYLOAD" "$API/releases")"
+          ID="$(printf '%s' "$CREATED" | jq -r '.id')"
+          if [ -z "$ID" ] || [ "$ID" = "null" ]; then echo "Could not create release: $CREATED" >&2; exit 1; fi
+          for f in dist/*.apk update-manifest.json; do
+            name="$(basename "$f")"
+            printf 'uploading %s: ' "$name"
+            curl -sS -o /dev/null -w '%{http_code}\n' -H "Authorization: token $TOKEN" \
+              -H 'Content-Type: application/octet-stream' --data-binary @"$f" \
+              "$API/releases/$ID/assets?name=$name"
+          done
