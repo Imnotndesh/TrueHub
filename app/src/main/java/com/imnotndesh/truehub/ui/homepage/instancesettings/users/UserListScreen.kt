@@ -1,5 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.users
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 
@@ -511,7 +511,7 @@ private fun UserCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            ExpressiveStatusChip(
+            ExpressiveStatusText(
                 label = when {
                     isLocked -> "Locked"
                     user.builtin -> "System"

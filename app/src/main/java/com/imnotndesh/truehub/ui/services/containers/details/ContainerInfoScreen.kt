@@ -72,7 +72,7 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveEntryCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerSheet
@@ -317,7 +317,7 @@ private fun ContainerHeroCard(
             }
         },
         badge = {
-            ExpressiveStatusChip(
+            ExpressiveStatusText(
                 label = containerStatusLabel(container.status),
                 tone = containerStatusTone(container.status),
                 icon = containerStatusIcon(container.status)

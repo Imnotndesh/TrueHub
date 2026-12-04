@@ -1110,4 +1110,5 @@ api-map.md
 
 
 # --- Local-only design docs (never commit/push) ---
-docs/
+docs/*
+!docs/design/

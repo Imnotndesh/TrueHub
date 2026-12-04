@@ -1,5 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.users
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
@@ -175,7 +175,7 @@ fun UserDetailScreen(
                             )
                         },
                         badge = {
-                            ExpressiveStatusChip(
+                            ExpressiveStatusText(
                                 label = statusLabel,
                                 tone = if (current.locked) StatusTone.NEGATIVE else StatusTone.NEUTRAL
                             )

@@ -1,5 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.apikeys
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
@@ -112,7 +112,7 @@ fun ApiKeyDetailScreen(
                             )
                         },
                         badge = {
-                            ExpressiveStatusChip(
+                            ExpressiveStatusText(
                                 label = if (current.revoked) "Revoked" else "Active",
                                 tone = if (current.revoked) StatusTone.NEGATIVE else StatusTone.POSITIVE
                             )

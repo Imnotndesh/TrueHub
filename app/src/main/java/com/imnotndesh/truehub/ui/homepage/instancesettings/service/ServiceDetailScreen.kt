@@ -1,5 +1,5 @@
 package com.imnotndesh.truehub.ui.services.system.services
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 import com.imnotndesh.truehub.ui.components.expressive.AdaptiveDetailScreen
@@ -135,7 +135,7 @@ fun ServiceDetailScreen(
                     )
                 },
                 badge = {
-                    ExpressiveStatusChip(
+                    ExpressiveStatusText(
                         label = current.state.lowercase().replaceFirstChar { it.uppercase() },
                         tone = if (isRunning) StatusTone.POSITIVE else StatusTone.NEUTRAL,
                         icon = getServiceStatusIcon(current.state)

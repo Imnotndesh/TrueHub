@@ -1,6 +1,6 @@
 package com.imnotndesh.truehub.ui.services.apps.details.appdetails
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 

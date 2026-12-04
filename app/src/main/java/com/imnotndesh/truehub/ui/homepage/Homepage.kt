@@ -76,7 +76,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
@@ -479,7 +479,7 @@ private fun SystemOverviewCard(
                                 overflow = TextOverflow.Ellipsis
                             )
                             Spacer(modifier = Modifier.height(4.dp))
-                            ExpressiveStatusChip(
+                            ExpressiveStatusText(
                                 label = if (isConnectedStatus) "Connected" else "Disconnected",
                                 tone = if (isConnectedStatus) StatusTone.POSITIVE else StatusTone.NEGATIVE
                             )

@@ -89,7 +89,7 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveFilterBar
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.services.containers.details.ContainerInfoPane
 import com.imnotndesh.truehub.ui.utils.AdaptiveLayoutHelper
 
@@ -657,7 +657,7 @@ private fun ContainerCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    ExpressiveStatusChip(
+                    ExpressiveStatusText(
                         label = containerStatusLabel(container.status),
                         tone = tone,
                         icon = containerStatusIcon(container.status)
@@ -682,7 +682,7 @@ private fun ContainerCard(
                                 modifier = Modifier.size(32.dp)
                             )
                         }
-                        ExpressiveStatusChip(label = containerStatusLabel(container.status), tone = tone)
+                        ExpressiveStatusText(label = containerStatusLabel(container.status), tone = tone)
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(

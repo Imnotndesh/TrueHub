@@ -1,6 +1,7 @@
 package com.imnotndesh.truehub.ui.components.expressive
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,7 +21,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * How a state is classified. Status is shown as words, never as a coloured dot or a pill, so the
- * tone only decides the text colour, and only an error takes colour: every other tone reads as
+ * tone only decides the text colour. Errors are red and warnings amber; every other tone reads as
  * plain text. The enum keeps its values so callers can still say what a state means.
  */
 enum class StatusTone {
@@ -32,13 +33,13 @@ enum class StatusTone {
     OUTLINE
 }
 
-/** Text colour for a tone. Only [StatusTone.NEGATIVE] is coloured; everything else is ink or muted. */
+/** Text colour for a tone. Errors are red and warnings amber; everything else is ink or muted. */
 @Composable
 fun StatusTone.color(): Color = when (this) {
     StatusTone.NEGATIVE -> MaterialTheme.colorScheme.error
     StatusTone.POSITIVE,
-    StatusTone.WARNING,
     StatusTone.INFO -> MaterialTheme.colorScheme.onSurface
+    StatusTone.WARNING -> if (isSystemInDarkTheme()) Color(0xFFFFB74D) else Color(0xFF9A5B00)
     StatusTone.NEUTRAL,
     StatusTone.OUTLINE -> MaterialTheme.colorScheme.onSurfaceVariant
 }
@@ -48,7 +49,7 @@ fun StatusTone.color(): Color = when (this) {
  * when the icon adds meaning. There is no container, dot or border around it.
  */
 @Composable
-fun ExpressiveStatusChip(
+fun ExpressiveStatusText(
     label: String,
     tone: StatusTone,
     icon: ImageVector? = null,

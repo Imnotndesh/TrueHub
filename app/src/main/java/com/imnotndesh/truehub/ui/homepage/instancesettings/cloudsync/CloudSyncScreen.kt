@@ -1,5 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.cloudsync
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -254,7 +254,7 @@ private fun CloudSyncTaskRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(6.dp))
-                ExpressiveStatusChip(
+                ExpressiveStatusText(
                     label = if (enabled) "Enabled" else "Disabled",
                     tone = if (enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
                 )

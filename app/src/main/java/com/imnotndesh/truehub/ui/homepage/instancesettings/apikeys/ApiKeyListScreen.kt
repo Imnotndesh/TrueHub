@@ -1,5 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.apikeys
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 
@@ -238,7 +238,7 @@ private fun KeyCard(key: System.ApiKeyEntry, onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
-            ExpressiveStatusChip(
+            ExpressiveStatusText(
                 label = if (key.revoked) "Revoked" else "Active",
                 tone = if (key.revoked) StatusTone.NEGATIVE else StatusTone.POSITIVE
             )

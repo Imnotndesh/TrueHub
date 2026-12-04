@@ -82,8 +82,8 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveEntryCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveToggleRow
 import com.imnotndesh.truehub.ui.components.expressive.InfoRow
@@ -258,7 +258,7 @@ private fun MockHeroCard(
                 contentColor = iconContent
             )
         },
-        badge = { ExpressiveStatusChip(label = statusLabel, tone = statusTone, icon = statusIcon) },
+        badge = { ExpressiveStatusText(label = statusLabel, tone = statusTone, icon = statusIcon) },
         trailing = {
             ExpressiveIconButton(
                 onClick = {},
@@ -468,11 +468,11 @@ private fun ComponentsPage() {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ExpressiveStatusChip(label = "Running", tone = StatusTone.POSITIVE)
-                    ExpressiveStatusChip(label = "Error", tone = StatusTone.NEGATIVE)
-                    ExpressiveStatusChip(label = "Stopped", tone = StatusTone.NEUTRAL)
-                    ExpressiveStatusChip(label = "Running", tone = StatusTone.POSITIVE, icon = Icons.Default.CheckCircle)
-                    ExpressiveStatusChip(label = "Failed", tone = StatusTone.NEGATIVE, icon = Icons.Default.Error)
+                    ExpressiveStatusText(label = "Running", tone = StatusTone.POSITIVE)
+                    ExpressiveStatusText(label = "Error", tone = StatusTone.NEGATIVE)
+                    ExpressiveStatusText(label = "Stopped", tone = StatusTone.NEUTRAL)
+                    ExpressiveStatusText(label = "Running", tone = StatusTone.POSITIVE, icon = Icons.Default.CheckCircle)
+                    ExpressiveStatusText(label = "Failed", tone = StatusTone.NEGATIVE, icon = Icons.Default.Error)
                 }
             }
         }

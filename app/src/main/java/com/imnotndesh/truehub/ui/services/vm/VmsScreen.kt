@@ -95,7 +95,7 @@ import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveFilterBar
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.services.vm.details.VmInfoPane
 import com.imnotndesh.truehub.ui.utils.AdaptiveLayoutHelper
 
@@ -709,7 +709,7 @@ private fun VmCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    ExpressiveStatusChip(
+                    ExpressiveStatusText(
                         label = vmStatusLabel(vm.status.state),
                         tone = tone,
                         icon = vmStatusIcon(vm.status.state)
@@ -734,7 +734,7 @@ private fun VmCard(
                                 modifier = Modifier.size(32.dp)
                             )
                         }
-                        ExpressiveStatusChip(label = vmStatusLabel(vm.status.state), tone = tone)
+                        ExpressiveStatusText(label = vmStatusLabel(vm.status.state), tone = tone)
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(

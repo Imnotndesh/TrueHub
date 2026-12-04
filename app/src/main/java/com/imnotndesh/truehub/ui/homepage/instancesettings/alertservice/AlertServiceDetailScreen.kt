@@ -1,5 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.alertservice
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
@@ -164,7 +164,7 @@ fun AlertServiceDetailScreen(
                             )
                         },
                         badge = {
-                            ExpressiveStatusChip(
+                            ExpressiveStatusText(
                                 label = if (current.enabled) "Enabled" else "Disabled",
                                 tone = if (current.enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
                             )

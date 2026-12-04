@@ -1,5 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.alertservice
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 
@@ -357,7 +357,7 @@ private fun AlertServiceCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            ExpressiveStatusChip(
+            ExpressiveStatusText(
                 label = if (service.enabled) "Active" else "Off",
                 tone = if (service.enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
             )

@@ -81,7 +81,7 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButto
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
@@ -352,7 +352,7 @@ private fun VmHeroCard(
             }
         },
         badge = {
-            ExpressiveStatusChip(
+            ExpressiveStatusText(
                 label = vmStatusLabel(vm.status.state),
                 tone = vmStatusTone(vm.status.state),
                 icon = vmStatusIcon(vm.status.state)

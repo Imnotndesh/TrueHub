@@ -1,5 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.details
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveBadge
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
@@ -267,7 +267,7 @@ private fun ShareHeroCard(
         leading = { DetailHeroIcon(icon = icon) },
         badge = {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                ExpressiveStatusChip(
+                ExpressiveStatusText(
                     label = if (enabled) "Active" else "Disabled",
                     tone = if (enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
                 )
