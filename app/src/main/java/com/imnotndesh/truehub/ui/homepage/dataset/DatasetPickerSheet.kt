@@ -297,7 +297,6 @@ private fun PickerHeader(title: String, selectedCount: Int, onClose: () -> Unit)
             Text(
                 text = title,
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (selectedCount > 0) {

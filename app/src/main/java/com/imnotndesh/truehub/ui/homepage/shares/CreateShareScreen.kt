@@ -39,6 +39,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.ui.components.ToastManager
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveKeyValueRow
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSectionHeader
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerSheet
 import com.imnotndesh.truehub.ui.homepage.dataset.toFullMountPath
@@ -87,6 +89,7 @@ fun CreateShareScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            ExpressiveSectionHeader(title = "Type")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = type == CreateShareType.Smb,
@@ -100,6 +103,7 @@ fun CreateShareScreen(
                 )
             }
 
+            ExpressiveSectionHeader(title = "Location")
             OutlinedTextField(
                 value = path,
                 onValueChange = { path = it },
@@ -134,6 +138,7 @@ fun CreateShareScreen(
                 maxLines = 3
             )
 
+            ExpressiveSectionHeader(title = "Options")
             CreateShareSetting(
                 title = "Enabled",
                 description = "Allow clients to use this share",
@@ -154,6 +159,15 @@ fun CreateShareScreen(
                     onCheckedChange = { guestAccess = it }
                 )
             }
+
+            ExpressiveSectionHeader(title = "Summary")
+            ExpressiveKeyValueRow(label = "Type", value = if (type == CreateShareType.Smb) "SMB" else "NFS")
+            ExpressiveKeyValueRow(label = "Path", value = path.ifBlank { "—" })
+            if (type == CreateShareType.Smb) {
+                ExpressiveKeyValueRow(label = "Name", value = name.ifBlank { "—" })
+            }
+            ExpressiveKeyValueRow(label = "Enabled", value = if (enabled) "Yes" else "No")
+            ExpressiveKeyValueRow(label = "Read-only", value = if (readOnly) "Yes" else "No")
 
             Spacer(modifier = Modifier.height(8.dp))
             Button(

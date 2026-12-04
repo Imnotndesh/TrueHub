@@ -786,7 +786,6 @@ private fun DatasetFabGroup(
                         Text(
                             text = if (isDetailsPanelExpanded) "Hide Info" else "Show Info",
                             style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -1013,8 +1012,7 @@ fun DatasetDetailsPanel(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = "Details",
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleLarge
                     )
                 }
                 FilledTonalButton(
@@ -1105,7 +1103,7 @@ private fun ChartLegendRow(color: Color, title: String, value: String) {
         Box(modifier = Modifier.size(10.dp).background(color, CircleShape))
         Column {
             Text(title, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            Text(value, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -1153,7 +1151,6 @@ private fun DatasetDetailsContent(
         Text(
             text = "Storage Capacity Breakdown",
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 4.dp)
         )
@@ -1172,7 +1169,6 @@ private fun DatasetDetailsContent(
         Text(
             text = "Dataset Parameters",
             style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 4.dp)
         )
@@ -1238,8 +1234,7 @@ fun MobileSlideOverPanel(
                     Text(
                         text = "Dataset Analytics",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
                         text = dataset.name.substringAfterLast("/").ifEmpty { dataset.name },
@@ -1371,8 +1366,7 @@ private fun NoDatasetsCard(poolName: String) {
                 Spacer(Modifier.height(16.dp))
                 Text(
                     "No Datasets",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleLarge
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(

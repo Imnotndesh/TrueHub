@@ -247,20 +247,16 @@ private fun DiskHeroCard(disk: System.DiskDetails) {
 @Composable
 private fun DiskHealthBanner(disk: System.DiskDetails) {
     val smartEnabled = disk.togglesmart != false
-    val bannerColor by animateColorAsState(
-        targetValue = if (smartEnabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "bannerColor"
-    )
     val contentColor by animateColorAsState(
-        targetValue = if (smartEnabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+        targetValue = if (smartEnabled) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "bannerContent"
     )
 
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = bannerColor),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -287,14 +283,12 @@ private fun DiskHealthBanner(disk: System.DiskDetails) {
                     Text(
                         text = "SMART Monitoring",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = contentColor
                     )
                 }
                 Text(
                     text = if (smartEnabled) "Enabled" else "Disabled",
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = contentColor
                 )
             }
@@ -309,13 +303,7 @@ private fun SmartStatusCard(disk: System.DiskDetails) {
 
     Card(
         shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = when {
-                isUnknown -> MaterialTheme.colorScheme.surfaceContainerHigh
-                isEnabled -> MaterialTheme.colorScheme.primaryContainer
-                else -> MaterialTheme.colorScheme.errorContainer
-            }
-        ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -330,11 +318,8 @@ private fun SmartStatusCard(disk: System.DiskDetails) {
                     .size(44.dp)
                     .clip(RoundedCornerShape(14.dp))
                     .background(
-                        when {
-                            isUnknown -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f)
-                            isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f)
-                            else -> MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.15f)
-                        }
+                        if (!isUnknown && !isEnabled) MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                        else MaterialTheme.colorScheme.surfaceVariant
                     ),
                 contentAlignment = Alignment.Center
             ) {
@@ -342,23 +327,15 @@ private fun SmartStatusCard(disk: System.DiskDetails) {
                     imageVector = Icons.Default.HealthAndSafety,
                     contentDescription = null,
                     modifier = Modifier.size(24.dp),
-                    tint = when {
-                        isUnknown -> MaterialTheme.colorScheme.onSurfaceVariant
-                        isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer
-                        else -> MaterialTheme.colorScheme.onErrorContainer
-                    }
+                    tint = if (!isUnknown && !isEnabled) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "SMART Monitoring",
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = when {
-                        isUnknown -> MaterialTheme.colorScheme.onSurfaceVariant
-                        isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer
-                        else -> MaterialTheme.colorScheme.onErrorContainer
-                    }
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = when {
@@ -367,22 +344,14 @@ private fun SmartStatusCard(disk: System.DiskDetails) {
                         else -> "Disabled — consider enabling"
                     },
                     style = MaterialTheme.typography.bodySmall,
-                    color = when {
-                        isUnknown -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                        else -> MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f)
-                    }
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Text(
                 text = if (isUnknown) "Unknown" else if (isEnabled) "ON" else "OFF",
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.Bold,
-                color = when {
-                    isUnknown -> MaterialTheme.colorScheme.onSurfaceVariant
-                    isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer
-                    else -> MaterialTheme.colorScheme.onErrorContainer
-                },
+                color = if (!isUnknown && !isEnabled) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
     }
@@ -545,7 +514,6 @@ private fun DiskInfoSection(
                 text = title,
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -612,7 +580,6 @@ private fun DiskPoolCard(poolName: String, zfsGuid: String?) {
                 Text(
                     text = poolName,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onTertiaryContainer
                 )
                 zfsGuid?.let {
@@ -655,7 +622,6 @@ private fun DiskTechnicalCard(disk: System.DiskDetails) {
                 Text(
                     text = "Technical Specifications",
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

@@ -351,7 +351,7 @@ private fun PoolStorageUsageCard(pool: Pool) {
     }
 
     Card(
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -365,13 +365,11 @@ private fun PoolStorageUsageCard(pool: Pool) {
             ) {
                 Text(
                     text = "Storage Usage",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = "${DecimalFormat("#.#").format(usedPercentage * 100)}%",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = progressColor
                 )
             }
@@ -387,20 +385,10 @@ private fun PoolStorageUsageCard(pool: Pool) {
                 strokeCap = ProgressIndicatorDefaults.LinearStrokeCap
             )
             Spacer(modifier = Modifier.height(8.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(
-                    "Used: ${pool.allocated!!.toGigabytesString()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    "Free: ${pool.free!!.toGigabytesString()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+            Column(modifier = Modifier.padding(top = 4.dp)) {
+                PoolInfoRow("Used", pool.allocated!!.toGigabytesString())
+                PoolInfoRow("Free", pool.free!!.toGigabytesString())
+                pool.size?.let { PoolInfoRow("Total", it.toGigabytesString()) }
             }
         }
     }
@@ -416,19 +404,11 @@ private fun PoolInfoSection(
     Column {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(bottom = 16.dp)
+            modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .weight(1f)
@@ -458,7 +438,6 @@ private fun PoolInfoRow(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.End,
             modifier = Modifier.weight(1f)
@@ -501,7 +480,6 @@ private fun PoolStatusSection(pool: Pool) {
                     Text(
                         text = pool.status,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = statusColor
                     )
                     if (!pool.status_detail.isNullOrEmpty()) {
@@ -640,7 +618,6 @@ private fun PoolScrubSection(
                 Text(
                     "Job Status: ${jobState.state}",
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(6.dp))

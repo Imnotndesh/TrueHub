@@ -501,13 +501,8 @@ private fun MetricHealthBanner(
         MetricType.ALL -> 0.5f
     }
 
-    val bannerColor by animateColorAsState(
-        targetValue = if (thresholdOk) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "bannerColor"
-    )
     val contentColor by animateColorAsState(
-        targetValue = if (thresholdOk) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
+        targetValue = if (thresholdOk) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
         label = "bannerContent"
     )
@@ -519,7 +514,8 @@ private fun MetricHealthBanner(
 
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = bannerColor),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -546,7 +542,6 @@ private fun MetricHealthBanner(
                     Text(
                         text = "Metric Status",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = contentColor
                     )
                 }
@@ -558,7 +553,6 @@ private fun MetricHealthBanner(
                         else -> "High Load"
                     },
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
                     color = contentColor
                 )
             }
@@ -569,7 +563,7 @@ private fun MetricHealthBanner(
                     .height(8.dp)
                     .clip(CircleShape),
                 color = contentColor,
-                trackColor = contentColor.copy(alpha = 0.2f),
+                trackColor = MaterialTheme.colorScheme.surfaceVariant,
                 strokeCap = StrokeCap.Round
             )
         }
@@ -613,7 +607,6 @@ private fun MetricCurrentValueCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
@@ -625,7 +618,6 @@ private fun MetricCurrentValueCard(
             Text(
                 text = currentValue,
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
                 color = color
             )
         }
@@ -743,7 +735,6 @@ private fun PerformanceInfoSection(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }

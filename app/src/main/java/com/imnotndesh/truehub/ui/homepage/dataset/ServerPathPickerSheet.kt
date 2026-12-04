@@ -135,8 +135,7 @@ fun ServerPathPickerSheet(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = config.title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineSmall
                     )
                     Text(
                         text = currentPath,
