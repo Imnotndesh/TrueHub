@@ -343,7 +343,7 @@ private fun ProviderPicker(onPick: (CloudSyncProviderSpec) -> Unit) {
                     }
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(spec.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text(spec.title, style = MaterialTheme.typography.titleMedium)
                         Text(
                             text = if (spec.oauth) "Requires OAuth token" else "${spec.fields.size} field(s)",
                             style = MaterialTheme.typography.bodySmall,
@@ -400,7 +400,7 @@ private fun CloudSyncFieldInput(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(Modifier.weight(1f)) {
-                Text(field.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(field.label, style = MaterialTheme.typography.titleSmall)
                 Text(
                     text = if (field.required) "Required" else "Optional",
                     style = MaterialTheme.typography.bodySmall,
@@ -415,7 +415,7 @@ private fun CloudSyncFieldInput(
 
         CloudSyncFieldType.ENUM -> {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(field.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(field.label, style = MaterialTheme.typography.titleSmall)
                 val options = field.options.take(4)
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                     options.forEachIndexed { index, option ->
@@ -562,8 +562,7 @@ fun CloudSyncCredentialPicker(
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     text = cred.name ?: "Unnamed",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold
+                                    style = MaterialTheme.typography.titleSmall
                                 )
                                 Text(
                                     text = cred.provider?.get("type")?.toString() ?: "",

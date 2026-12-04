@@ -271,7 +271,6 @@ private fun SectionCard(
                     title,
                     modifier = Modifier.semantics { heading() },
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }

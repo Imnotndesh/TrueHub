@@ -601,7 +601,6 @@ private fun EditUserForm(
                 Text(
                     "Edit User",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }

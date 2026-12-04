@@ -204,7 +204,7 @@ fun BootEnvironmentDetailScreen(
                                 ) {
                                     Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Activate", fontWeight = FontWeight.SemiBold)
+                                    Text("Activate")
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
@@ -217,7 +217,7 @@ fun BootEnvironmentDetailScreen(
                                 ) {
                                     Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Clone", fontWeight = FontWeight.SemiBold)
+                                    Text("Clone")
                                 }
                                 OutlinedButton(
                                     modifier = Modifier.weight(1f).height(52.dp),
@@ -227,7 +227,7 @@ fun BootEnvironmentDetailScreen(
                                 ) {
                                     Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Destroy", fontWeight = FontWeight.SemiBold)
+                                    Text("Destroy")
                                 }
                             }
                         }

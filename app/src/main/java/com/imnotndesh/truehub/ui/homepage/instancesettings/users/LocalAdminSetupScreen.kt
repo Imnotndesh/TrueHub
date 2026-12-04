@@ -189,8 +189,7 @@ private fun LocalAdminInfoCard() {
             Column {
                 Text(
                     "About Local Administrator Setup",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -237,7 +236,6 @@ private fun LocalAdminFormCard(
                 Text(
                     "Administrator Account",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }

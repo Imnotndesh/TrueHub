@@ -283,8 +283,7 @@ fun CloudSyncFormScreen(
                     ) {
                         Text(
                             text = if (isEdit) "Save Changes" else "Create Task",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
+                            style = MaterialTheme.typography.titleMedium
                         )
                     }
                 }
@@ -357,8 +356,7 @@ private fun FormCard(
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
@@ -393,8 +391,7 @@ private fun CredentialRow(
             Column(Modifier.weight(1f)) {
                 Text(
                     text = credential?.name ?: "Select a credential",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall
                 )
                 Text(
                     text = credential?.provider?.get("type")?.toString()
@@ -417,7 +414,6 @@ private fun FieldLabel(text: String) {
     Text(
         text = text,
         style = MaterialTheme.typography.titleSmall,
-        fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface
     )
 }

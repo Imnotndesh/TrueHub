@@ -333,7 +333,6 @@ private fun InfoRow(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(0.6f)
         )
@@ -360,7 +359,7 @@ private fun ActionButton(
         } else {
             Icon(icon, null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
-            Text(label, fontWeight = FontWeight.SemiBold)
+            Text(label)
         }
     }
 }

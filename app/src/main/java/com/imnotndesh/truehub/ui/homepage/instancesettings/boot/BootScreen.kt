@@ -362,7 +362,6 @@ private fun BootEnvironmentRow(env: System.BootEnvironmentQueryResultItem) {
             Text(
                 text = "Active",
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary
             )
         }
