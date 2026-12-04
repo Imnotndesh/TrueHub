@@ -92,6 +92,12 @@ class MainViewModel @Inject constructor(
             }
         }
     }
+    suspend fun hasSavedSetup(context: Context): Boolean {
+        val appContext = context.applicationContext
+        return MultiAccountPrefs.getAccounts(appContext).isNotEmpty() ||
+            !Prefs.load(appContext).first.isNullOrBlank()
+    }
+
     fun initializeApp(context: Context, force: Boolean = false) {
         val applicationContext = context.applicationContext
         startConnectivityRecovery(applicationContext)
