@@ -90,14 +90,6 @@ import com.imnotndesh.truehub.ui.utils.ScreenshotViewer
 import com.imnotndesh.truehub.ui.utils.withRoutableServerHost
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
-/**
- * Deep-dive screen for a single installed app, backed by `app.get_instance`.
- *
- * Shows the extra `get_instance` information (workloads, containers, ports, networks,
- * storage, security context, capabilities, screenshots, notes, …). The Screenshots and
- * Notes sections moved here from the main [com.imnotndesh.truehub.ui.services.apps.details.appdetails.AppInfoScreen]
- * so the main info page/pane stay decluttered.
- */
 @Composable
 fun AppAdvancedInfoScreen(
     manager: TrueNASApiManager,
@@ -219,7 +211,6 @@ private fun AdvancedInstanceContent(
             .navigationBarsPadding(),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        // Workloads overview — top-level get_instance summary (exhausts active_workloads).
         val workloads = instance.activeWorkloads
         ExpressiveSection(title = "Workloads Overview", icon = Icons.Default.NetworkCheck) {
             ExpressiveInfoCard {
@@ -237,7 +228,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Screenshots (moved here to declutter the main screen)
         instance.metadata?.screenshots?.let { screenshots ->
             if (screenshots.isNotEmpty()) {
                 ExpressiveSection(title = "Screenshots", icon = Icons.Default.Photo) {
@@ -267,7 +257,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Network & Ports
         instance.activeWorkloads?.let { workloads ->
             val hasPorts = !workloads.usedPorts.isNullOrEmpty()
             val hasNetworks = !workloads.networks.isNullOrEmpty()
@@ -328,7 +317,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Containers
         instance.activeWorkloads?.containerDetails?.let { containers ->
             if (containers.isNotEmpty()) {
                 ExpressiveSection(title = "Containers", icon = Icons.Default.Apps) {
@@ -340,7 +328,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Container Images
         instance.activeWorkloads?.images?.let { images ->
             if (images.isNotEmpty()) {
                 ExpressiveSection(title = "Container Images", icon = Icons.Default.Image) {
@@ -382,7 +369,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Storage & Mounts
         val volumes = instance.activeWorkloads?.volumes
         val hostMounts = instance.metadata?.hostMounts
         if (!volumes.isNullOrEmpty() || !hostMounts.isNullOrEmpty()) {
@@ -398,7 +384,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Security Context
         instance.metadata?.runAsContext?.let { contexts ->
             if (contexts.isNotEmpty()) {
                 ExpressiveSection(title = "Security Context", icon = Icons.Default.AccountBox) {
@@ -410,7 +395,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Capabilities
         instance.metadata?.capabilities?.let { capabilities ->
             if (capabilities.isNotEmpty()) {
                 ExpressiveSection(title = "Capabilities", icon = Icons.Default.Build) {
@@ -422,7 +406,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Links
         if (instance.metadata?.home != null || !instance.metadata?.sources.isNullOrEmpty() || instance.metadata?.changelogUrl != null) {
             ExpressiveSection(title = "Resources", icon = Icons.Default.Link) {
                 instance.metadata.home?.let { home ->
@@ -454,7 +437,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Categories, Tags & Maintainers
         if (!instance.metadata?.categories.isNullOrEmpty() || !instance.metadata?.keywords.isNullOrEmpty()) {
             ExpressiveSection(title = "Categories & Tags", icon = Icons.Default.Tag) {
                 instance.metadata.categories?.let { categories ->
@@ -480,7 +462,6 @@ private fun AdvancedInstanceContent(
             }
         }
 
-        // Notes (moved here to declutter the main screen)
         instance.notes?.let { notes ->
             if (notes.isNotBlank()) {
                 ExpressiveSection(title = "Notes", icon = Icons.AutoMirrored.Filled.Note) {

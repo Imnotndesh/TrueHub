@@ -16,13 +16,11 @@ fun validateUrl(url: String): UrlValidation {
     val errors = mutableListOf<String>()
     val warnings = mutableListOf<String>()
 
-    // Check protocol
     when {
         url.startsWith("ws://") -> {
             warnings.add("Using insecure WebSocket (ws://). Consider using wss:// for production.")
         }
         url.startsWith("wss://") -> {
-            // Good, secure connection
         }
         url.startsWith("http://") || url.startsWith("https://") -> {
             errors.add("Use WebSocket protocol (ws:// or wss://) instead of HTTP.")
@@ -32,7 +30,6 @@ fun validateUrl(url: String): UrlValidation {
         }
     }
 
-    // Extract the part after protocol
     val urlWithoutProtocol = url.substringAfter("://")
 
     if (urlWithoutProtocol.isEmpty()) {
@@ -40,22 +37,18 @@ fun validateUrl(url: String): UrlValidation {
         return UrlValidation(false, errors, warnings)
     }
 
-    // Split into host and path parts
     val parts = urlWithoutProtocol.split("/", limit = 2)
     val hostPart = parts[0]
 
-    // Validate host part (IP or domain)
     if (hostPart.isEmpty()) {
         errors.add("Host/IP address is missing")
     } else {
-        // Check if it looks like an IP address
         val ipPattern = Pattern.compile("^(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})\\.(\\d{1,3})(:\\d+)?$")
         val domainPattern = Pattern.compile("^[a-zA-Z0-9][a-zA-Z0-9-]*[a-zA-Z0-9]*\\..*$")
         val localhostPattern = Pattern.compile("^localhost(:\\d+)?$", Pattern.CASE_INSENSITIVE)
 
         when {
             ipPattern.matcher(hostPart).matches() -> {
-                // Validate IP octets
                 val ipParts = hostPart.split(":")[0].split(".")
                 ipParts.forEach { octet ->
                     val num = octet.toIntOrNull()
@@ -65,10 +58,8 @@ fun validateUrl(url: String): UrlValidation {
                 }
             }
             localhostPattern.matcher(hostPart).matches() -> {
-                // localhost is valid
             }
             domainPattern.matcher(hostPart).matches() || hostPart.contains(".") -> {
-                // Looks like a domain name
                 if (hostPart.count { it == '.' } < 1 && !hostPart.contains("localhost")) {
                     warnings.add("Domain name might be incomplete")
                 }
@@ -88,7 +79,6 @@ fun validateUrl(url: String): UrlValidation {
         }
     }
 
-    // Check if API path is present
     val pathPart = if (parts.size > 1) "/${parts[1]}" else ""
     if (!pathPart.contains("/api/current")) {
         warnings.add("URL will be automatically formatted to include /api/current")

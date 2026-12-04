@@ -305,12 +305,10 @@ class TrueNASClient(private val config: ClientConfig) {
 
             val response = deferred.await()
 
-            // FIX: Robust Error Parsing
             if (response.error != null) {
                 var finalCode = response.error.code
                 var finalMessage = response.error.message
 
-                // Extract nested error code (e.g., 207 from -32001)
                 if (response.error.data is Map<*, *>) {
                     val dataMap = response.error.data as Map<*, *>
 

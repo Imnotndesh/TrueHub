@@ -22,8 +22,6 @@ class SharingService(var manager : TrueNASApiManager) {
         )
     }
 
-    // ── NFS shares ──
-
     suspend fun createNfsShareWithResult(data: Map<String, Any?>): ApiResult<Shares.NfsShare> =
         manager.callWithResult(ApiMethods.Shares.CREATE_NFS_SHARE, listOf(data), Shares.NfsShare::class.java)
 
@@ -35,8 +33,6 @@ class SharingService(var manager : TrueNASApiManager) {
 
     suspend fun updateNfsShareWithResult(id: Int, data: Map<String, Any?>): ApiResult<Shares.NfsShare> =
         manager.callWithResult(ApiMethods.Shares.UPDATE_NFS_SHARE, listOf(id, data), Shares.NfsShare::class.java)
-
-    // ── SMB shares ──
 
     suspend fun createSmbShareWithResult(data: Map<String, Any?>): ApiResult<Shares.SmbShare> =
         manager.callWithResult(ApiMethods.Shares.CREATE_SMB_SHARE, listOf(data), Shares.SmbShare::class.java)

@@ -112,7 +112,6 @@ fun LoginScreen(
     val application = context.applicationContext as Application
     val (savedUrl, savedInsecure) = remember { Prefs.load(context) }
 
-    // Local state for manager - use existing or create new
     var localManager by remember(existingManager) {
         mutableStateOf(existingManager)
     }
@@ -122,14 +121,12 @@ fun LoginScreen(
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Enter OTP mode on cold start for TOTP users
     LaunchedEffect(startInOtpMode, totpUsername) {
         if (startInOtpMode && totpUsername != null) {
             viewModel.enterOtpMode(totpUsername)
         }
     }
 
-    // Handle manager initialization when URL is configured but manager is null
     LaunchedEffect(savedUrl, savedInsecure, localManager) {
         if (localManager == null && savedUrl != null) {
             lifecycleOwner.lifecycleScope.launch {
@@ -165,7 +162,6 @@ fun LoginScreen(
         }
     }
 
-    // Handle login success
     LaunchedEffect(uiState.isLoginSuccessful) {
         if (uiState.isLoginSuccessful) {
             Log.d("LoginScreen", "Login successful, invoking onLoginSuccess callback.")
@@ -178,7 +174,6 @@ fun LoginScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         when {
-            // OTP takes over the entire screen — no login form visible
             localManager != null && uiState.showOtpField -> {
                 OtpFullScreen(
                     viewModel = viewModel,
@@ -258,8 +253,6 @@ private fun LoginContent(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Only surface the connection card when something needs attention; a healthy
-            // connection is already implied by a usable sign-in form.
             if (uiState.connectionStatus !is ConnectionStatus.Connected) {
                 ConnectionStatusCard(uiState.connectionStatus) {
                     viewModel.handleEvent(LoginEvent.CheckConnection)
@@ -537,10 +530,6 @@ private fun OtpFullScreen(
     )
 }
 
-/**
- * Stateless two-factor screen. Public so it can be previewed in the debug mock harness and reused
- * for a future device-pairing / continuity flow.
- */
 @Composable
 fun TotpScreen(
     username: String,
@@ -590,7 +579,6 @@ fun TotpScreen(
                 OutlinedTextField(
                     value = otpToken,
                     onValueChange = {
-                        // Only allow digits, max 6 chars
                         val filtered = it.filter { c -> c.isDigit() }.take(6)
                         onOtpChange(filtered)
                     },
@@ -799,7 +787,6 @@ private fun ServerConfigurationPrompt(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Title with gradient effect
             Text(
                 text = "Server Setup Required",
                 style = MaterialTheme.typography.headlineMedium,

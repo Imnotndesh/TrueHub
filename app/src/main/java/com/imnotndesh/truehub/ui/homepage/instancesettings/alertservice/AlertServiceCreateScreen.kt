@@ -97,7 +97,6 @@ fun AlertServiceCreateScreen(
     var influxPassword by remember { mutableStateOf("") }
     var influxDatabase by remember { mutableStateOf("") }
     var influxSeriesName by remember { mutableStateOf("") }
-    // SNMPTrap
     var snmpHost by remember { mutableStateOf("") }
     var snmpPort by remember { mutableStateOf("162") }
     var snmpV3 by remember { mutableStateOf(false) }
@@ -382,7 +381,6 @@ fun AlertServiceCreateScreen(
                 }
             }
 
-            // Action buttons
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)

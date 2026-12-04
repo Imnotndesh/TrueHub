@@ -1,6 +1,5 @@
 package com.imnotndesh.truehub.data.models
 
-/** One provider-specific credential input. */
 data class CloudSyncField(
     val key: String,
     val label: String,
@@ -20,11 +19,6 @@ data class CloudSyncProviderSpec(
     val fields: List<CloudSyncField>,
 )
 
-/**
- * Provider registry for the Cloud Sync credential wizard, generated from the TrueNAS
- * `cloudsync.credentials.create` schema. Kept as static data because the server does not
- * expose the credential schema through `cloudsync.providers`.
- */
 object CloudSyncProviders {
     val all: List<CloudSyncProviderSpec> = listOf(
         CloudSyncProviderSpec(

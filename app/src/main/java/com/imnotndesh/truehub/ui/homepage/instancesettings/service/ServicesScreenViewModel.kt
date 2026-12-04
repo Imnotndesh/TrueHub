@@ -18,8 +18,6 @@ data class ServicesScreenUiState(
     val services: List<System.ServiceQueryResponse> = emptyList(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
-    // Service ids with an in-flight control call; drives the per-row spinner
-    // so toggling one service doesn't block interaction with the others.
     val pendingServiceIds: Set<Int> = emptySet(),
     val error: String? = null
 )
@@ -62,18 +60,11 @@ class ServicesScreenViewModel @Inject constructor(
                         it.copy(isLoading = false, isRefreshing = false, error = result.message)
                     }
                 }
-                is ApiResult.Loading -> { /* no-op, callWithResult resolves synchronously to Success/Error */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
 
-    /**
-     * Starts or stops a service from the list row's quick-toggle switch.
-     * Uses System.ServiceControlOptions.START / STOP via controlService,
-     * then re-fetches just that service instance to reflect the real
-     * resulting state (the control call's Boolean result doesn't carry
-     * the new state/pids).
-     */
     fun setServiceRunning(service: System.ServiceQueryResponse, running: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(pendingServiceIds = it.pendingServiceIds + service.id) }
@@ -114,7 +105,7 @@ class ServicesScreenViewModel @Inject constructor(
                         )
                     }
                 }
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }

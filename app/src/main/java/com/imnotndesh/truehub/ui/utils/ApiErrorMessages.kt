@@ -1,6 +1,5 @@
 package com.imnotndesh.truehub.ui.utils
 
-/** Turns raw TrueNAS/JSON-RPC error strings into something a non-developer can act on. */
 fun friendlyApiError(raw: String?): String? {
     if (raw.isNullOrBlank()) return raw
     val lower = raw.lowercase()

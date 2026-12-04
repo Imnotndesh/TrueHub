@@ -130,7 +130,6 @@ fun TrueNasConnectScreen(
                             }
                         }
                     } else {
-                        // Medium and up: single 640dp form column, centered (R-8/pattern F).
                         AdaptiveFormScreen(header = {}) {
                             TrueNasConnectContent(
                                 uiState = uiState,
@@ -146,7 +145,6 @@ fun TrueNasConnectScreen(
     }
 }
 
-/** Shared body: status card + Connection/Interfaces/Registration sections, at every width. */
 @Composable
 private fun TrueNasConnectContent(
     uiState: TrueNasConnectUiState,
@@ -265,8 +263,6 @@ private fun StatusCard(config: System.TNCEntry, enabled: Boolean, onToggleEnable
         }
     }
 }
-
-// ── Previews ────────────────────────────────────────────────────────────────
 
 private fun previewState(): TrueNasConnectUiState = TrueNasConnectUiState(
     config = System.TNCEntry(

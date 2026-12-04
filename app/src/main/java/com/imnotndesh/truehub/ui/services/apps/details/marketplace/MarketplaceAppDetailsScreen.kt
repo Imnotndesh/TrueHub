@@ -376,7 +376,7 @@ fun MarketplaceAppDetailsScreen(
                         Column(
                             modifier = Modifier
                                 .padding(horizontal = 20.dp)
-                                .padding(top = 16.dp)  // Only top padding; no bottom padding
+                                .padding(top = 16.dp)
                         ) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(bottom = 20.dp),
@@ -635,8 +635,7 @@ private fun HealthStatusCard(healthy: Boolean?, errorMsg: String?) {
     }
 }
 
-/** Reference pool capacity (bytes) used to normalise the available-space gauge. */
-private const val APPS_POOL_REFERENCE_BYTES: Long = 1L shl 40 // 1 TiB
+private const val APPS_POOL_REFERENCE_BYTES: Long = 1L shl 40
 
 @Composable
 private fun AvailableAppStorageCard(
@@ -756,9 +755,9 @@ private fun AvailableAppStorageCard(
 @Composable
 private fun storageBarColor(availableBytes: Long): Color {
     return when {
-        availableBytes <= 10L shl 30 -> MaterialTheme.colorScheme.error          // < ~10 GiB → red (mostly full)
-        availableBytes <= 20L shl 30 -> MaterialTheme.colorScheme.tertiary       // 10–20 GiB → amber-ish
-        else -> MaterialTheme.colorScheme.primary                                // plenty → calm/primary
+        availableBytes <= 10L shl 30 -> MaterialTheme.colorScheme.error
+        availableBytes <= 20L shl 30 -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
     }
 }
 

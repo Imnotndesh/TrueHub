@@ -96,16 +96,14 @@ class AuditLogsViewModel @Inject constructor(
             when (val result = manager.system.auditExport(args)) {
                 is ApiResult.Success -> {
                     val jobId = result.data
-                    // Track with notifications enabled
                     GlobalJobTracker.startTracking(
                         context = context.applicationContext,
                         manager = manager,
                         jobId = jobId,
                         appName = "audit_export_$service",
-                        showNotif = true,          // ← enable notification
+                        showNotif = true,
                         type = "AUDIT_EXPORT"
                     )
-                    // Listen for job completion via JobRepository
                     monitorExportJob(jobId)
                 }
                 is ApiResult.Error -> {
@@ -137,13 +135,12 @@ class AuditLogsViewModel @Inject constructor(
                         "FAILED", "ABORTED" -> {
                             _uiState.update { it.copy(downloadState = DownloadState.Error, error = "Export ${job.state}") }
                         }
-                        else -> { /* still running – repo may have missed update */ }
+                        else -> { }
                     }
                 }
                 return@collect
             }
 
-            // Update progress description
             _uiState.update { it.copy(exportJobProgress = tracked.description) }
 
             when (tracked.state) {
@@ -167,7 +164,7 @@ class AuditLogsViewModel @Inject constructor(
                     JobRepository.removeJob(jobId)
                     return@collect
                 }
-                else -> { /* still running – continue collecting */ }
+                else -> { }
             }
         }
     }
@@ -212,7 +209,6 @@ class AuditLogsViewModel @Inject constructor(
     private fun extractLogs(data: Any?): List<System.AuditQueryResultItem> {
         return when (data) {
             is List<*> -> {
-                // If it's a list of AuditQueryResultItem maps, convert them
                 data.filterIsInstance<Map<String, Any?>>().map { map ->
                     System.AuditQueryResultItem(
                         auditId = map["audit_id"],
@@ -230,7 +226,6 @@ class AuditLogsViewModel @Inject constructor(
                 }
             }
             is Map<*, *> -> {
-                // Single result (if get=true was used) — wrap it
                 listOf(
                     System.AuditQueryResultItem(
                         auditId = data["audit_id"],

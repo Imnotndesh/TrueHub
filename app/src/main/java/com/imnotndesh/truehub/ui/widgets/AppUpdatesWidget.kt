@@ -135,7 +135,6 @@ private fun MediumWidget(upgradableApps: List<Apps.AppQueryResponse>, context: C
             .cornerRadius(20.dp)
             .padding(start = 10.dp, end = 10.dp, top = 10.dp, bottom = 8.dp)
     ) {
-        // Header
         Row(
             modifier          = GlanceModifier.fillMaxWidth().padding(bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -154,7 +153,6 @@ private fun MediumWidget(upgradableApps: List<Apps.AppQueryResponse>, context: C
             }
         }
 
-        // Content
         if (upgradableApps.isEmpty()) {
             Box(
                 modifier          = GlanceModifier.defaultWeight().fillMaxWidth(),
@@ -176,7 +174,7 @@ private fun MediumWidget(upgradableApps: List<Apps.AppQueryResponse>, context: C
                     Column(modifier = GlanceModifier.fillMaxWidth()) {
                         CompactAppRow(app = app, context = context)
                         if (index < upgradableApps.lastIndex) {
-                            Spacer(GlanceModifier.height(4.dp)) // Spacing between rows
+                            Spacer(GlanceModifier.height(4.dp))
                         }
                     }
                 }
@@ -245,7 +243,7 @@ private fun LargeWidget(upgradableApps: List<Apps.AppQueryResponse>, context: Co
                     Column(modifier = GlanceModifier.fillMaxWidth()) {
                         LargeAppRow(app = app, context = context)
                         if (index < upgradableApps.lastIndex) {
-                            Spacer(GlanceModifier.height(6.dp)) // Spacing between rows
+                            Spacer(GlanceModifier.height(6.dp))
                         }
                     }
                 }
@@ -253,8 +251,6 @@ private fun LargeWidget(upgradableApps: List<Apps.AppQueryResponse>, context: Co
         }
     }
 }
-
-// ── Shared sub-composables ────────────────────────────────────────────────────
 
 @Composable
 private fun BadgePill(count: Int) {
@@ -276,13 +272,12 @@ private fun BadgePill(count: Int) {
     }
 }
 
-/** Compact single-line row. Added horizontal padding, vertical item padding. */
 @Composable
 private fun CompactAppRow(app: Apps.AppQueryResponse, context: Context) {
     Row(
         modifier = GlanceModifier
             .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 5.dp) // Enhanced row component internal bounds
+            .padding(horizontal = 4.dp, vertical = 5.dp)
             .clickable(actionStartActivity(upgradeIntent(context, app.name))),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -301,7 +296,7 @@ private fun CompactAppRow(app: Apps.AppQueryResponse, context: Context) {
             modifier         = GlanceModifier
                 .background(GlanceTheme.colors.primaryContainer)
                 .cornerRadius(6.dp)
-                .padding(horizontal = 8.dp, vertical = 3.dp), // Increased interior pill padding
+                .padding(horizontal = 8.dp, vertical = 3.dp),
             contentAlignment = Alignment.Center
         ) {
             Text(
@@ -317,7 +312,6 @@ private fun CompactAppRow(app: Apps.AppQueryResponse, context: Context) {
     }
 }
 
-/** Larger card row. Augmented internal vertical and horizontal cell boundaries. */
 @Composable
 private fun LargeAppRow(app: Apps.AppQueryResponse, context: Context) {
     Row(

@@ -78,7 +78,6 @@ class LoginScreenViewModel @AssistedInject constructor(
 
     init {
         checkConnection()
-        // Load the initial auto-login state
         loadInitialAutoLoginState()
     }
 
@@ -88,7 +87,6 @@ class LoginScreenViewModel @AssistedInject constructor(
     }
 
     fun enterOtpMode(username: String) {
-        // Also load saved credentials so the submit flow can re-save them after OTP
         viewModelScope.launch {
             val (serverId, accountId) = MultiAccountPrefs.getLastUsedProfile(application) ?: return@launch
             val account = MultiAccountPrefs.getAccount(application, accountId) ?: return@launch
@@ -175,7 +173,6 @@ class LoginScreenViewModel @AssistedInject constructor(
                 val isAutoLoginEnabled = EncryptedPrefs.getUseAutoLogin(application) ?: true
                 _uiState.update { it.copy(saveDetailsForAutoLogin = isAutoLoginEnabled) }
             } catch (e: Exception) {
-                // Default to true if loading fails
                 _uiState.update { it.copy(saveDetailsForAutoLogin = true) }
             }
         }
@@ -266,7 +263,7 @@ class LoginScreenViewModel @AssistedInject constructor(
                         _uiState.update { it.copy(isLoading = false) }
                         ToastManager.showError("Login failed: ${result.message}")
                     }
-                    is ApiResult.Loading -> { /* no-op */ }
+                    is ApiResult.Loading -> { }
                 }
             }
         } catch (e: Exception) {
@@ -286,7 +283,6 @@ class LoginScreenViewModel @AssistedInject constructor(
     ) {
         when (loginResult) {
             is LoginExResult.AuthRespSuccess -> {
-                // Generate token and save
                 val tokenResult = manager!!.auth.generateTokenWithResult(
                     com.imnotndesh.truehub.data.models.Auth.TokenRequest(
                         ttl = MultiAccountPrefs.LONG_TOKEN_TTL_SECONDS
@@ -308,7 +304,7 @@ class LoginScreenViewModel @AssistedInject constructor(
                         _uiState.update { it.copy(isLoading = false) }
                         ToastManager.showError("Token generation failed: ${tokenResult.message}")
                     }
-                    is ApiResult.Loading -> { /* no-op */ }
+                    is ApiResult.Loading -> { }
                 }
             }
 
@@ -421,8 +417,6 @@ class LoginScreenViewModel @AssistedInject constructor(
         ToastManager.showInfo("Validating API key...")
         try {
             withTimeout(10000L) {
-                // auth.login_ex API_KEY_PLAIN requires the key owner's username, which the
-                // key-only UI does not collect; auth.login_with_api_key authenticates on the key alone.
                 val result = manager!!.auth.loginWithApiKeyWithResult(state.apiKey)
 
                 when (result) {
@@ -472,18 +466,12 @@ class LoginScreenViewModel @AssistedInject constructor(
         }
     }
 
-    /**
-     * Token Storage and IsLoggedIn Status only
-     */
     private suspend fun saveBaseInfo(context: Context, token: String, method: String) {
         EncryptedPrefs.saveAuthToken(context, token)
         EncryptedPrefs.saveIsLoggedIn(context)
         EncryptedPrefs.saveLoginMethod(context, method)
     }
 
-    /**
-     * Saved details Storage - ALWAYS saves account, auto-login preference controls credential storage
-     */
     private suspend fun saveDetailsForAutoLogin(
         context: Context,
         method: String,
@@ -499,17 +487,14 @@ class LoginScreenViewModel @AssistedInject constructor(
             return
         }
 
-        // Check if server already exists
         val existingServers = MultiAccountPrefs.getServers(context)
         val server = existingServers.find { it.serverUrl == serverUrl } ?: SavedServer(
             serverUrl = serverUrl,
             insecure = serverInsecure
         )
 
-        // Save server (will update lastUsed if already exists)
         MultiAccountPrefs.saveServer(context, server)
 
-        // Check if account already exists for this server and username
         val existingAccounts = MultiAccountPrefs.getAccounts(context)
         val accountUsername = username ?: "API Key User"
         val existingAccount = existingAccounts.find {
@@ -535,11 +520,8 @@ class LoginScreenViewModel @AssistedInject constructor(
             autoLoginEnabled = autoLoginEnabled
         )
 
-        // Save account
         MultiAccountPrefs.saveAccount(context, account)
 
-        // Persist credentials unconditionally so the account switcher (and recovery) can
-        // re-authenticate; `autoLoginEnabled` still gates automatic login on startup.
         MultiAccountPrefs.saveAccountCredentials(
             context = context,
             accountId = account.id,
@@ -549,7 +531,6 @@ class LoginScreenViewModel @AssistedInject constructor(
             password = password
         )
 
-        // Mark as last used
         MultiAccountPrefs.saveLastUsedProfile(context, server.id, account.id)
     }
 

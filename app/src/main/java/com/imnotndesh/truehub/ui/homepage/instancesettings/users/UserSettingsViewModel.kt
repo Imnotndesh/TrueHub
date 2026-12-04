@@ -114,7 +114,7 @@ class UserSettingsViewModel @Inject constructor(
                 is ApiResult.Error -> _listState.value = _listState.value.copy(
                     isLoading = false, error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -152,7 +152,7 @@ class UserSettingsViewModel @Inject constructor(
                 is ApiResult.Error -> _listState.value = _listState.value.copy(
                     isRefreshing = false, error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -167,7 +167,7 @@ class UserSettingsViewModel @Inject constructor(
                 is ApiResult.Error -> _detailState.value = UserDetailUiState(
                     error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -245,7 +245,7 @@ class UserSettingsViewModel @Inject constructor(
                 is ApiResult.Error -> _detailState.value = _detailState.value.copy(
                     isUpdating = false, error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -260,7 +260,7 @@ class UserSettingsViewModel @Inject constructor(
                 is ApiResult.Error -> _detailState.value = _detailState.value.copy(
                     isDeleting = false, error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -295,7 +295,7 @@ class UserSettingsViewModel @Inject constructor(
                 is ApiResult.Error -> _createState.value = _createState.value.copy(
                     isCreating = false, error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }

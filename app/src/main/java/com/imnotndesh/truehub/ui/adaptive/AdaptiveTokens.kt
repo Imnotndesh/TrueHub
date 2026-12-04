@@ -7,7 +7,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
 
-/** Fixed sizes and caps (docs/adaptive-ui/04-layout-patterns.md §2). */
 object AdaptiveTokens {
     val FormMaxWidth: Dp = 640.dp
     val ReadingMaxWidth: Dp = 840.dp
@@ -21,7 +20,6 @@ object AdaptiveTokens {
     val MinTileWidth: Dp = 180.dp
 }
 
-/** Spacing that varies by width class. */
 @Immutable
 data class AdaptiveSpacing(
     val screenMargin: Dp,
@@ -42,13 +40,10 @@ fun adaptiveSpacingFor(width: WidthClass): AdaptiveSpacing = when (width) {
 fun adaptiveTokens(window: TrueHubWindow = LocalTrueHubWindow.current): AdaptiveSpacing =
     adaptiveSpacingFor(window.width)
 
-/** Which navigation UI the shell currently shows. Set by MainScreen (shell doc 02). */
 enum class ShellNav { FloatingBar, Rail }
 
-/** Defaults to [ShellNav.FloatingBar] so behaviour is unchanged until the shell provides it. */
 val LocalShellNav = compositionLocalOf { ShellNav.FloatingBar }
 
-/** Bottom padding scrollables must reserve for the floating bar; 0 when a rail is used. */
 @Composable
 fun navContentBottomPadding(): Dp =
     if (LocalShellNav.current == ShellNav.FloatingBar) floatingNavBottomClearance() else 0.dp

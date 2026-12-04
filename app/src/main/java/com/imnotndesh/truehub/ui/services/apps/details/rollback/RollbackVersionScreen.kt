@@ -290,7 +290,6 @@ private fun VersionSelectionView(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Rollback options
                 Card(
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(
@@ -545,7 +544,6 @@ private fun PixelShapesOrbit(
 
     }
 
-    // Use withFrameMillis for smooth per-frame updates
     val ring1AngleState = remember { mutableFloatStateOf(0f) }
     val ring2AngleState = remember { mutableFloatStateOf(0f) }
     val ring3AngleState = remember { mutableFloatStateOf(0f) }

@@ -111,7 +111,6 @@ fun SettingsScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // True OLED black in black mode — solid canvas instead of a grey-ish gradient.
             .background(MaterialTheme.colorScheme.background)
             .padding(WindowInsets.systemBars.asPaddingValues())
     ) {
@@ -234,8 +233,6 @@ fun SettingsScreen(
                             onClick = { onNavigateToLicenses() }
                         )
                     )
-                    // Hidden entry, revealed by tapping the "Performance Tracking" feature
-                    // card in About 5 times. Not reset on app launch.
                     if (LoggingPrefs.isVisible(LocalContext.current)) {
                         add(
                             SettingItem(

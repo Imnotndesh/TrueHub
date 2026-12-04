@@ -29,9 +29,6 @@ object Vm {
         val domain_state : String? = null,
     )
 
-    /**
-     * @see vm.query
-     */
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class VmQueryResponse(

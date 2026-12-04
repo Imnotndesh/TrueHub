@@ -77,7 +77,6 @@ class AlertsViewModel(private val manager: TrueNASApiManager) : ViewModel() {
                     )
                 }
                 is ApiResult.Error -> {
-                    // Categories are optional, don't update error state
                 }
                 ApiResult.Loading -> {}
             }

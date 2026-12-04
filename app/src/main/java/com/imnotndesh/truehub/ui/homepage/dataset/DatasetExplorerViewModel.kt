@@ -22,7 +22,6 @@ class DatasetExplorerViewModel @Inject constructor(
 
     sealed class UiState {
         object Loading : UiState()
-        // LoadingWithCache is a new state to show the user data is visible but being refreshed
         data class LoadingWithCache(val rootNode: Storage.ZfsDataset?) : UiState()
         data class Success(val rootNode: Storage.ZfsDataset?) : UiState()
         data class Error(val message: String) : UiState()
@@ -31,7 +30,6 @@ class DatasetExplorerViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<UiState>(UiState.Loading)
     val uiState: StateFlow<UiState> = _uiState.asStateFlow()
 
-    // 1. Private cache to hold the last successfully loaded root dataset
     private var _cache: Storage.ZfsDataset? = null
 
     private val _selectedDataset = MutableStateFlow<Storage.ZfsDataset?>(null)
@@ -39,30 +37,18 @@ class DatasetExplorerViewModel @Inject constructor(
 
     val expandedNodeIds = mutableStateListOf<String>()
 
-    /**
-     * Public function to kick off the dataset loading/refresh process.
-     * Tries to show cache immediately, then refreshes.
-     */
     fun loadDatasets(poolName: String) {
-        // If cache exists, show it immediately and launch a background refresh
         if (_cache != null) {
             _uiState.value = UiState.LoadingWithCache(_cache)
             refreshDatasets(poolName, updateIfCached = true)
         } else {
-            // Otherwise, show full loading and wait for the result
             _uiState.value = UiState.Loading
             refreshDatasets(poolName)
         }
     }
 
-    /**
-     * 2. Core function to fetch data and update the state and cache.
-     * @param poolName The name of the root pool to build the tree from.
-     * @param updateIfCached Set to true if the UI should update even if a cache is currently shown (for background refresh).
-     */
     fun refreshDatasets(poolName: String, updateIfCached: Boolean = false) {
         viewModelScope.launch {
-            // Only show Loading state if there is no cache being displayed.
             if (!updateIfCached) {
                 _uiState.value = UiState.Loading
             }
@@ -70,14 +56,12 @@ class DatasetExplorerViewModel @Inject constructor(
             try {
                 val result = manager.storage.getAllDatasets()
                 when(result){
-                    is ApiResult.Loading -> {} // Ignore loading state from API
+                    is ApiResult.Loading -> {}
                     is ApiResult.Error -> {
                         val message = result.message
-                        // Show error only if there's no cache, otherwise keep showing cache
                         if (_cache == null || !updateIfCached) {
                             _uiState.value = UiState.Error(message)
                         } else {
-                            // If a background refresh fails, log it and keep showing old cache
                             println("Background refresh failed: $message")
                             _uiState.value = UiState.Success(_cache)
                         }
@@ -87,9 +71,7 @@ class DatasetExplorerViewModel @Inject constructor(
                         val root = buildTree(poolName, flatList)
 
                         if (root != null) {
-                            // Update cache
                             _cache = root
-                            // Ensure the root node is expanded after first load/refresh
                             if (!expandedNodeIds.contains(root.id)) {
                                 expandedNodeIds.add(root.id)
                             }

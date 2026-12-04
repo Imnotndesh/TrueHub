@@ -478,7 +478,6 @@ private fun ReviewView(
                 }
             }
 
-            // Backup checkbox
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -519,7 +518,6 @@ private fun ReviewView(
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
-            // Changelog section
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.Description,

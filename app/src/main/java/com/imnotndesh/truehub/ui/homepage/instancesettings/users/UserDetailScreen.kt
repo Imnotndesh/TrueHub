@@ -238,7 +238,6 @@ fun UserDetailScreen(
                             }
                         }
                     } else {
-                        // Account Info section
                         SectionCard(
                             title = "Account Info",
                         ) {
@@ -250,7 +249,6 @@ fun UserDetailScreen(
                             DetailRow("Shell", current.shell)
                         }
 
-                        // Status & Permissions section
                         SectionCard(
                             title = "Status & Permissions",
                         ) {
@@ -264,7 +262,6 @@ fun UserDetailScreen(
                             DetailRow("Change Required", if (current.password_change_required) "Yes" else "No")
                         }
 
-                        // Roles section
                         SectionCard(
                             title = "Roles & Groups",
                         ) {
@@ -280,7 +277,6 @@ fun UserDetailScreen(
                             DetailRow("Groups", current.groups.joinToString(", ").ifEmpty { "—" })
                         }
 
-                        // Password section
                         SectionCard(
                             title = "Password",
                         ) {
@@ -319,7 +315,6 @@ fun UserDetailScreen(
                             }
                         }
 
-                        // Action buttons
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -472,7 +467,6 @@ fun UserDetailScreen(
             }
         }
 
-        // Handle results
         LaunchedEffect(uiState.passwordChangeResult) {
             if (uiState.passwordChangeResult == true) {
                 showPasswordSheet = false

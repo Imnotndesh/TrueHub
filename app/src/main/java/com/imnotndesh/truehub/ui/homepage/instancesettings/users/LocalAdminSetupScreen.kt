@@ -86,7 +86,6 @@ fun LocalAdminSetupScreen(
             )
     ) {
         if (window.isCompactWidth) {
-            // Compact keeps the original single-column layout, unchanged.
             LocalAdminSetupHeader(
                 manager = manager,
                 error = uiState.error,
@@ -117,7 +116,6 @@ fun LocalAdminSetupScreen(
                 )
             }
         } else {
-            // Medium and up: form column capped at 640dp and centered.
             AdaptiveFormScreen(
                 header = {
                     LocalAdminSetupHeader(

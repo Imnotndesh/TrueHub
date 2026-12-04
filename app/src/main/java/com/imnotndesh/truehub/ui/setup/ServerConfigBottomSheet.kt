@@ -82,7 +82,6 @@ fun ServerConfigBottomSheet(
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
 
-    // Initialize with existing values
     LaunchedEffect(Unit) {
         initialUrl?.let {
             viewModel.handleEvent(SetupEvent.UpdateServerUrl(it.replace("/api/current", "")))
@@ -90,7 +89,6 @@ fun ServerConfigBottomSheet(
         viewModel.handleEvent(SetupEvent.UpdateInsecure(initialInsecure))
     }
 
-    // Handle successful configuration
     LaunchedEffect(uiState.setupComplete) {
         if (uiState.setupComplete) {
             onConfigured(viewModel.formatUrl(uiState.serverUrl), uiState.insecure)
@@ -116,7 +114,6 @@ fun ServerConfigBottomSheet(
                             (configuration.screenHeightDp * 0.85f).dp
                     )
             ) {
-                // Header with close button
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -125,7 +122,7 @@ fun ServerConfigBottomSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.Top
                 ) {
-                    Spacer(modifier = Modifier.width(40.dp)) // Balance the close button
+                    Spacer(modifier = Modifier.width(40.dp))
 
                     Column(
                         modifier = Modifier.weight(1f),
@@ -165,7 +162,6 @@ fun ServerConfigBottomSheet(
                     }
                 }
 
-                // Title Section
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -193,7 +189,6 @@ fun ServerConfigBottomSheet(
                     )
                 }
 
-                // Scrollable content
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -202,7 +197,6 @@ fun ServerConfigBottomSheet(
                         .padding(top = 20.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
-                    // Server URL Card
                     ServerUrlCard(
                         serverUrl = uiState.serverUrl,
                         urlValidation = uiState.urlValidation,
@@ -210,12 +204,10 @@ fun ServerConfigBottomSheet(
                         onUrlChange = { viewModel.handleEvent(SetupEvent.UpdateServerUrl(it)) }
                     )
 
-                    // Connection Error
                     uiState.connectionError?.let { error ->
                         ErrorCard(error = error)
                     }
 
-                    // Security Settings Card
                     SecurityCard(
                         insecure = uiState.insecure,
                         isConfiguring = uiState.isConfiguring,
@@ -224,13 +216,11 @@ fun ServerConfigBottomSheet(
                         }
                     )
 
-                    // Info Card
                     InfoCard()
 
                     Spacer(modifier = Modifier.height(8.dp))
                 }
 
-                // Action Buttons - Fixed at bottom
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     color = MaterialTheme.colorScheme.surface,
@@ -414,7 +404,6 @@ private fun ServerUrlCard(
                 singleLine = true
             )
 
-            // Validation Messages
             if (urlValidation.errors.isNotEmpty() || urlValidation.warnings.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     urlValidation.errors.forEach { error ->

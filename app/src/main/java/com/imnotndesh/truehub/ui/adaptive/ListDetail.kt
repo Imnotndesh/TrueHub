@@ -15,13 +15,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
-/**
- * Canonical list → detail split view.
- *
- * On compact windows (or when [showDetail] is false) the list takes the full width. On expanded
- * windows the list keeps [listPaneWeight] and the detail pane animates in on the trailing side.
- * Screens own the selection state; render the detail pane with the selected id.
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalAnimationApi::class)
 @Composable
 fun ListDetailLayout(

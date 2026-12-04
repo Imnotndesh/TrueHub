@@ -113,7 +113,7 @@ class AppsScreenViewModel @Inject constructor(
                         it.copy(isLoading = false, config = null, error = result.message)
                     }
                 }
-                is ApiResult.Loading -> { /* Handled by above */}
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -144,28 +144,18 @@ class AppsScreenViewModel @Inject constructor(
                         it.copy(isSaving = false, saveSuccess = false, saveFailed = true, saveError = result.message)
                     }
                 }
-                is ApiResult.Loading -> { /* ignore */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
 
-    /**
-     * Upgrades all apps that currently allow it.
-     *
-     * When [wakeStoppedApps] is true, apps that have updates but are asleep
-     * (STOPPED) will first be started and polled until they reach a RUNNING
-     * state before being upgraded. Otherwise only the apps already in a
-     * non-stopped state (RUNNING/DEPLOYING) are upgraded.
-     */
     fun upgradeAllApps(context: Context, wakeStoppedApps: Boolean = false) {
         viewModelScope.launch {
             if (_uiState.value.apps.none { it.upgrade_available }) {
                 return@launch
             }
 
-            // Apps we can upgrade right now without waking anything.
             val readyApps = _uiState.value.apps.filter { it.canUpgradeNow() }
-            // Apps that need to be started before they can be upgraded.
             val sleepingApps = _uiState.value.apps.filter { it.upgrade_available && it.isAsleep() }
 
             readyApps.forEach { app ->
@@ -183,22 +173,14 @@ class AppsScreenViewModel @Inject constructor(
         }
     }
 
-    /**
-     * Starts the given asleep apps and polls their state until each reaches
-     * RUNNING (or the wait budget is exhausted). Returns the apps that reached
-     * RUNNING and should therefore be upgraded.
-     */
     private suspend fun startAppsAndWaitForRunning(
         apps: List<Apps.AppQueryResponse>
     ): List<Apps.AppQueryResponse> {
         val woken = mutableListOf<Apps.AppQueryResponse>()
 
         apps.forEach { app ->
-            // Fire the start request (ignore errors here; some states may report
-            // that a start is already in progress, which is fine).
             manager.apps.startAppWithResult(app.name)
 
-            // Poll until the app reports RUNNING or the budget runs out.
             var reachedRunning = false
             repeat(20) {
                 when (val q = manager.apps.getAppByName(app.name)) {
@@ -457,7 +439,7 @@ class AppsScreenViewModel @Inject constructor(
                         it.copy(error = if (_uiState.value.apps.isEmpty()) result.message else "Failed to start $appName")
                     }
                 }
-                is ApiResult.Loading -> { /* action in progress; UI reflects via refresh */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -474,7 +456,7 @@ class AppsScreenViewModel @Inject constructor(
                         it.copy(error = if (_uiState.value.apps.isEmpty()) result.message else "Failed to stop $appName")
                     }
                 }
-                is ApiResult.Loading -> { /* action in progress; UI reflects via refresh */ }
+                is ApiResult.Loading -> { }
             }
         }
     }

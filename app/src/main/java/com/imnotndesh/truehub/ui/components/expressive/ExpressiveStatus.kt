@@ -19,11 +19,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
-/**
- * How a state is classified. Status is shown as words, never as a coloured dot or a pill, so the
- * tone only decides the text colour. Errors are red and warnings amber; every other tone reads as
- * plain text. The enum keeps its values so callers can still say what a state means.
- */
 enum class StatusTone {
     POSITIVE,
     NEGATIVE,
@@ -33,7 +28,6 @@ enum class StatusTone {
     OUTLINE
 }
 
-/** Text colour for a tone. Errors are red and warnings amber; everything else is ink or muted. */
 @Composable
 fun StatusTone.color(): Color = when (this) {
     StatusTone.NEGATIVE -> MaterialTheme.colorScheme.error
@@ -44,10 +38,6 @@ fun StatusTone.color(): Color = when (this) {
     StatusTone.OUTLINE -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
-/**
- * A state written as words: [label] in the tone's text colour, with an optional [icon] in front
- * when the icon adds meaning. There is no container, dot or border around it.
- */
 @Composable
 fun ExpressiveStatusText(
     label: String,

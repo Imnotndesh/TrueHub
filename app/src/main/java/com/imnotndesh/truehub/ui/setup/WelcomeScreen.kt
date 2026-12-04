@@ -28,10 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 
-/**
- * First-run welcome screen. Shown when the app has no configured server and no saved accounts.
- * Leads into the server setup flow: Welcome -> Server Setup -> Login -> Home.
- */
 @Composable
 fun WelcomeScreen(onGetStarted: () -> Unit) {
     val window = LocalTrueHubWindow.current

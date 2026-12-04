@@ -59,15 +59,6 @@ import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
 
-/**
- * Lists TrueNAS-instance-specific settings and configuration, separate from
- * the app-level [SettingsScreen]. Mirrors its visual language (same header,
- * same SettingsSection/SettingCard pattern) but only covers server-side
- * configuration areas.
- *
- * All onClick callbacks are currently empty placeholders — wire each one to
- * its real destination screen as it's built.
- */
 @Composable
 fun InstanceConfigScreen(
     manager: TrueNASApiManager?,
@@ -94,7 +85,6 @@ fun InstanceConfigScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            // True OLED black in black mode — solid canvas instead of a grey-ish gradient.
             .background(MaterialTheme.colorScheme.background)
     ) {
         UnifiedScreenHeader(

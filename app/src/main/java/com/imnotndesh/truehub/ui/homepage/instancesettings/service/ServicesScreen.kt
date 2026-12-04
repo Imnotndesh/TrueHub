@@ -63,14 +63,6 @@ import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
-/**
- * Lists all TrueNAS services with quick start/stop control and an entry
- * point into [ServiceDetailScreen] for editing the start-on-boot setting.
- *
- * Mirrors AppsScreen's header / pull-to-refresh / loading-empty pattern,
- * minus multi-select and FAB menus, which don't apply to a fixed system
- * service list.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ServicesScreen(

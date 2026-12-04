@@ -160,12 +160,11 @@ fun AppsScreen(
     val coroutineScope = rememberCoroutineScope()
     val activeJobs by JobRepository.activeJobs.collectAsState()
 
-    // Selection state for multiple app selection
     var selectedAppIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var isSelectionMode by remember { mutableStateOf(false) }
     var showUpdateAllDialog by remember { mutableStateOf(false) }
     var showDeleteSelectedDialog by remember { mutableStateOf(false) }
-    var fabMenuExpanded by rememberSaveable { mutableStateOf(true) } // Start expanded when entering mode
+    var fabMenuExpanded by rememberSaveable { mutableStateOf(true) }
 
     var selectedAppForInfo by remember { mutableStateOf<Apps.AppQueryResponse?>(null) }
 
@@ -176,7 +175,6 @@ fun AppsScreen(
         }
     }
 
-    // Apps that can be upgraded right now (in a non-stopped state).
     val updatableAppsCount = remember(uiState.apps, activeJobs) {
         uiState.apps.count { app ->
             app.canUpgradeNow() &&
@@ -184,7 +182,6 @@ fun AppsScreen(
         }
     }
 
-    // Apps that have updates but are asleep and would need to be started first.
     val sleepingUpdatableAppsCount = remember(uiState.apps, activeJobs) {
         uiState.apps.count { app ->
             app.upgrade_available && app.isAsleep() &&
@@ -195,7 +192,6 @@ fun AppsScreen(
     var isUpdatingAll by remember { mutableStateOf(false) }
     var wakeStoppedBeforeUpdate by remember { mutableStateOf(true) }
 
-    // Handle back button when in selection mode
     BackHandler(isSelectionMode) {
         isSelectionMode = false
         selectedAppIds = emptySet()
@@ -242,7 +238,6 @@ fun AppsScreen(
         }
     }
 
-    // Update All Confirmation Dialog
     if (showUpdateAllDialog) {
         AlertDialog(
             onDismissRequest = { showUpdateAllDialog = false },
@@ -345,7 +340,6 @@ fun AppsScreen(
         )
     }
 
-    // Delete Selected Confirmation Dialog
     if (showDeleteSelectedDialog && selectedAppsForDeletion.isNotEmpty()) {
         DeleteAppsConfirmationDialog(
             appNames = selectedAppsForDeletion.map { it.displayName() },
@@ -372,7 +366,6 @@ fun AppsScreen(
             onDismissError = { appsScreenViewModel.clearError() },
             manager = manager,
             trailingActions = {
-                // Only Marketplace button in header
                 IconButton(
                     onClick = { onNavigateToMarketplace() },
                     colors = IconButtonDefaults.iconButtonColors(
@@ -554,7 +547,6 @@ fun AppsScreen(
                                     )
                                 }
                             } else if (upgradableAppsCount > 0) {
-                                // Show the label briefly, then collapse to an icon-only FAB.
                                 var updateFabExpanded by remember { mutableStateOf(true) }
                                 LaunchedEffect(upgradableAppsCount) {
                                     updateFabExpanded = true

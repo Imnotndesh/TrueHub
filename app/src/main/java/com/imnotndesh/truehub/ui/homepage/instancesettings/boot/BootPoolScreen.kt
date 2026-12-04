@@ -54,10 +54,6 @@ import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
 
-/**
- * Detailed view of the boot pool, including the full pool state, attached disks, and
- * maintenance actions (attach / replace / detach disk, scrub, refresh).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BootPoolScreen(

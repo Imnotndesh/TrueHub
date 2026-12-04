@@ -8,9 +8,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.update
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * A generic job state holder.
- */
 data class JobState(
     val state: String = "INITIALIZING",
     val progress: Int = 0,
@@ -19,17 +16,6 @@ data class JobState(
 
 object JobTracker {
 
-    /**
-     * Polls a job's status and updates a StateFlow with its progress.
-     *
-     * @param jobId The ID of the job to track.
-     * @param manager The TrueNASApiManager instance.
-     * @param jobsStateFlow The StateFlow holding the map of tracked jobs.
-     * @param trackingKey A unique key to identify this job in the map (e.g., app name, task ID).
-     * @param pollIntervalMillis The delay between each poll attempt.
-     * @param maxPollAttempts The maximum number of times to poll before timing out.
-     * @param onComplete A lambda to execute when the job finishes (SUCCESS, FAILED, ABORTED).
-     */
     suspend fun pollJobStatus(
         jobId: Int,
         manager: TrueNASApiManager,
@@ -71,7 +57,7 @@ object JobTracker {
                         onComplete?.invoke("FAILED")
                         return
                     }
-                    is ApiResult.Loading -> { /* Continue polling */ }
+                    is ApiResult.Loading -> { }
                 }
             } catch (e: Exception) {
                 Log.e("JobTracker", "Exception while polling job $jobId: ${e.message}", e)

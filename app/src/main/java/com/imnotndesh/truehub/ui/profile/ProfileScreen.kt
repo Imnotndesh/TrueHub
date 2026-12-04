@@ -71,7 +71,6 @@ fun ProfileScreen(
     )
     val state by viewModel.uiState.collectAsState()
 
-    // Match Services screen gradient background
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -163,7 +162,6 @@ private fun ProfileContent(
             .verticalScroll(rememberScrollState())
             .padding(16.dp)
     ) {
-        // Header Section - Simplified for profile focus
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -186,7 +184,6 @@ private fun ProfileContent(
             }
         }
 
-        // Main Profile Card - Larger and more prominent
             Card(
                 shape = RoundedCornerShape(24.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
@@ -204,7 +201,6 @@ private fun ProfileContent(
                         .padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    // Large Profile Avatar
                     Box(
                         modifier = Modifier
                             .size(120.dp)
@@ -229,7 +225,6 @@ private fun ProfileContent(
 
                     Spacer(modifier = Modifier.height(24.dp))
 
-                    // User Name
                     Text(
                         text = user.pwGecos ?: user.pw_name ?: "Unknown User",
                         style = MaterialTheme.typography.headlineMedium,
@@ -241,7 +236,6 @@ private fun ProfileContent(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Username with @ symbol
                     if (user.pwGecos != null && user.pw_name != null) {
                         Text(
                             text = "@${user.pw_name}",
@@ -258,7 +252,6 @@ private fun ProfileContent(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    // Roles Section
                     if (user.accountAttributes.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(24.dp))
 
@@ -285,7 +278,6 @@ private fun ProfileContent(
 
                     Spacer(modifier = Modifier.height(28.dp))
 
-                    // Action Button
                     Surface(
                         onClick = onRefreshProfile,
                         shape = RoundedCornerShape(16.dp),
@@ -317,7 +309,6 @@ private fun ProfileContent(
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // System Information Cards - Grid layout
         Text(
             text = "System Information",
             fontSize = 20.sp,
@@ -325,7 +316,6 @@ private fun ProfileContent(
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
         )
 
-        // System Info Grid
         Column(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
@@ -366,7 +356,6 @@ private fun ProfileContent(
                 )
             }
 
-            // License Card (full width if available)
             systemInfo.license?.let { license ->
                 Card(
                     shape = RoundedCornerShape(16.dp),

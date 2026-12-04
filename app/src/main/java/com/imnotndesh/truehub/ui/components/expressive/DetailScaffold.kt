@@ -39,10 +39,6 @@ import com.imnotndesh.truehub.ui.adaptive.AdaptiveTokens
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.adaptiveTokens
 
-/**
- * The single hero card used by every detail page: leading tile, title, optional badge,
- * optional trailing actions and an optional full-width action row.
- */
 @Composable
 fun DetailHeroCard(
     title: String,
@@ -100,7 +96,6 @@ fun DetailHeroCard(
     }
 }
 
-/** Rounded-square icon tile used as the [DetailHeroCard] leading slot. */
 @Composable
 fun DetailHeroIcon(
     icon: ImageVector,
@@ -124,10 +119,6 @@ fun DetailHeroIcon(
     }
 }
 
-/**
- * Detail page container: a full-bleed header, a centered column capped at [maxContentWidth], and an
- * optional supporting pane shown on Expanded windows and up (tablet split detail).
- */
 @Composable
 fun AdaptiveDetailScreen(
     header: @Composable () -> Unit,

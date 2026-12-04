@@ -141,7 +141,6 @@ fun NetworkEditScreen(
         }
     ) { innerPadding ->
         if (window.isCompactWidth) {
-            // Compact keeps the original single-column LazyColumn layout, unchanged.
             Column(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
                 NetworkEditHeader(
                     manager = manager,
@@ -186,7 +185,6 @@ fun NetworkEditScreen(
                 }
             }
         } else {
-            // Medium and up: form column capped at 640dp and centered.
             AdaptiveFormScreen(
                 header = {
                     NetworkEditHeader(

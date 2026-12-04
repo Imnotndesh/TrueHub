@@ -119,11 +119,9 @@ fun MarketplaceScreen(
     val focusManager = LocalFocusManager.current
     var isSearchFocused by remember { mutableStateOf(false) }
 
-    // Handle back press
     BackHandler(enabled = true) {
         when {
             isSearchFocused -> {
-                // Clear search focus and query
                 focusManager.clearFocus()
                 isSearchFocused = false
                 searchQuery = ""
@@ -135,14 +133,12 @@ fun MarketplaceScreen(
         }
     }
 
-    // Load marketplace data
     LaunchedEffect(Unit) {
         if (uiState.marketplaceApps.isEmpty()) {
             viewModel.loadMarketplaceApps()
         }
     }
 
-    // Search filtering
     val searchFilteredApps by remember(searchQuery, uiState.marketplaceApps) {
         derivedStateOf {
             if (searchQuery.isBlank()) {
@@ -158,7 +154,6 @@ fun MarketplaceScreen(
         }
     }
 
-    // Derive categories and recommendations
     val recommendedApps by remember(searchFilteredApps) {
         derivedStateOf {
             searchFilteredApps.filter { it.recommended }.ifEmpty { searchFilteredApps.take(5) }
@@ -171,12 +166,10 @@ fun MarketplaceScreen(
         }
     }
 
-    // UI
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
     ) { _ ->
         Column(modifier = Modifier.fillMaxSize()) {
-            // Animated header – hides when search is focused
             AnimatedVisibility(
                 visible = !isSearchFocused,
                 enter = fadeIn() + expandVertically(),
@@ -200,7 +193,6 @@ fun MarketplaceScreen(
                 )
             }
 
-            // Search Field – elevated and full-width when focused
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -216,7 +208,6 @@ fun MarketplaceScreen(
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Back button when search is focused – to exit search
                     if (isSearchFocused) {
                         IconButton(onClick = {
                             focusManager.clearFocus()
@@ -258,7 +249,6 @@ fun MarketplaceScreen(
                             .onFocusChanged { focusState ->
                                 isSearchFocused = focusState.isFocused
                                 if (focusState.isFocused) {
-                                    // When focused, auto-show keyboard
                                 }
                             }
                             .focusRequester(focusRequester)
@@ -266,7 +256,6 @@ fun MarketplaceScreen(
                 }
             }
 
-            // Main content – pulls to refresh
             Box(modifier = Modifier.weight(1f)) {
                 if (uiState.isLoading && uiState.marketplaceApps.isEmpty() && !uiState.isRefreshing) {
                     MarketplaceSkeleton()
@@ -280,14 +269,12 @@ fun MarketplaceScreen(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .pointerInput(Unit) {
-                                    // Detect taps on the list to dismiss keyboard
                                     detectTapGestures(onTap = {
                                         focusManager.clearFocus()
                                     })
                                 },
                             contentPadding = PaddingValues(bottom = 40.dp + floatingNavBottomClearance())
                         ) {
-                            // Search results mode (if search query not empty)
                             if (searchQuery.isNotBlank()) {
                                 item {
                                     Text(
@@ -304,7 +291,6 @@ fun MarketplaceScreen(
                                         app = app,
                                         onClick = {
                                             onMarketplaceApplicationClicked(app)
-                                            // Optionally clear focus and keyboard
                                             focusManager.clearFocus()
                                         },
                                         onInstallClick = { onInstallApplication(app) },
@@ -312,9 +298,7 @@ fun MarketplaceScreen(
                                     )
                                 }
                             } else {
-                                // Normal browsing mode
                                 if (selectedCategory == null) {
-                                    // Home – show featured carousel and categories
                                     if (recommendedApps.isNotEmpty()) {
                                         item {
                                             SectionHeader(title = "Featured")
@@ -358,7 +342,6 @@ fun MarketplaceScreen(
                                         }
                                     }
                                 } else {
-                                    // Category view
                                     val categoryApps = searchFilteredApps.filter {
                                         it.categories?.contains(selectedCategory) == true
                                     }

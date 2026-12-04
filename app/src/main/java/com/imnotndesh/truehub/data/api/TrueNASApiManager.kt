@@ -198,7 +198,6 @@ class TrueNASApiManager(
         return client.callWithResult(method, params, resultType)
     }
 
-    /** Proactively refreshes a near-expiry token so most calls never hit a 401. */
     private suspend fun ensureFreshSession() {
         val snapshot = runCatching { MultiAccountPrefs.getSessionSnapshot(applicationContext) }.getOrNull()
             ?: return
@@ -250,6 +249,5 @@ class TrueNASApiManager(
     fun disconnect() = client.disconnect()
     fun isConnected(): Boolean = client.getCurrentConnectionState() == ConnectionState.Connected
 
-    /** HTTP(S) base of the server this manager is connected to, e.g. "http://192.168.1.100:80". */
     val serverBaseHttpUrl: String get() = client.baseHttpUrl
 }

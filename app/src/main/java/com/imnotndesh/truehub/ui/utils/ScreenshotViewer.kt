@@ -77,7 +77,6 @@ fun ScreenshotViewer(
                 ZoomableImage(url = screenshots[pageIndex])
             }
 
-            // Top overlay bar controls
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -161,7 +160,6 @@ private fun ZoomableImage(url: String) {
                         } else {
                             offset = Offset.Zero
                             if (abs(pan.x) > abs(pan.y)) {
-                                // Do not consume -> leaves it available for HorizontalPager swipe
                             } else {
                                 event.changes.forEach { it.consume() }
                             }

@@ -338,7 +338,6 @@ private fun PoolStorageUsageCard(pool: Pool) {
         else -> MaterialTheme.colorScheme.primary
     }
 
-    // Animated progress
     var targetProgress by remember { mutableFloatStateOf(0f) }
     val animatedProgress by animateFloatAsState(
         targetValue = targetProgress,
@@ -506,7 +505,6 @@ private fun PoolScanSection(scan: PoolScan) {
         return dateTime.format(DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm"))
     }
 
-    // Animated scan progress
     var targetScanProgress by remember { mutableFloatStateOf(0f) }
     val animatedScanProgress by animateFloatAsState(
         targetValue = targetScanProgress,

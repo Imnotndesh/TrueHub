@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
 
-/** Caps and centers [content]. Put the cap on the container, never on each child. */
 @Composable
 fun CenteredContent(
     maxWidth: Dp,
@@ -46,10 +45,6 @@ fun CenteredContent(
     }
 }
 
-/**
- * Feed/grid container (recipe R-1): adaptive columns, capped and centered.
- * Use `item(span = { GridItemSpan(maxLineSpan) })` for heroes/headers.
- */
 @Composable
 fun AdaptiveGrid(
     modifier: Modifier = Modifier,
@@ -77,7 +72,6 @@ fun AdaptiveGrid(
     }
 }
 
-/** Grid of info cards for sections inside a pane/page (min 360dp per column). */
 @Composable
 fun InfoCardGrid(
     modifier: Modifier = Modifier,
@@ -95,11 +89,6 @@ fun InfoCardGrid(
     )
 }
 
-/**
- * Form/settings page container (recipes R-4/R-7): [header] on top spanning the window, a form column capped at
- * [AdaptiveTokens.FormMaxWidth] and centered, an optional [supporting] column (Expanded and up) and an optional
- * [bottomBar] that stays full-bleed (cap its inner content yourself with [CenteredContent]).
- */
 @Composable
 fun AdaptiveFormScreen(
     header: @Composable () -> Unit,
@@ -142,7 +131,6 @@ fun AdaptiveFormScreen(
     }
 }
 
-/** Empty detail pane placeholder (charm C-9: a Material shape + one sentence). */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EmptyDetailPlaceholder(message: String, modifier: Modifier = Modifier) {

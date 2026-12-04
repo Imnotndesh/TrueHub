@@ -209,7 +209,6 @@ fun AppInfoScreen(
                     }
                 },
                 badge = {
-                    // State first, then the origin tags, as one line of text: no containers.
                     val tags = listOfNotNull(
                         "Custom".takeIf { app.customApp },
                         "Migrated".takeIf { app.migrated },
@@ -431,8 +430,6 @@ fun AppInfoScreen(
                             textAlign = TextAlign.Center
                         )
 
-                        // Rollback lives here, away from the primary actions, and uses a mustard
-                        // tone so it reads as "caution" rather than the red of deletion.
                         val canRollback = app.canRollbackNow()
                         Button(
                             onClick = { onRollbackClick(app.name) },

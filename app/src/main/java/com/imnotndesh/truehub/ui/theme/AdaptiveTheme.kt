@@ -14,12 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-/**
- * One type scale for the whole app, so hierarchy comes from the scale and not from per-screen
- * overrides. Headlines and titles are SemiBold with slightly tightened tracking; body and label
- * are regular or medium. Screens should pick a role, not a size. Mirrors the reference app's
- * scale (see docs/design/visual-hierarchy.md).
- */
 val TrueHubTypography = Typography(
     displaySmall = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 38.sp, lineHeight = 42.sp, letterSpacing = (-0.8).sp),
     headlineLarge = TextStyle(fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.5).sp),
@@ -57,7 +51,6 @@ fun TrueHubAppTheme(
 
     if (darkTheme && isBlackMode) {
         colorScheme = colorScheme.copy(
-            // True OLED black canvas — no grey bleed-through on any surface role.
             surface = Color.Black,
             background = Color.Black,
             surfaceTint = Color.Black,

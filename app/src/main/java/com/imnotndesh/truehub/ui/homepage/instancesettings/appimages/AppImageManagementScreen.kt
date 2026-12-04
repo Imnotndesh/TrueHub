@@ -37,10 +37,6 @@ import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
-/**
- * Hub for the App Image Management area. Mirrors how System Information is split into
- * Software / Hardware sub-screens: iX Volumes and Docker Images each get their own list.
- */
 @Composable
 fun AppImageManagementScreen(
     manager: TrueNASApiManager,

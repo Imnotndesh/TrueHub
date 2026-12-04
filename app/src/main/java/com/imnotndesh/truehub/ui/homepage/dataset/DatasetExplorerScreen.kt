@@ -264,7 +264,7 @@ fun DatasetExplorerScreen(
                                         expandedIds = viewModel.expandedNodeIds,
                                         selectedDataset = selectedDataset,
                                         onToggle = { viewModel.toggleExpansion(it) },
-                                        onSelect = { viewModel.selectNode(it) } // FIXED: Deliberately select node only. No auto-pop up activation here anymore.
+                                        onSelect = { viewModel.selectNode(it) }
                                     )
                                 }
                             }
@@ -275,7 +275,6 @@ fun DatasetExplorerScreen(
             }
         }
 
-        // Overlay Slide-Over Panel for Mobile viewports
         AnimatedVisibility(
             visible = isMobileSheetExpanded && selectedDataset != null,
             enter = slideInHorizontally(initialOffsetX = { it }, animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(),
@@ -629,8 +628,6 @@ private fun GridView(
     ) {
         items(nodes, key = { it.id }) { ds ->
             val isSelected = ds.id == selectedId
-            // Depth relative to the shallowest dataset on screen drives icon size/shape, so a
-            // root dataset reads clearly bigger than the subdirectories beneath it.
             val depth = ds.name.count { c -> c == '/' } - minDepth
             val iconSize = (34 - depth * 5).coerceIn(18, 34).dp
             val containerSize = (60 - depth * 6).coerceIn(40, 60).dp
@@ -967,7 +964,6 @@ fun DatasetTreeItem(
             }
         }
 
-        // Child node tree animation frame
         AnimatedVisibility(
             visible = isExpanded,
             enter = expandVertically(animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()) + fadeIn(),
@@ -1029,7 +1025,6 @@ fun DatasetDetailsPanel(
     }
 }
 
-// NEW: Expressive Donut Storage space utilization Chart Component
 @Composable
 fun DatasetSpaceDonutChart(
     usedStr: String,
@@ -1108,7 +1103,6 @@ private fun ChartLegendRow(color: Color, title: String, value: String) {
     }
 }
 
-// NEW: Expressive Layout Refactor with Elegant Cards & Visual Analytics
 @Composable
 private fun DatasetDetailsContent(
     dataset: Storage.ZfsDataset,
@@ -1120,7 +1114,6 @@ private fun DatasetDetailsContent(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Path Header Card
         Card(
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             shape = RoundedCornerShape(16.dp),
@@ -1147,7 +1140,6 @@ private fun DatasetDetailsContent(
             }
         }
 
-        // Storage Usage Visualization Group
         Text(
             text = "Storage Capacity Breakdown",
             style = MaterialTheme.typography.labelMedium,
@@ -1165,7 +1157,6 @@ private fun DatasetDetailsContent(
             )
         }
 
-        // Grid of Advanced System Parameter Cards
         Text(
             text = "Dataset Parameters",
             style = MaterialTheme.typography.labelMedium,

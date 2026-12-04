@@ -50,10 +50,6 @@ import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import kotlinx.coroutines.launch
 
-/**
- * Lists the iX volumes (persistent app storage) via `app.ix_volume.query`.
- * Mirrors the visual language of the other instance-config pages.
- */
 @Composable
 fun IxVolumeListScreen(
     manager: TrueNASApiManager,
@@ -144,8 +140,6 @@ fun IxVolumeListScreen(
                                 }
                             }
                         } else {
-                            // Index-based keys: iX volumes can share names (e.g. multiple "config"
-                            // volumes), which would otherwise crash Lazy with duplicate keys.
                             itemsIndexed(items, key = { i, _ -> "ixv_$i" }) { _, volume ->
                                 IxVolumeRow(volume)
                             }

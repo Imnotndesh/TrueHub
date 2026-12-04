@@ -85,11 +85,6 @@ import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.utils.AppCache
 import kotlinx.coroutines.launch
 
-/**
- * Screen listing all available system update versions (per train) that the
- * user can update to. Mirrors the visual language used in AppsScreen /
- * RollbackVersionScreen.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SystemUpdateScreen(
@@ -415,7 +410,6 @@ private fun UpdateVersionCard(
                         Text("Another update is running")
                     }
                 } else {
-                    // Restart now (primary)
                     Button(
                         onClick = onDownloadRestart,
                         shape = RoundedCornerShape(14.dp),
@@ -429,7 +423,6 @@ private fun UpdateVersionCard(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Restart later (secondary)
                     OutlinedButton(
                         onClick = onDownloadLater,
                         shape = RoundedCornerShape(14.dp),
@@ -590,7 +583,6 @@ private fun ReleaseNotesSheet(
                     )
                 }
             } else {
-                // Restart now (primary)
                 Button(
                     onClick = onDownloadRestart,
                     shape = RoundedCornerShape(14.dp),
@@ -604,7 +596,6 @@ private fun ReleaseNotesSheet(
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Restart later (secondary)
                 OutlinedButton(
                     onClick = onDownloadLater,
                     shape = RoundedCornerShape(14.dp),
@@ -619,10 +610,6 @@ private fun ReleaseNotesSheet(
     }
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  Lightweight markdown renderer (headings, lists, bold, links)
-// ═══════════════════════════════════════════════════════════════
-
 @Composable
 private fun MarkdownContent(markdown: String) {
     val uriHandler = LocalUriHandler.current
@@ -634,7 +621,6 @@ private fun MarkdownContent(markdown: String) {
             val trimmed = rawLine.trim()
 
             when {
-                // Headings: # , ## , ###
                 trimmed.startsWith("### ") -> {
                     Spacer(Modifier.height(12.dp))
                     Text(
@@ -666,7 +652,6 @@ private fun MarkdownContent(markdown: String) {
                     Spacer(Modifier.height(6.dp))
                 }
 
-                // Unordered list item: - * + 
                 trimmed.startsWith("- ")
                         || trimmed.startsWith("* ")
                         || trimmed.startsWith("+ ") -> {
@@ -690,7 +675,6 @@ private fun MarkdownContent(markdown: String) {
                     }
                 }
 
-                // Ordered list item: 1. 2. etc.
                 trimmed.matches(Regex("^\\d+\\.\\s")) -> {
                     Row(
                         modifier = Modifier
@@ -712,7 +696,6 @@ private fun MarkdownContent(markdown: String) {
                     }
                 }
 
-                // Horizontal rule
                 trimmed == "---" || trimmed == "***" || trimmed == "___" -> {
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 12.dp),
@@ -720,12 +703,10 @@ private fun MarkdownContent(markdown: String) {
                     )
                 }
 
-                // Blank line → vertical rhythm
                 trimmed.isEmpty() -> {
                     Spacer(Modifier.height(4.dp))
                 }
 
-                // Plain paragraph
                 else -> {
                     Text(
                         text = inlineStyled(trimmed, uriHandler),
@@ -738,7 +719,6 @@ private fun MarkdownContent(markdown: String) {
         }
 }
 
-/** Builds an [AnnotatedString] handling `**bold**` and `[text](url)` inline markdown. */
 @Composable
 private fun inlineStyled(text: String, uriHandler: androidx.compose.ui.platform.UriHandler): AnnotatedString {
     return buildAnnotatedString {

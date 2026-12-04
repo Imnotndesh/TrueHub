@@ -64,7 +64,7 @@ class AlertServicesListViewModel @Inject constructor(
                         )
                     }
                 }
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }

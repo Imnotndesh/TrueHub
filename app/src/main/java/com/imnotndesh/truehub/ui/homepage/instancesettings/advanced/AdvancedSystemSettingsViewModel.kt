@@ -144,7 +144,7 @@ class AdvancedSystemSettingsViewModel @Inject constructor(
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isSaving = false, error = result.message) }
                 }
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }

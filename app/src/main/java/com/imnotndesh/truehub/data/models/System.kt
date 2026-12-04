@@ -64,7 +64,6 @@ object System {
         val uptime_seconds: Double? = null
     )
 
-    /** Values returned by system.state. */
     enum class SystemState(val apiValue: String) {
         BOOTING("BOOTING"),
         READY("READY"),
@@ -75,7 +74,6 @@ object System {
         }
     }
 
-    /** Values returned by system.product_type. */
     enum class ProductType(val apiValue: String) {
         COMMUNITY_EDITION("COMMUNITY_EDITION"),
         ENTERPRISE("ENTERPRISE");
@@ -85,7 +83,6 @@ object System {
         }
     }
 
-    /** Valid feature names accepted by system.feature_enabled. */
     enum class FeatureName(val apiValue: String) {
         DEDUP("DEDUP"),
         FIBRECHANNEL("FIBRECHANNEL"),
@@ -96,13 +93,11 @@ object System {
         }
     }
 
-    /** Options for system.license_update. */
     @JsonClass(generateAdapter = true)
     data class LicenseUpdateArgs(
         @field:Json(name = "license") val license: String
     )
 
-    // Jobs Stuff
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class Job(
@@ -169,7 +164,6 @@ object System {
         val vertical_label : String,
         val identifiers : List<String>?,
     )
-    // Graph request
     @JsonClass(generateAdapter = true)
     data class ReportingGraphQuery(
         val unit: ReportingUnit? = null,
@@ -187,7 +181,6 @@ object System {
                 this(name.value, identifier)
     }
 
-    // Graph response
     @JsonClass(generateAdapter = true)
     data class ReportingGraphResponse(
         val name: String,
@@ -229,8 +222,6 @@ object System {
         YEAR("YEAR");
     }
 
-
-    // Device stuff
     enum class DeviceType {
         DISK,
         SERIAL,
@@ -244,7 +235,6 @@ object System {
         val serials_only: Boolean? = null
     )
 
-    // Disk Details
     @Suppress("PropertyName")
     data class DiskDetails(
         val identifier: String,
@@ -275,7 +265,6 @@ object System {
         val pool: String?
     )
 
-    // Pool Info
     @Suppress("PropertyName")
     data class Pool(
         val id: Int? = null,
@@ -506,10 +495,6 @@ object System {
         val profile : String
     )
 
-    // ──────────────────────────────────────────────
-    // audit.* models
-    // ──────────────────────────────────────────────
-
     @JsonClass(generateAdapter = true)
     data class AuditEntry(
         @Json(name = "id") val id: Int,
@@ -540,7 +525,6 @@ object System {
         @field:Json(name = "SUDO") val sudo: List<String> = emptyList()
     )
 
-    /** Parameters for audit.update */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AuditUpdateArgs(
@@ -579,7 +563,6 @@ object System {
         @Json(name = "limit") val limit: Int = 0,
         @Json(name = "force_sql_filters") val forceSqlFilters: Boolean = false
     )
-    /** Single result item from audit.query */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AuditQueryResultItem(
@@ -596,26 +579,12 @@ object System {
         @field:Json(name = "success") val success: Boolean? = null
     )
 
-    /** Parameters for audit.download_report */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AuditDownloadReportArgs(
         @field:Json(name = "report_name") val reportName: String
     )
 
-    /**
-     * Parameters for core.download.
-     *
-     * Executes the target job method and returns a tuple [jobId, downloadUrl] where
-     * downloadUrl is an HTTP path such as "/_download/{job_id}?auth_token={token}".
-     *
-     * @param method   Name of the job method to execute (e.g. "audit.download_report").
-     * @param args     Arguments to pass to the job method.
-     * @param filename Suggested filename for the downloaded file (sets Content-Disposition).
-     * @param buffered When true the job output is buffered in RAM until completion, then
-     *                 made available for download (URL valid for 3600s). When false the job
-     *                 streams immediately to the client (valid for 60s).
-     */
     @JsonClass(generateAdapter = true)
     data class CoreDownloadArgs(
         @field:Json(name = "method") val method: String,
@@ -624,18 +593,11 @@ object System {
         @field:Json(name = "buffered") val buffered: Boolean = false
     )
 
-    /**
-     * Result tuple from core.download.
-     *
-     * @property jobId       The job ID, usable with core.get_jobs to monitor progress.
-     * @property downloadUrl The download URL path (e.g. "/_download/{job_id}?auth_token={token}").
-     */
     data class CoreDownloadResult(
         val jobId: Int,
         val downloadUrl: String
     )
 
-    // Service structs
     @JsonClass(generateAdapter = true)
     data class ServiceQueryResponse(
         val id : Int,
@@ -661,7 +623,6 @@ object System {
         val timeout : Int ?= 120
     )
 
-    /** Configuration for creating a new user account. */
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class UserCreate(
@@ -688,7 +649,6 @@ object System {
         @field:Json(name = "random_password") val random_password: Boolean = false
     )
 
-    /** Fields that can be updated on an existing user account. */
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class UserUpdate(
@@ -713,7 +673,6 @@ object System {
         @field:Json(name = "random_password") val random_password: Boolean? = null
     )
 
-    /** Result returned by user.create and user.update. */
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class UserCreateUpdateResult(
@@ -750,8 +709,6 @@ object System {
         @field:Json(name = "password") val password: String? = null
     )
 
-
-    /** Primary group info embedded in user entries. */
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class UserGroupEntry(
@@ -760,15 +717,12 @@ object System {
         @field:Json(name = "bsdgrp_group") val bsdgrp_group: String? = null
     )
 
-
-    /** Options for user.delete. */
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class UserDeleteOptions(
         @field:Json(name = "delete_group") val delete_group: Boolean = true
     )
 
-    /** Arguments for user.get_user_obj. */
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class UserGetUserObjArgs(
@@ -778,7 +732,6 @@ object System {
         @field:Json(name = "sid_info") val sid_info: Boolean = false
     )
 
-    /** Response from user.get_user_obj (struct passwd info). */
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class UserGetUserObj(
@@ -866,7 +819,6 @@ object System {
         @field:Json(name = "otp_digits") val otp_digits: Int
     )
 
-    /** Arguments for user.renew_2fa_secret. */
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class UserRenew2faSecretArgs(
@@ -944,7 +896,6 @@ object System {
         @field:Json(name = "expires_at") val expires_at: String? = null,
         @field:Json(name = "reset") val reset: Boolean? = null
     )
-    // System General Settings
     @JsonClass(generateAdapter = true)
     data class SystemGeneralEntry(
         @field:Json(name = "id")
@@ -982,9 +933,6 @@ object System {
         @field:Json(name = "ds_auth")
         val dsAuth: Boolean ?= false
     )
-    // ──────────────────────────────────────────────
-// system.advanced.* models
-// ──────────────────────────────────────────────
 
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
@@ -1054,10 +1002,6 @@ object System {
         @field:Json(name = "kernel_extra_options") val kernel_extra_options: String? = null
     )
 
-    // ──────────────────────────────────────────────
-    // network.general.* / network.configuration.* models
-    // ──────────────────────────────────────────────
-
     @JsonClass(generateAdapter = true)
     data class NetworkGeneralSummaryResult(
         @field:Json(name = "ips") val ips: Map<String, NetworkGeneralSummaryIP>,
@@ -1115,7 +1059,6 @@ object System {
         @field:Json(name = "hosts") val hosts: List<String>
     )
 
-    /** Arguments for network.configuration.update */
     @JsonClass(generateAdapter = true)
     data class NetworkConfigurationUpdateArgs(
         @field:Json(name = "hostname") val hostname: String? = null,
@@ -1170,20 +1113,11 @@ object System {
         val rollbackTimeout: Any? = null
     )
 
-
-    // ──────────────────────────────────────────────
-    // Boot Pool Stuff (boot.*)
-    // ──────────────────────────────────────────────
-
-    /** Parameters for boot.attach. */
     @JsonClass(generateAdapter = true)
     data class BootAttachOptions(
         @field:Json(name = "expand") val expand: Boolean = false
     )
 
-    /**
-     * Current state and configuration of the boot pool returned by boot.get_state.
-     */
     @JsonClass(generateAdapter = true)
     data class BootGetState(
         @field:Json(name = "name") val name: String,
@@ -1211,7 +1145,6 @@ object System {
         @field:Json(name = "topology") val topology: BootPoolTopology? = null
     )
 
-    /** Information about an active scrub or resilver operation. */
     @JsonClass(generateAdapter = true)
     data class BootScan(
         @field:Json(name = "bytes_issued") val bytesIssued: Long? = null,
@@ -1227,7 +1160,6 @@ object System {
         @field:Json(name = "total_secs_left") val totalSecsLeft: Long? = null
     )
 
-    /** Information about an active pool expansion operation. */
     @JsonClass(generateAdapter = true)
     data class BootExpand(
         @field:Json(name = "bytes_reflowed") val bytesReflowed: Long? = null,
@@ -1241,7 +1173,6 @@ object System {
         @field:Json(name = "waiting_for_resilver") val waitingForResilver: Int? = null
     )
 
-    /** Auto-trim configuration for the pool. */
     @JsonClass(generateAdapter = true)
     data class BootAutotrim(
         @field:Json(name = "parsed") val parsed: String? = null,
@@ -1250,7 +1181,6 @@ object System {
         @field:Json(name = "value") val value: String? = null
     )
 
-    /** Physical topology and structure of the pool including vdevs. */
     @JsonClass(generateAdapter = true)
     data class BootPoolTopology(
         @field:Json(name = "data") val data: List<Any> = emptyList(),
@@ -1261,11 +1191,6 @@ object System {
         @field:Json(name = "dedup") val dedup: List<Any> = emptyList()
     )
 
-    // ──────────────────────────────────────────────
-    // Boot Environment Stuff (boot.environment.*)
-    // ──────────────────────────────────────────────
-
-    /** Base query options shared across query methods. */
     @JsonClass(generateAdapter = true)
     data class BootEnvironmentQueryOptions(
         @field:Json(name = "extra") val extra: Map<String, Any?> = emptyMap(),
@@ -1278,35 +1203,28 @@ object System {
         @field:Json(name = "force_sql_filters") val forceSqlFilters: Boolean = false
     )
 
-    /** Arguments for boot.environment.activate. */
     @JsonClass(generateAdapter = true)
     data class BootEnvironmentActivateArgs(
         @field:Json(name = "id") val id: String
     )
 
-    /** Arguments for boot.environment.clone. */
     @JsonClass(generateAdapter = true)
     data class BootEnvironmentCloneArgs(
         @field:Json(name = "id") val id: String,
         @field:Json(name = "target") val target: String
     )
 
-    /** Arguments for boot.environment.destroy. */
     @JsonClass(generateAdapter = true)
     data class BootEnvironmentDestroyArgs(
         @field:Json(name = "id") val id: String
     )
 
-    /** Arguments for boot.environment.keep. */
     @JsonClass(generateAdapter = true)
     data class BootEnvironmentKeepArgs(
         @field:Json(name = "id") val id: String,
         @field:Json(name = "value") val value: Boolean
     )
 
-    /**
-     * A boot environment entry returned by boot.environment.* methods.
-     */
     @JsonClass(generateAdapter = true)
     data class BootEnvironmentEntry(
         @field:Json(name = "id") val id: String,
@@ -1320,9 +1238,6 @@ object System {
         @field:Json(name = "can_activate") val canActivate: Boolean
     )
 
-    /**
-     * A boot environment entry returned by boot.environment.query.
-     */
     @JsonClass(generateAdapter = true)
     data class BootEnvironmentQueryResultItem(
         @field:Json(name = "id") val id: String?,
@@ -1336,13 +1251,6 @@ object System {
         @field:Json(name = "can_activate") val canActivate: Boolean?
     )
 
-    // ──────────────────────────────────────────────
-    // TrueNAS Connect (tn_connect.*)
-    // ──────────────────────────────────────────────
-
-    /**
-     * Configuration entry returned by tn_connect.config and tn_connect.update.
-     */
     @JsonClass(generateAdapter = true)
     data class TNCEntry(
         @field:Json(name = "id") val id: Int,
@@ -1361,9 +1269,6 @@ object System {
         @field:Json(name = "heartbeat_url") val heartbeatUrl: String ?= "Not Configured"
     )
 
-    /**
-     * Parameters for tn_connect.update.
-     */
     @JsonClass(generateAdapter = true)
     data class TNConnectUpdateArgs(
         @field:Json(name = "enabled") val enabled: Boolean? = null,
@@ -1372,13 +1277,6 @@ object System {
         @field:Json(name = "use_all_interfaces") val useAllInterfaces: Boolean? = null
     )
 
-    // ──────────────────────────────────────────────
-    // TrueCommand (truecommand.*)
-    // ──────────────────────────────────────────────
-
-    /**
-     * Configuration entry returned by truecommand.config and truecommand.update.
-     */
     @JsonClass(generateAdapter = true)
     data class TruecommandEntry(
         @field:Json(name = "id") val id: Int,
@@ -1390,9 +1288,6 @@ object System {
         @field:Json(name = "enabled") val enabled: Boolean
     )
 
-    /**
-     * Parameters for truecommand.update.
-     */
     @JsonClass(generateAdapter = true)
     data class TruecommandUpdateArgs(
         @field:Json(name = "enabled") val enabled: Boolean? = null,

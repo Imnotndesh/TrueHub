@@ -427,9 +427,6 @@ fun AppConfigScreen(
         }
     }
 }
-/**
- * Recursive composable that displays an editable field for any JSON-like value.
- */
 @Composable
 private fun ConfigEditorRow(
     key: String,
@@ -462,7 +459,6 @@ private fun ConfigEditorRow(
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 if (depth > 0) {
-                    // For nested fields, show a small indicator
                     Text(
                         text = "nested",
                         style = MaterialTheme.typography.labelSmall,
@@ -473,10 +469,8 @@ private fun ConfigEditorRow(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Value editor based on type
             when (value) {
                 is Map<*, *> -> {
-                    // Recursively edit each entry in the map
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         value.forEach { (subKey, subValue) ->
                             ConfigEditorRow(
@@ -493,7 +487,6 @@ private fun ConfigEditorRow(
                     }
                 }
                 is List<*> -> {
-                    // For simplicity, treat lists as editable text (JSON representation)
                     var listText by remember(value) { mutableStateOf(value.joinToString(separator = ", ")) }
                     OutlinedTextField(
                         value = listText,
@@ -526,7 +519,6 @@ private fun ConfigEditorRow(
                         value = value.toString(),
                         onValueChange = { newText ->
                             newText.toDoubleOrNull()?.let { num ->
-                                // Preserve original type (Int/Long/Double)
                                 when (value) {
                                     is Int -> onValueChange(num.toInt())
                                     is Long -> onValueChange(num.toLong())
@@ -558,7 +550,6 @@ private fun ConfigEditorRow(
                     )
                 }
                 else -> {
-                    // Fallback: show as string
                     var text by remember(value) { mutableStateOf(value.toString()) }
                     OutlinedTextField(
                         value = text,

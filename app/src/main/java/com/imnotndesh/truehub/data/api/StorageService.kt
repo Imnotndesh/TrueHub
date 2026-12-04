@@ -23,7 +23,6 @@ class StorageService(manager: TrueNASApiManager): BaseApiService(manager) {
         )
     }
 
-    // Scrub Mappings
     suspend fun createScrubTask(arg : Storage.UpdatePoolScrubDetails): ApiResult<Storage.PoolScrubQueryResponse>{
         return apiCallWithResult(
             method = ApiMethods.Storage.POOL_SCRUB_CREATE,
@@ -64,7 +63,6 @@ class StorageService(manager: TrueNASApiManager): BaseApiService(manager) {
         )
     }
 
-    // Snapshot Mappings
     suspend fun createSnapshotTask(args: Storage.SnapshotTaskCreateArgs): ApiResult<Storage.SnapshotCreationResponse> {
         return apiCallWithResult(
             method = ApiMethods.Storage.SNAPSHOT_TASK_CREATE,
@@ -80,9 +78,6 @@ class StorageService(manager: TrueNASApiManager): BaseApiService(manager) {
             resultType = Int::class.java
         )
     }
-    /**
-     * Better to run this before deleting a snapshot task to notify user
-     */
     suspend fun checkSnapshotTaskAffectedByDeletion(args: Storage.DeleteWillChangeRetentionForArgs): ApiResult<List<Map<String, List<String>>>> {
         return apiCallWithResult(
             method = ApiMethods.Storage.SNAPSHOT_TASK_DELETE_WILL_CHANGE_RETENTION,
@@ -124,7 +119,6 @@ class StorageService(manager: TrueNASApiManager): BaseApiService(manager) {
             resultType = Storage.SnapshotCreationResponse::class.java
         )
     }
-    // Check with this function to see affected snapshot tasks
     suspend fun checkAffectedTasksIfUpdated(args: Storage.UpdateWillChangeRetentionForArgs): ApiResult<List<Map<String, List<String>>>>{
         return apiCallWithResult(
             method = ApiMethods.Storage.SNAPSHOT_TASK_UPDATE_WILL_CHANGE_RETENTION,
@@ -133,7 +127,6 @@ class StorageService(manager: TrueNASApiManager): BaseApiService(manager) {
         )
     }
 
-    // Dataset Stuff
     suspend fun getAllDatasets(): ApiResult<List<Storage.ZfsDataset>>{
         val type = Types.newParameterizedType(List::class.java,Storage.ZfsDataset::class.java)
         return apiCallWithResult(

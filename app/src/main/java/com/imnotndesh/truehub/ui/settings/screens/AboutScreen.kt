@@ -80,7 +80,6 @@ fun AboutScreen(
     val interactionSource = remember { MutableInteractionSource() }
     val context = LocalContext.current
 
-    // Hidden "App Logging" reveal: 5 taps on the "Performance Tracking" card toggles it.
     var loggingTapCount by remember { mutableIntStateOf(0) }
     var loggingVisible by remember { mutableStateOf(LoggingPrefs.isVisible(context)) }
 
@@ -213,7 +212,6 @@ fun AboutScreen(
                             description = "Real-time monitoring of your TrueNAS system"
                         )
                         Spacer(modifier = Modifier.height(8.dp))
-                        // 5 taps toggles the hidden App Logging entry (persisted, never auto-resets).
                         FeatureCard(
                             icon = Icons.Default.Speed,
                             title = "Performance Tracking",

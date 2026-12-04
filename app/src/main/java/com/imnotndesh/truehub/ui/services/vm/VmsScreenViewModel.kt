@@ -24,7 +24,6 @@ data class VmScreenUiState(
     val stale: Boolean = false
 )
 
-// TODO: In future maybe add the get memory usage api in the info sheet
 @HiltViewModel
 class VmsScreenViewModel @Inject constructor(
     private val manager: TrueNASApiManager
@@ -133,7 +132,6 @@ class VmsScreenViewModel @Inject constructor(
             }
         }
     }
-    // TODO: Find a way also to show user dialog option to overcommit
     fun startVm(id: Int, overcommit: Boolean = true) {
         viewModelScope.launch {
             val jobId : Int

@@ -48,11 +48,9 @@ fun AccountSwitcherScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    // Use systemBars to automatically add padding below the status bar
                     .padding(WindowInsets.systemBars.asPaddingValues())
                     .padding(horizontal = 24.dp)
             ) {
-                // Header
                 Text(
                     text = "Select Account",
                     fontSize = 32.sp,
@@ -99,13 +97,11 @@ fun AccountSwitcherScreen(
                     }
                 }
 
-                // Split button: primary action + dropdown of additional options
                 Box(modifier = Modifier.fillMaxWidth()) {
                     SplitButtonRow(
                         primaryText = "Add New Account",
                         primaryIcon = Icons.Default.Add,
                         onPrimaryClick = {
-                            // If multiple saved servers exist, ask the user which server to add an account to.
                             if (uiState.savedServers.size > 1) {
                                 showServerPicker = true
                             } else {
@@ -156,7 +152,6 @@ fun AccountSwitcherScreen(
             }
         }
 
-        // ── Delete a single account ─────────────────────────────
         showDeleteDialog?.let { profile ->
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = null },
@@ -182,7 +177,6 @@ fun AccountSwitcherScreen(
             )
         }
 
-        // ── Delete all saved credentials ────────────────────────
         if (showDeleteAllDialog) {
             AlertDialog(
                 onDismissRequest = { showDeleteAllDialog = false },
@@ -208,7 +202,6 @@ fun AccountSwitcherScreen(
             )
         }
 
-        // ── Server picker for adding an account ────────────────
         if (showServerPicker) {
             ServerPickerDialog(
                 servers = uiState.savedServers,
@@ -220,7 +213,6 @@ fun AccountSwitcherScreen(
             )
         }
 
-        // ── Add a new server (setup screen) ────────────────────
         if (showSetupSheet) {
             ServerConfigBottomSheet(
                 onDismiss = { showSetupSheet = false },
@@ -395,7 +387,6 @@ private fun AccountProfileCard(
                 .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Avatar
             Box(
                 modifier = Modifier
                     .size(52.dp)
@@ -417,7 +408,6 @@ private fun AccountProfileCard(
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // Account Info
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = profile.account.username,
@@ -469,7 +459,6 @@ private fun AccountProfileCard(
                 }
             }
 
-            // Action Icons (Delete and Chevron)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDelete) {
                     Icon(

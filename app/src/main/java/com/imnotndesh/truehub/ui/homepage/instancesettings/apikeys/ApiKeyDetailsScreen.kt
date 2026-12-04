@@ -127,7 +127,6 @@ fun ApiKeyDetailScreen(
                         }
                     )
 
-                    // Key Info section
                     SectionCard(title = "Key Info", icon = Icons.Default.VpnKey) {
                         DetailRow("Name", current.name)
                         DetailRow("Username", current.username ?: "—")
@@ -137,14 +136,12 @@ fun ApiKeyDetailScreen(
 
 
                     }
-                    // Status section
                     SectionCard(title = "Status", icon = Icons.Default.Security) {
                         DetailRow("Local", if (current.local) "Yes" else "No")
                         DetailRow("Revoked", if (current.revoked) "Yes" else "No")
                         if (current.revoked_reason != null) DetailRow("Reason", current.revoked_reason)
                     }
 
-                    // Actions
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(onClick = { showResetDialog = true },
                             enabled = !uiState.isResetting && !current.revoked,

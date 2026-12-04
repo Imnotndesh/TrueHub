@@ -116,7 +116,6 @@ fun UserCreateScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                // ── Account Details section ──
                 SectionCard(
                     title = "Account Details",
                     icon = Icons.Default.Person
@@ -153,7 +152,6 @@ fun UserCreateScreen(
                     )
                 }
 
-                // ── Home & Shell section ──
                 SectionCard(
                     title = "Home & Shell",
                     icon = Icons.Default.Folder
@@ -179,7 +177,6 @@ fun UserCreateScreen(
                     }
                 }
 
-                // ── Options section ──
                 SectionCard(
                     title = "Options",
                     icon = Icons.Default.Lock
@@ -197,7 +194,6 @@ fun UserCreateScreen(
                         checked = homeCreate, onCheckedChange = { homeCreate = it })
                 }
 
-                // ── Action buttons ──
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)

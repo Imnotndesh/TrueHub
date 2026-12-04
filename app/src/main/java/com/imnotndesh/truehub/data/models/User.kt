@@ -30,7 +30,7 @@ object User {
         val home_mode: String? = null,
         val uid: Int? = null,
         val smb: Boolean? = null,
-        val subuid: Any? = null, // Can be "DIRECT", Int, or null
+        val subuid: Any? = null,
         val group_create: Boolean? = null,
         val generate_random_password: Boolean? = null,
         val roles: List<String>? = null
@@ -49,7 +49,7 @@ object User {
         val full_name: String,
         val builtin: Boolean,
         val smb: Boolean = true,
-        val subuid: Any? = null, // Can be "DIRECT", Int, or null
+        val subuid: Any? = null,
         val password_disabled: Boolean = false,
         val locked: Boolean = false,
         val sudo_commands: List<String>? = null,
@@ -66,10 +66,10 @@ object User {
         val sid: String? = null,
         val roles: List<String>,
         val password_change_required: Boolean,
-        val password_last_change: String? = null, // ISO 8601 date-time or null
+        val password_last_change: String? = null,
         val password_age_days: Int? = null,
         val password_history: List<PasswordHistoryEntry>? = null,
-        val password: String? = null // Only returned if password was set in request
+        val password: String? = null
     )
 
     @Suppress("PropertyName")
@@ -83,14 +83,9 @@ object User {
     @JsonClass(generateAdapter = true)
     data class PasswordHistoryEntry(
         val hash: String,
-        val timestamp: String // ISO 8601 date-time
+        val timestamp: String
     )
 
-    /**
-     * <strong>Get user section:</strong>
-     *
-     * This is different from auth.me
-     */
     @Suppress("PropertyName")
     data class GetUserObjRequest(
         val username: String? = null,

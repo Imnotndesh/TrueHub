@@ -142,10 +142,6 @@ fun ApiKeyCreateScreen(
     }
 }
 
-/**
- * The form body (card + action row) or the one-time reveal dialog, shared by the compact
- * scroll column and the capped [AdaptiveFormScreen] form column.
- */
 @Composable
 private fun ColumnScope.ApiKeyCreateContent(
     window: TrueHubWindow,

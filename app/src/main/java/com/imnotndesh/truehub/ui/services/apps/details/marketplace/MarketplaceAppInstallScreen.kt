@@ -152,16 +152,12 @@ fun MarketplaceAppInstallScreen(
         VibrationFeedback(context)
     }
 
-    // Fire-once per surfaced terminal event: clearInstallState() nulls installJobId so the
-    // effect below re-keys and re-enters; without a job-keyed guard it would re-fire.
     val terminalHapticsFired = remember { mutableStateMapOf<Int, String>() }
 
     LaunchedEffect(trackedJob) {
         val job = trackedJob ?: return@LaunchedEffect
         when (job.state.uppercase()) {
             "SUCCESS" -> {
-                // Fire BEFORE clearInstallState()/onInstallSuccess(): the latter pops the nav
-                // stack, so the haptic must start while still foreground (trigger-then-navigate).
                 if (terminalHapticsFired.put(job.jobId, "SUCCESS") == null) {
                     haptics.play(VibratorMode.SUCCESS_TICK)
                     viewModel.clearInstallState()
@@ -176,8 +172,6 @@ fun MarketplaceAppInstallScreen(
         }
     }
 
-    // Fire ERROR_ALERT exactly when the "Installation Failed" overlay first appears (null ->
-    // non-null transition), never on recomposition; re-arms naturally after a real retry.
     var previousInstallError by remember(trackedJob) { mutableStateOf(installError) }
     LaunchedEffect(installError, installJobId) {
         val errorNow = installError
@@ -317,7 +311,6 @@ private fun InstallOptionsContent(
         }
     }
 
-    // Precompute questions-by-group ONCE per schema instead of filtering per group per recomposition
     val questionsByGroup = remember(schema) {
         schema?.questions?.groupBy { it.group } ?: emptyMap()
     }
@@ -523,13 +516,6 @@ private fun InstallHeroHeader(title: String, onBack: () -> Unit) {
     }
 }
 
-/**
- * Flattened representation of a (possibly nested) question tree.
- * Dict children are flattened into this same list instead of being
- * rendered as nested Column/background wrappers, so we never get
- * subsections-within-subsections. `depth` is capped at 1 so visual
- * indent stays flat regardless of actual schema nesting depth.
- */
 private data class FlatQuestion(
     val question: Apps.SchemaQuestion,
     val path: String,
@@ -642,10 +628,6 @@ internal fun SchemaGroupSection(
     }
 }
 
-/**
- * Renders a single leaf question (never recurses into dict). Dict recursion
- * is handled structurally by flattenQuestions() before this is ever called.
- */
 @Composable
 private fun LeafQuestionField(
     question: Apps.SchemaQuestion,
@@ -750,9 +732,6 @@ private fun EnumPickerField(
     )
 
     if (showSheet) {
-        // derivedStateOf avoids recomputing the filtered list unless
-        // `search` actually changes its resulting output, and avoids
-        // recomposing the whole sheet on unrelated state churn.
         val filtered by remember {
             derivedStateOf {
                 schema.enum?.filter {

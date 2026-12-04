@@ -11,7 +11,6 @@ object Auth {
 
     @Suppress("PropertyName")
     data class AuthResponse(
-        //@field:Json("pw_name")
         val pw_name: String? = "missing",
 
         @field:Json("pw_gecos")

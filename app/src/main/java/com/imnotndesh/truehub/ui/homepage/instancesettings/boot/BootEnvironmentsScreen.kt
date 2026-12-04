@@ -64,11 +64,6 @@ import com.imnotndesh.truehub.ui.components.PullToRefreshContent
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
 
-/**
- * Lists all boot environments on the system. Each entry can be activated, kept (protected
- * from auto-deletion), cloned, or destroyed. A FAB allows cloning (creating a new BE from
- * an existing source).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BootEnvironmentsScreen(

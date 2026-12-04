@@ -58,11 +58,6 @@ import com.imnotndesh.truehub.ui.components.PullToRefreshContent
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
 
-/**
- * Main entry point for all boot-related settings, launched from InstanceConfigScreen.
- * Shows the boot pool health snapshot, the attached disks, and the boot environment list,
- * with entry points into the boot pool detail and boot environments list screens.
- */
 @Composable
 fun BootScreen(
     manager: TrueNASApiManager,

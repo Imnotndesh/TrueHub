@@ -34,14 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
 
-/** Shared shape and inner padding for every card in the app, so all cards match. */
 val ExpressiveCardShape = RoundedCornerShape(24.dp)
 val ExpressiveCardPadding = PaddingValues(20.dp)
 
-/**
- * A short tag written as plain text, in the muted text colour. It has no container: a tag is a
- * fact about the item, not a state, so it reads as a line of metadata.
- */
 @Composable
 fun ExpressiveBadge(
     label: String,

@@ -100,7 +100,6 @@ class SettingsScreenViewModel(
                             ToastManager.showSuccess("Auto Login Enabled.")
                             _uiState.value = _uiState.value.copy(isLoading = false)
                         } else {
-                            // Prompt for credentials
                             val dialogType = when (account.loginMethod) {
                                 com.imnotndesh.truehub.data.models.LoginMethod.API_KEY,
                             com.imnotndesh.truehub.data.models.LoginMethod.PAIRED -> AutoLoginDialogType.PROMPT_API_KEY
@@ -152,7 +151,6 @@ class SettingsScreenViewModel(
                             password = userPass
                         )
 
-                        // Enable auto-login
                         val updatedAccount = account.copy(autoLoginEnabled = true)
                         MultiAccountPrefs.saveAccount(application, updatedAccount)
 

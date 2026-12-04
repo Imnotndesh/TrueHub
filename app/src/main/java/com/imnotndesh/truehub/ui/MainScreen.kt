@@ -319,7 +319,6 @@ fun MainScreen(
             }
         }
 
-        // Full-screen search overlay
         if (showSearch) {
             ExpressiveSearchAppBar(
                 title = "Search",

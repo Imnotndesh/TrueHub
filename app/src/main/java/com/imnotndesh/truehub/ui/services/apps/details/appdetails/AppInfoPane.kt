@@ -1,4 +1,3 @@
-// AppInfoPane.kt
 package com.imnotndesh.truehub.ui.services.apps.details.appdetails
 import com.imnotndesh.truehub.ui.components.HtmlDescription
 

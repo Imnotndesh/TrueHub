@@ -48,19 +48,6 @@ sealed class HomeUiState {
     ) : HomeUiState()
 }
 
-/*
-sealed class LoadAveragesState {
-    object Loading : LoadAveragesState()
-    data class Success(
-        val cpuAverage: Double?,
-        val memoryAverage: Double?,
-        val loadAverage: Double?,
-        val tempAverage: Double?
-    ) : LoadAveragesState()
-    data class Error(val message: String) : LoadAveragesState()
-}
-*/
-
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val apiManager: TrueNASApiManager,
@@ -72,11 +59,6 @@ class HomeViewModel @Inject constructor(
 
     private val _isConnected = MutableStateFlow(false)
     val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
-
-    // private val _loadAverages = MutableStateFlow<LoadAveragesState>(LoadAveragesState.Loading)
-    // val loadAverages: StateFlow<LoadAveragesState> = _loadAverages.asStateFlow()
-
-    // private var averagesPolling = false
 
     init {
         startConnectivityMonitoring()
@@ -109,84 +91,6 @@ class HomeViewModel @Inject constructor(
             }
         }
     }
-
-    /**
-     * Called once after dashboard data is loaded.
-     * Polls load averages every 30 seconds (up from 10s) to reduce API pressure.
-     */
-    /*
-    private fun startLoadAveragesMonitoring() {
-        if (averagesPolling) return
-        averagesPolling = true
-        viewModelScope.launch {
-            // Initial load
-            loadLoadAverages()
-            while (true) {
-                delay(30_000)
-                loadLoadAverages()
-            }
-        }
-    }
-
-    private fun loadLoadAverages() {
-        viewModelScope.launch {
-            try {
-                val currentState = _uiState.value
-                if (currentState !is HomeUiState.Success) return@launch
-
-                val systemInfo = currentState.systemInfo
-
-                // Single graph query for all needed metrics to reduce round trips
-                val result = apiManager.system.getReportingDataWithResult(
-                    listOf(
-                        System.ReportingGraphRequest(System.ReportingGraphName.CPU),
-                        System.ReportingGraphRequest(System.ReportingGraphName.MEMORY),
-                        System.ReportingGraphRequest(System.ReportingGraphName.CPUTEMP),
-                        System.ReportingGraphRequest(System.ReportingGraphName.LOAD)
-                    ),
-                    System.ReportingGraphQuery(unit = System.ReportingUnit.HOUR, aggregate = true)
-                )
-
-                if (result !is ApiResult.Success || result.data.isNullOrEmpty()) return@launch
-
-                val dataList = result.data
-                val cpuData = dataList.find { it.name == System.ReportingGraphName.CPU.name.lowercase() }?.data
-                val memoryData = dataList.find { it.name == System.ReportingGraphName.MEMORY.name.lowercase() }?.data
-                val tempData = dataList.find { it.name == System.ReportingGraphName.CPUTEMP.name.lowercase() }?.data
-                val loadData = dataList.find { it.name == System.ReportingGraphName.LOAD.name.lowercase() }?.data
-
-                fun calculateAverage(data: List<List<Double>>?): Double? {
-                    if (data.isNullOrEmpty()) return null
-                    val values = data.flatMap { row -> row.drop(1) }
-                    return if (values.isNotEmpty()) values.average() else null
-                }
-
-                fun calculateMemoryAverage(data: List<List<Double>>?): Double? {
-                    if (data.isNullOrEmpty()) return null
-                    val values = data.mapNotNull { row -> row.getOrNull(1) }
-                    if (values.isEmpty()) return null
-                    val avgBytes = values.average()
-                    val totalBytes = systemInfo.physmem.toDouble()
-                    return (avgBytes / totalBytes) * 100.0
-                }
-
-                _loadAverages.value = LoadAveragesState.Success(
-                    cpuAverage = calculateAverage(cpuData),
-                    memoryAverage = calculateMemoryAverage(memoryData),
-                    loadAverage = calculateAverage(loadData),
-                    tempAverage = calculateAverage(tempData)
-                )
-
-            } catch (e: Exception) {
-                _loadAverages.value = LoadAveragesState.Error(e.message ?: "Failed to load averages")
-            }
-        }
-    }
-    */
-
-    // ═══════════════════════════════════════════════════════════
-    //  Connectivity & Refresh
-    // ═══════════════════════════════════════════════════════════
 
     private suspend fun checkConnectivity() {
         try {
@@ -227,10 +131,6 @@ class HomeViewModel @Inject constructor(
         return SessionProvider.allowsRefreshAfterRecovery(apiManager.recoverAfterDisconnect())
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  Dashboard data load (batched to reduce API pressure)
-    // ═══════════════════════════════════════════════════════════
-
     private fun loadDashboardData(recoverSession: Boolean = false) {
         viewModelScope.launch {
             val cachedSystemInfo = AppCache.cachedSystemInfo.value
@@ -267,7 +167,6 @@ class HomeViewModel @Inject constructor(
                 val systemInfo = systemInfoResult.data
                 AppCache.updateSystemInfo(systemInfo)
 
-                // Concurrent batch: pools + disks + shares + update versions + version short
                 val poolsResult = async { apiManager.system.getPoolsWithResult() }
                 val disksResult = async { apiManager.system.getDisksWithResult() }
                 val smbSharesResult = async { apiManager.sharing.getSmbSharesWithResult() }
@@ -275,7 +174,6 @@ class HomeViewModel @Inject constructor(
                 val updateVersionsResult = async { apiManager.system.getSystemUpdateVersions() }
                 val versionShortResult = async { apiManager.system.getSystemVersionShort() }
 
-                // Graph data: one combined call for all metrics (CPU, MEM, TEMP)
                 val graphResult = async {
                     apiManager.system.getReportingDataWithResult(
                         listOf(
@@ -327,9 +225,6 @@ class HomeViewModel @Inject constructor(
                     isRefreshing = false
                 )
 
-                // Start load averages polling AFTER main data is loaded
-                // startLoadAveragesMonitoring()  // commented out — too expensive
-
             } catch (e: Exception) {
                 _uiState.value = HomeUiState.Error(
                     message = e.message ?: "Unknown error occurred",
@@ -340,10 +235,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    // ═══════════════════════════════════════════════════════════
-    //  Actions
-    // ═══════════════════════════════════════════════════════════
-
     fun shutdownSystem(reason: String) {
         viewModelScope.launch {
             try {
@@ -352,9 +243,9 @@ class HomeViewModel @Inject constructor(
                 when (result) {
                     is ApiResult.Success -> ToastManager.showSuccess("System shutdown initiated successfully")
                     is ApiResult.Error -> ToastManager.showError(result.message)
-                    is ApiResult.Loading -> { /* no-op */ }
+                    is ApiResult.Loading -> { }
                 }
-            } catch (_: Exception) { /* fail silent */ }
+            } catch (_: Exception) { }
         }
     }
 
@@ -366,9 +257,9 @@ class HomeViewModel @Inject constructor(
                 when (result) {
                     is ApiResult.Success -> ToastManager.showSuccess("System restart initiated successfully")
                     is ApiResult.Error -> ToastManager.showError(result.message)
-                    is ApiResult.Loading -> { /* no-op */ }
+                    is ApiResult.Loading -> { }
                 }
-            } catch (_: Exception) { /* fail silent */ }
+            } catch (_: Exception) { }
         }
     }
 
@@ -379,10 +270,10 @@ class HomeViewModel @Inject constructor(
                     is ApiResult.Success -> {
                         EncryptedPrefs.saveUsername(applicationContext, res.data.pw_name.toString())
                     }
-                    is ApiResult.Error -> { /* silent */ }
-                    is ApiResult.Loading -> { /* no-op */ }
+                    is ApiResult.Error -> { }
+                    is ApiResult.Loading -> { }
                 }
-            } catch (_: Exception) { /* fail silent */ }
+            } catch (_: Exception) { }
         }
     }
 }

@@ -77,10 +77,6 @@ import com.imnotndesh.truehub.data.models.Cloudsync
 import com.imnotndesh.truehub.ui.components.ToastManager
 import kotlinx.coroutines.launch
 
-/**
- * Wizard for creating a Cloud Sync credential: pick a provider, fill the provider-specific fields
- * (generated from the TrueNAS schema), name it, optionally verify, then create.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CloudSyncCredentialWizard(
@@ -506,7 +502,6 @@ private fun NameStep(
     }
 }
 
-/** Bottom sheet to pick an existing credential or start the create wizard. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CloudSyncCredentialPicker(

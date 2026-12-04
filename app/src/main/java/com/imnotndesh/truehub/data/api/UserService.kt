@@ -4,7 +4,6 @@ import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.data.models.User
 
 class UserService(var manager: TrueNASApiManager) {
-    // Change Password
     suspend fun changeUserPasswordWithResult(username : String, oldPass: String, newPass:String): ApiResult<Any>{
         val passChangeRequest = User.ChangeUserPasswordRequest(username,oldPass,newPass)
         return manager.callWithResult(
@@ -14,7 +13,6 @@ class UserService(var manager: TrueNASApiManager) {
         )
     }
 
-    // Update user
     suspend fun updateUserWithResult(userId: Int, update: User.UserUpdate): ApiResult<User.UserUpdateResponse>{
         return manager.callWithResult(
             method = ApiMethods.User.USER_UPDATE,
@@ -23,7 +21,6 @@ class UserService(var manager: TrueNASApiManager) {
         )
     }
 
-    // Get User info (different from auth.me)
     suspend fun getUserObjWithResult(request: User.GetUserObjRequest): ApiResult<User.UserObjResponse>{
         return manager.callWithResult(
             method = ApiMethods.User.GET_USER_OBJ,

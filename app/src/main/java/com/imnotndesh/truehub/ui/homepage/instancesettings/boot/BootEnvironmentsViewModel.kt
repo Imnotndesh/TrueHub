@@ -24,13 +24,6 @@ data class BootEnvironmentsUiState(
     val actionMessage: String? = null
 )
 
-/**
- * Backs the boot environments list and detail screens.
- *
- * Uses a companion-level static cache of the freshly loaded list, plus a transient
- * `lastFetchedEnvironments` copy so detail screens can stay responsive when re-created
- * while also allowing a network refresh. Loading is debounced-free and cheap on entry.
- */
 @HiltViewModel
 class BootEnvironmentsViewModel @Inject constructor(
     private val manager: TrueNASApiManager
@@ -149,7 +142,6 @@ class BootEnvironmentsViewModel @Inject constructor(
     companion object {
         private var cachedEnvironments: List<System.BootEnvironmentQueryResultItem>? = null
 
-        /** Clears cached environment data (e.g. after logout). */
         fun clearEnvironmentsCache() {
             cachedEnvironments = null
         }

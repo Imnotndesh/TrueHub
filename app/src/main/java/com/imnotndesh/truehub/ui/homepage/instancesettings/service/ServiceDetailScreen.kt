@@ -66,15 +66,6 @@ import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.instancesettings.service.ServiceDetailViewModel
 
-/**
- * Detail / edit screen for a single TrueNAS service. Lets the user:
- *  - start / stop / restart / reload the service (System.ServiceControlOptions)
- *  - toggle "start on boot" (System.updateService)
- *
- * The service passed in is a snapshot from the list screen; this screen
- * re-fetches the live instance on entry via getInstanceServiceInstance so
- * state/pids reflect what's actually running, not a stale list item.
- */
 @Composable
 fun ServiceDetailScreen(
     service: System.ServiceQueryResponse,

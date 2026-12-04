@@ -25,13 +25,6 @@ data class BootUiState(
     val actionMessage: String? = null
 )
 
-/**
- * Backs the [BootScreen] and [BootPoolScreen].
- *
- * Uses companion-level static caches (mirroring GeneralSystemSettingsViewModel) so that
- * navigating between the boot overview and boot pool detail screens stays snappy and does
- * not re-hit the network on every entry. Use [refresh] to reload from the server.
- */
 @HiltViewModel
 class BootViewModel @Inject constructor(
     private val manager: TrueNASApiManager
@@ -75,7 +68,6 @@ class BootViewModel @Inject constructor(
         }
     }
 
-    // ── Boot pool actions ──
     fun scrubBootPool() {
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update { it.copy(isActing = true) }
@@ -181,7 +173,6 @@ class BootViewModel @Inject constructor(
         private var cachedDisks: List<String>? = null
         private var cachedEnvironments: List<System.BootEnvironmentQueryResultItem>? = null
 
-        /** Clears all cached boot data (e.g. after logout). */
         fun clearBootCache() {
             cachedBootState = null
             cachedDisks = null

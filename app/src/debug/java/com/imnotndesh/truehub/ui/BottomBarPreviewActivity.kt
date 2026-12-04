@@ -43,10 +43,6 @@ import com.imnotndesh.truehub.data.helpers.PersonalizationManager
 import com.imnotndesh.truehub.ui.components.FloatingNavMetrics
 import com.imnotndesh.truehub.ui.theme.TrueHubAppTheme
 
-/**
- * Debug-only harness that renders the floating bottom bar with sample data so it can be
- * exercised on an emulator without a reachable TrueNAS server or a login session.
- */
 class BottomBarPreviewActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

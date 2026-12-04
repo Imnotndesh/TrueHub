@@ -19,13 +19,6 @@ import kotlinx.coroutines.flow.first
 private const val CACHE_DATASTORE = "persistent_cache"
 val Context.cacheDataStore: DataStore<Preferences> by preferencesDataStore(name = CACHE_DATASTORE)
 
-/**
- * Disk-backed, per-server cache for slow-changing server data.
- *
- * The app reads [AppCache] StateFlows first (which hydrate from here), then refreshes over the
- * network; this store makes that cache survive process death and new launches. Writes are
- * namespaced by server id so switching instances never mixes data.
- */
 object PersistentCache {
 
     private val moshi = Moshi.Builder().add(KotlinJsonAdapterFactory()).build()

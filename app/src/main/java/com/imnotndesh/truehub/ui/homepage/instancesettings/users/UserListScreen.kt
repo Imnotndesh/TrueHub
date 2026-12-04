@@ -148,7 +148,6 @@ fun UserListScreen(
                     .padding(innerPadding)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
-                    // Search bar
                     OutlinedTextField(
                         value = uiState.searchQuery,
                         onValueChange = { viewModel.setSearchQuery(it) },
@@ -182,7 +181,6 @@ fun UserListScreen(
                         )
                     )
 
-                    // Filter chips
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -288,7 +286,6 @@ fun UserListScreen(
                         }
                     }
 
-                    // User list
                     when {
                         uiState.isLoading -> LoadingScreen("Loading users...")
                         uiState.filteredUsers.isEmpty() -> EmptyUsersState(

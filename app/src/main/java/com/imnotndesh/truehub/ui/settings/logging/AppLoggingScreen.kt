@@ -57,11 +57,6 @@ import com.imnotndesh.truehub.data.helpers.TrueHubLogger
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Internal logging diagnostics screen. Lets an admin/dev reveal (via the 5-tap easter egg)
- * the tool, toggle live logging, pick a format, view the ring buffer, clear it, and share
- * an export file (CSV primary, JSON/TXT also available).
- */
 @Composable
 fun AppLoggingScreen(
     manager: com.imnotndesh.truehub.data.api.TrueNASApiManager,
@@ -77,7 +72,6 @@ fun AppLoggingScreen(
     var entries by remember { mutableStateOf<List<InternalLogger.Entry>>(InternalLogger.snapshot()) }
     var exporting by remember { mutableStateOf(false) }
 
-    // Poll the ring buffer for the live view (kept cheap/lightweight).
     LaunchedEffect(enabled) {
         while (true) {
             entries = InternalLogger.snapshot()
@@ -109,7 +103,6 @@ fun AppLoggingScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Enable / file sink
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
@@ -145,7 +138,6 @@ fun AppLoggingScreen(
                 }
             }
 
-            // Format picker
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
@@ -168,7 +160,6 @@ fun AppLoggingScreen(
                 }
             }
 
-            // Actions
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
@@ -202,7 +193,6 @@ fun AppLoggingScreen(
                 }
             }
 
-            // Live log view (bounded, virtualized)
             Card(
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
@@ -251,13 +241,11 @@ private fun LogView(entries: List<InternalLogger.Entry>) {
         }
         return
     }
-    // Show newest at the bottom; scroll is on the card's own state (simple reverse list).
     LazyColumn(
         modifier = Modifier
             .fillMaxWidth()
             .height(360.dp)
     ) {
-        // Unkeyed to avoid duplicate-key crashes with rapid same-tag/ms log lines.
         items(items = entries.takeLast(400).asReversed()) { entry ->
             LogLine(entry)
         }

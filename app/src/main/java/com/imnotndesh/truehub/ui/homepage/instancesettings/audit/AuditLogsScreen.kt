@@ -78,13 +78,6 @@ import kotlinx.coroutines.launch
 
 private val AUDIT_SERVICES = listOf("MIDDLEWARE", "SMB", "SUDO", "SYSTEM")
 
-/**
- * Screen for viewing and exporting audit logs.
- *
- * Mirrors the App/Services screens' [UnifiedScreenHeader] + pull-to-refresh pattern and uses
- * the ExpressiveSection-style cards to stay visually consistent with the other
- * instance settings pages.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuditLogsScreen(

@@ -96,7 +96,6 @@ fun LicensesScreen(
                 .fillMaxWidth()
                 .fillMaxHeight()
         ) {
-            // Compact Header Section
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -129,7 +128,6 @@ fun LicensesScreen(
                 }
             }
 
-            // License Content
             LazyColumn(
                 modifier = Modifier
                     .fillMaxSize()

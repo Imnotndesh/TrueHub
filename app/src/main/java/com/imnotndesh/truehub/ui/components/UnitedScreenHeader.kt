@@ -259,34 +259,6 @@ fun UnifiedScreenHeader(
     }
 }
 
-/**
- * Minimal header variant: renders only the back button, using the exact
- * same [ExpressiveIconButton] styling as [UnifiedScreenHeader]'s back
- * action (same icon, same press-scale animation, same default container
- * color).
- *
- * Unlike [UnifiedScreenHeader], this does NOT wrap itself in a full-width
- * [Surface]/[Column] -- there's no title, subtitle, trailing actions,
- * refresh bar, or error card. It's just the button, sized to its content,
- * so it doesn't claim a header-height band across the top of the screen.
- * It's meant to be layered as an overlay (e.g. inside a [Box]) on top of
- * your own content, so that content can occupy the space a full header
- * would otherwise have taken -- including scrolling/being visible behind
- * and around the button itself.
- *
- * Example:
- * ```
- * Box(modifier = Modifier.fillMaxSize()) {
- *     YourContent(modifier = Modifier.fillMaxSize())
- *     MinimalBackHeader(
- *         onBackPressed = onNavigateBack,
- *         modifier = Modifier
- *             .align(Alignment.TopStart)
- *             .padding(16.dp)
- *     )
- * }
- * ```
- */
 @Composable
 fun MinimalBackHeader(
     onBackPressed: () -> Unit,

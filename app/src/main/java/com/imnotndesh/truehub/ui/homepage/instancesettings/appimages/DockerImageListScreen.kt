@@ -67,10 +67,6 @@ import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import kotlinx.coroutines.launch
 
-/**
- * Docker image list backed by `app.image.query` (paged, searchable) with
- * pull/delete/detail via the `app.image.*` APIs. Mirrors the other instance-config pages.
- */
 @Composable
 fun DockerImageListScreen(
     manager: TrueNASApiManager,
@@ -334,7 +330,6 @@ private fun PullImageDialog(onSubmit: (String) -> Unit, onDismiss: () -> Unit) {
     )
 }
 
-/** Shows a full image summary (via get_instance) with the option to delete it. */
 @Composable
 private fun ImageDetailOrDeleteDialog(manager: TrueNASApiManager, imageId: String, onDismiss: () -> Unit, onDeleted: () -> Unit) {
     var detail by remember { mutableStateOf<Apps.AppImageEntry?>(null) }

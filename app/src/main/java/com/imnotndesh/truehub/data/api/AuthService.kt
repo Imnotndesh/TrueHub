@@ -69,11 +69,6 @@ class AuthService(val manager: TrueNASApiManager) {
         )
     }
 
-    /**
-     * Generate one time password for username passed
-     * @param Auth.AdminMethods.GenerateOneTimePasswordRequest
-     * @return String with one time password
-     */
     suspend fun generateOneTimePassword(username: String): ApiResult<String> {
         val request = Auth.AdminMethods.GenerateOneTimePasswordRequest(
             username
@@ -86,10 +81,6 @@ class AuthService(val manager: TrueNASApiManager) {
 
     }
 
-    /**
-     * Get list of mechanisms available for login. Useful for loginEx method
-     * @return List of string for login mechanisms available
-     */
     suspend fun getMechanismChoices(): ApiResult<List<String>> {
         val result = Types.newParameterizedType(List::class.java, String::class.java)
         return manager.callWithResultWithoutRecovery(

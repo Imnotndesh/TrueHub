@@ -2,11 +2,6 @@ package com.imnotndesh.truehub.ui.homepage.instancesettings.boot
 
 import java.util.Locale
 
-/**
- * Formats a byte count into a human-readable string (e.g. "156.3 GB").
- *
- * Handles null gracefully, returning "—".
- */
 internal fun formatBytes(bytes: Long?): String {
     if (bytes == null) return "—"
     if (bytes < 1024) return "$bytes B"

@@ -56,9 +56,6 @@ import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.InfoRow
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
 
-/**
- * Detail view of a single boot environment with actions: activate, keep, clone, destroy.
- */
 @Composable
 fun BootEnvironmentDetailScreen(
     manager: TrueNASApiManager,

@@ -38,9 +38,6 @@ import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
-/**
- * Landing page that splits system information into software and hardware details.
- */
 @Composable
 fun SystemInformationScreen(
     manager: TrueNASApiManager,

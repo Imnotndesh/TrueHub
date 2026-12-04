@@ -171,7 +171,6 @@ fun ThemeScreen(
                 }
             }
 
-            // ── Search bar alignment ─────────────────────────
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -207,7 +206,6 @@ fun ThemeScreen(
                 }
             }
 
-            // ── Navbar customization ──────────────────────────
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -230,7 +228,6 @@ fun ThemeScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Compact mode toggle
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -261,7 +258,6 @@ fun ThemeScreen(
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
 
-                    // Destinations
                     Text(
                         "Destinations",
                         style = MaterialTheme.typography.bodyLarge,
@@ -275,7 +271,6 @@ fun ThemeScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Home is always present and locked first.
                     DestinationRow(
                         title = NavbarDestination.HOME.title,
                         enabled = true,
@@ -333,7 +328,7 @@ private fun moveDestination(
     val index = mutable.indexOfFirst { it == destination }
     if (index < 0) return list
     val target = index + delta
-    if (target < 1 || target >= mutable.size) return list // never move over required Home (index 0)
+    if (target < 1 || target >= mutable.size) return list
     val item = mutable.removeAt(index)
     mutable.add(target, item)
     return mutable

@@ -13,13 +13,6 @@ import com.imnotndesh.truehub.data.models.SavedAccount
 import com.imnotndesh.truehub.data.models.SavedServer
 import kotlinx.coroutines.CancellationException
 
-/**
- * Single owner of authentication for the whole app.
- *
- * Every entry point (login, account switcher, workers, widgets, app-functions, proactive/
- * reactive recovery) authenticates through here so the mechanism is consistent:
- * API keys use `auth.login_with_api_key` (key-only), passwords/TOTP use `auth.login_ex`.
- */
 object SessionProvider {
 
     sealed interface AuthOutcome {
@@ -150,7 +143,6 @@ object SessionProvider {
         }
     }
 
-    /** Authenticates an already-connected [manager] using the account's saved credentials. */
     suspend fun authenticate(
         context: Context,
         manager: TrueNASApiManager,
@@ -192,7 +184,6 @@ object SessionProvider {
         }
     }
 
-    /** Re-authenticates and persists a fresh token. */
     suspend fun recover(
         context: Context,
         manager: TrueNASApiManager,
@@ -254,7 +245,6 @@ object SessionProvider {
         return recover(context, manager, serverId, accountId)
     }
 
-    /** Generates a long-lived token and stores it with freshness metadata. */
     suspend fun storeToken(
         context: Context,
         manager: TrueNASApiManager,

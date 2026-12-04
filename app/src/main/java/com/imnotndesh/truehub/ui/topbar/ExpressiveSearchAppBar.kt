@@ -123,7 +123,6 @@ fun ExpressiveSearchAppBar(
     val personalization by PersonalizationManager.state.collectAsState()
     val alignBottom = personalization.searchBarBottom
 
-    // ── Entire-screen search mode ─────────────────────────────
     if (isSearchActive) {
         val handleClose: () -> Unit = {
             searchViewModel.clearSearch()
@@ -199,7 +198,6 @@ fun ExpressiveSearchAppBar(
         return
     }
 
-    // ── Normal top bar (search inactive) ──────────────────────
     TopAppBar(
         title = {
             Text(
@@ -232,10 +230,6 @@ fun ExpressiveSearchAppBar(
         )
     )
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  Search input row
-// ═══════════════════════════════════════════════════════════════
 
 @Composable
 private fun SearchTopBar(
@@ -310,10 +304,6 @@ private fun SearchTopBar(
     }
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  Horizontally scrolling filter chips (M3 Expressive style)
-// ═══════════════════════════════════════════════════════════════
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchCategoryChipsRow(
@@ -378,10 +368,6 @@ private fun SearchCategoryChipsRow(
         }
     }
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  Quick actions grid (shown when search is empty)
-// ═══════════════════════════════════════════════════════════════
 
 private data class QuickAction(
     val title: String,
@@ -481,10 +467,6 @@ private fun QuickActionCard(
     }
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  Results content (recent searches, loading, empty, results)
-// ═══════════════════════════════════════════════════════════════
-
 @Composable
 private fun SearchResultsContent(
     searchState: SearchState,
@@ -500,9 +482,7 @@ private fun SearchResultsContent(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(bottom = 24.dp)
     ) {
-        // ── Empty query → Quick actions + Recent searches ────
         if (searchState.query.isEmpty()) {
-            // Quick actions grid
             item {
                 Text(
                     text = "Quick Actions",
@@ -526,14 +506,12 @@ private fun SearchResultsContent(
                             modifier = Modifier.weight(1f)
                         )
                     }
-                    // If odd number, fill the empty slot
                     if (rowActions.size < 2) {
                         Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }
 
-            // Recent searches section
             item {
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
@@ -585,7 +563,6 @@ private fun SearchResultsContent(
                 }
             }
         } else if (searchState.isSearching) {
-            // ── Loading ───────────────────────────────────────
             item {
                 Box(
                     modifier = Modifier
@@ -597,12 +574,10 @@ private fun SearchResultsContent(
                 }
             }
         } else if (searchState.results.isEmpty()) {
-            // ── No results ───────────────────────────────────
             item {
                 NoResultsView(query = searchState.query)
             }
         } else {
-            // ── Results grouped by category with expand/collapse ──
             val grouped = searchState.results.groupBy { it.category }
             val collapsedLimit = 4
 
@@ -631,7 +606,6 @@ private fun SearchResultsContent(
                     )
                 }
 
-                // "Show all N" expander
                 if (results.size > collapsedLimit) {
                     val remaining = results.size - collapsedLimit
                     item {
@@ -662,7 +636,6 @@ private fun SearchResultsContent(
                     }
                 }
 
-                // Divider between categories
                 item {
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -674,10 +647,6 @@ private fun SearchResultsContent(
         }
     }
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  Recent search row
-// ═══════════════════════════════════════════════════════════════
 
 @Composable
 private fun RecentSearchItem(
@@ -719,10 +688,6 @@ private fun RecentSearchItem(
     }
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  Single search result row
-// ═══════════════════════════════════════════════════════════════
-
 @Composable
 private fun SearchResultItem(
     result: SearchResult,
@@ -737,7 +702,6 @@ private fun SearchResultItem(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Icon slot — use actual app icon for app results, fallback to vector icon
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -820,10 +784,6 @@ private fun AppFallbackIcon(result: SearchResult) {
         modifier = Modifier.size(20.dp)
     )
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  Empty state
-// ═══════════════════════════════════════════════════════════════
 
 @Composable
 private fun NoResultsView(query: String) {

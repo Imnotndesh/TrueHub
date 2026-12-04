@@ -1,6 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage
 
-// import com.imnotndesh.truehub.ui.components.HalfCircleGauge
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -146,7 +145,6 @@ fun HomeScreen(
                     onRefresh = { viewModel.refresh() },
                     onShutdown = { reason -> viewModel.shutdownSystem(reason) },
                     isConnectedStatus = isConnected,
-                    // loadAveragesState = loadAveragesState,
                     onPoolClick = onPoolClick,
                     onDiskClick = { onDisksClick() },
                     onNavigateToShareInfo = onNavigateToShareInfo,
@@ -245,7 +243,6 @@ private fun ErrorScreen(
 private fun HomeContent(
     isConnectedStatus: Boolean,
     state: HomeUiState.Success,
-    // loadAveragesState: LoadAveragesState,
     onRefresh: () -> Unit,
     onPoolClick: (System.Pool) -> Unit,
     onShutdown: (String) -> Unit,
@@ -290,11 +287,6 @@ private fun HomeContent(
             AdaptiveGridLayout(
                 columnCount = columnCount,
                 state = state,
-                // loadAveragesState = loadAveragesState,
-                // onCpuClick = { AppDataHolder.cpuData = state.cpuData; onNavigateToPerformance(MetricType.CPU) },
-                // onMemoryClick = { AppDataHolder.memoryData = state.memoryData;onNavigateToPerformance(MetricType.MEMORY) },
-                // onLoadClick = { onNavigateToPerformance(MetricType.ALL)},
-                // onTempClick = {AppDataHolder.temperatureData = state.temperatureData; onNavigateToPerformance(MetricType.TEMPERATURE)},
                 onDiskClick = { AppDataHolder.disks = state.diskDetails; onDiskClick() },
                 onPoolClick = onPoolClick,
                 onCreateShare = onCreateShare,
@@ -302,14 +294,6 @@ private fun HomeContent(
                 onNfsShareClick = { share -> onNavigateToShareInfo(ShareType.Nfs(share)) }
             )
         } else {
-            // LoadAveragesGrid commented out
-            // LoadAveragesGrid(
-            //     loadAveragesState = loadAveragesState,
-            //     modifier = Modifier.padding(bottom = 16.dp),
-            //     onCpuClick = { AppDataHolder.cpuData = state.cpuData;onNavigateToPerformance(MetricType.CPU) },
-            //     onMemoryClick = {AppDataHolder.memoryData = state.memoryData; onNavigateToPerformance(MetricType.MEMORY) },
-            //     onTempClick = { AppDataHolder.temperatureData = state.temperatureData;onNavigateToPerformance(MetricType.TEMPERATURE) }
-            // )
 
             if (state.poolDetails.isNotEmpty()) {
                 ExpressiveSectionHeader(
@@ -338,11 +322,6 @@ private fun HomeContent(
 private fun AdaptiveGridLayout(
     columnCount: Int,
     state: HomeUiState.Success,
-    // loadAveragesState: LoadAveragesState,
-    // onCpuClick: () -> Unit,
-    // onMemoryClick: () -> Unit,
-    // onLoadClick: () -> Unit,
-    // onTempClick: () -> Unit,
     onDiskClick: () -> Unit,
     onPoolClick: (System.Pool) -> Unit,
     onCreateShare: () -> Unit,
@@ -352,7 +331,6 @@ private fun AdaptiveGridLayout(
     val spacing = AdaptiveLayoutHelper.getHorizontalSpacing()
 
     val sections = buildList {
-        // add(SectionItem.LoadAverages(loadAveragesState, onCpuClick, onMemoryClick, onLoadClick, onTempClick))
         if (state.poolDetails.isNotEmpty()) {
             state.poolDetails.forEach { pool -> add(SectionItem.StoragePool(pool, onPoolClick)) }
         } else {
@@ -370,12 +348,6 @@ private fun AdaptiveGridLayout(
         sections.forEach { section ->
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                 when (section) {
-                    // is SectionItem.LoadAverages -> LoadAveragesGrid(
-                    //     loadAveragesState = section.state,
-                    //     onCpuClick = section.onCpuClick,
-                    //     onMemoryClick = section.onMemoryClick,
-                    //     onTempClick = section.onTempClick
-                    // )
                     is SectionItem.StoragePool -> StorageCard(pool = section.pool, onClick = { section.onPoolClick(section.pool) })
                     is SectionItem.NoStorage -> NoStorageCard()
                     is SectionItem.Shares -> SharesCard(
@@ -471,14 +443,11 @@ private fun SystemOverviewCard(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                // Pills: Update (conditional) → Performance → Instance Settings → System Information
-                // Scrollable to support future additions
                 LazyRow(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 0.dp)
                 ) {
-                    // Update action — only when updates are available, shown first
                     if (systemUpdateVersions.isNotEmpty()) {
                         item {
                             PillChip(
@@ -489,7 +458,6 @@ private fun SystemOverviewCard(
                         }
                     }
 
-                    // Performance Overview
                     item {
                         PillChip(
                             onClick = onPerformanceClick,
@@ -498,7 +466,6 @@ private fun SystemOverviewCard(
                         )
                     }
 
-                    // Instance Settings
                     item {
                         PillChip(
                             onClick = onInstanceConfigClick,
@@ -507,7 +474,6 @@ private fun SystemOverviewCard(
                         )
                     }
 
-                    // System Information
                     item {
                         PillChip(
                             onClick = onSystemInfoClick,
@@ -534,109 +500,6 @@ fun String.toShortUptime(): String {
         this.substring(0, lastColonIndex)
     }
 }
-
-/*
-@Composable
-private fun LoadAveragesGrid(
-    loadAveragesState: LoadAveragesState,
-    modifier: Modifier = Modifier,
-    onCpuClick: () -> Unit,
-    onMemoryClick: () -> Unit,
-    onTempClick: () -> Unit
-) {
-    Column(modifier = modifier) {
-        Text(
-            text = "System Metrics",
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
-        )
-
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            when (loadAveragesState) {
-                is LoadAveragesState.Loading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.5.dp
-                        )
-                    }
-                }
-                is LoadAveragesState.Success -> {
-                    val cpuVal = loadAveragesState.cpuAverage
-                    val memVal = loadAveragesState.memoryAverage
-                    val tempVal = loadAveragesState.tempAverage
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        HalfCircleGauge(
-                            progress = cpuVal?.let { (it / 100.0).toFloat() } ?: 0f,
-                            valueText = cpuVal?.let { "${DecimalFormat("#.#").format(it)}%" } ?: "N/A",
-                            label = "CPU",
-                            icon = Icons.Default.Memory,
-                            gaugeColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f),
-                            onClick = onCpuClick
-                        )
-
-                        HalfCircleGauge(
-                            progress = memVal?.let { (it / 100.0).toFloat() } ?: 0f,
-                            valueText = memVal?.let { "${DecimalFormat("#.#").format(it)}%" } ?: "N/A",
-                            label = "Memory",
-                            icon = Icons.Default.Memory,
-                            gaugeColor = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.weight(1f),
-                            onClick = onMemoryClick
-                        )
-
-                        HalfCircleGauge(
-                            progress = tempVal?.let { (it / 100.0).toFloat() } ?: 0f,
-                            valueText = tempVal?.let { "${DecimalFormat("#.#").format(it)}°C" } ?: "N/A",
-                            label = "Temperature",
-                            icon = Icons.Default.Thermostat,
-                            gaugeColor = if ((tempVal ?: 0.0) > 75.0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.weight(1f),
-                            onClick = onTempClick
-                        )
-                    }
-                }
-                is LoadAveragesState.Error -> {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Error,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Text(
-                            text = "Failed to load metrics",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-*/
 
 @Composable
 private fun StorageCard(modifier: Modifier = Modifier, pool: System.Pool, onClick: () -> Unit) {
@@ -892,7 +755,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
                     .verticalScroll(rememberScrollState())
                     .padding(contentPadding)
             ) {
-                // Header: centered icon badge + title/subtitle
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -935,7 +797,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
 
                 Spacer(modifier = Modifier.height(if (isCompactHeight) 16.dp else 24.dp))
 
-                // Segmented action selector
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -964,7 +825,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
 
                 Spacer(modifier = Modifier.height(if (isCompactHeight) 14.dp else 20.dp))
 
-                // Reason field - only relevant/shown for shutdown
                 if (selectedAction == PowerAction.SHUTDOWN) {
                     OutlinedTextField(
                         value = shutdownReason,
@@ -1007,7 +867,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
                     Spacer(modifier = Modifier.height(if (isCompactHeight) 14.dp else 20.dp))
                 }
 
-                // Primary confirm button - matches selected action
                 Button(
                     onClick = {
                         if (selectedAction == PowerAction.RESTART) onRestart("")
@@ -1035,7 +894,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Cancel - centered text button
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier
@@ -1135,7 +993,6 @@ private fun PillChip(
 }
 
 private sealed class SectionItem {
-    // data class LoadAverages(val state: LoadAveragesState, val onCpuClick: () -> Unit, val onMemoryClick: () -> Unit, val onLoadClick: () -> Unit, val onTempClick: () -> Unit) : SectionItem()
     data class StoragePool(val pool: System.Pool, val onPoolClick: (System.Pool) -> Unit) : SectionItem()
     object NoStorage : SectionItem()
     data class Shares(val smbShares: List<Shares.SmbShare>, val nfsShares: List<Shares.NfsShare>, val onCreateShare: () -> Unit, val onSmbShareClick: (Shares.SmbShare) -> Unit, val onNfsShareClick: (Shares.NfsShare) -> Unit) : SectionItem()

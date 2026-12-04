@@ -186,7 +186,7 @@ fun ApiKeyListScreen(
 
                     when {
                         uiState.isLoading -> LoadingScreen("Loading API keys...")
-                        uiState.filteredKeys.isEmpty() -> Unit // Empty state
+                        uiState.filteredKeys.isEmpty() -> Unit
                         else -> LazyColumn(Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp)) {

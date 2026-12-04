@@ -4,11 +4,6 @@ import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 
-/**
- * The colour schemes a user can pick. [MONOCHROME] is the default: the neutral palette every screen
- * is designed against. The TrueHub blue/teal scheme was removed; a saved preference that names it
- * falls back to [MONOCHROME] when read.
- */
 enum class AppTheme(val displayName: String, val description: String) {
     MONOCHROME("Monochrome", "Neutral grayscale, the default"),
     DYNAMIC("Dynamic", "Adapts to your system colors"),
@@ -18,7 +13,6 @@ enum class AppTheme(val displayName: String, val description: String) {
     LAVENDER("Lavender", "Soft purple tones"),
 }
 
-// Ocean Theme (Deep Blue)
 val OceanLightColors = lightColorScheme(
     primary = Color(0xFF006494),
     onPrimary = Color(0xFFFFFFFF),
@@ -41,7 +35,6 @@ val OceanDarkColors = darkColorScheme(
     onSecondaryContainer = Color(0xFFD5E3FF)
 )
 
-// Forest Theme (Green)
 val ForestLightColors = lightColorScheme(
     primary = Color(0xFF3D6B3A),
     onPrimary = Color(0xFFFFFFFF),
@@ -64,7 +57,6 @@ val ForestDarkColors = darkColorScheme(
     onSecondaryContainer = Color(0xFFD6E8CE)
 )
 
-// Sunset Theme (Orange/Pink)
 val SunsetLightColors = lightColorScheme(
     primary = Color(0xFFBB3F0C),
     onPrimary = Color(0xFFFFFFFF),
@@ -87,7 +79,6 @@ val SunsetDarkColors = darkColorScheme(
     onSecondaryContainer = Color(0xFFFFD8E8)
 )
 
-// Lavender Theme (Purple)
 val LavenderLightColors = lightColorScheme(
     primary = Color(0xFF7E4FA4),
     onPrimary = Color(0xFFFFFFFF),
@@ -110,9 +101,6 @@ val LavenderDarkColors = darkColorScheme(
     onSecondaryContainer = Color(0xFFEDDDF7)
 )
 
-// Monochrome Theme (Neutral). The default. Tokens follow the zinc ramp: ink for emphasis, one
-// muted tone for secondary text, and surfaces that differ only in lightness. No hue anywhere, so
-// the only colour on screen is the one an error asks for.
 val MonochromeLightColors = lightColorScheme(
     primary = Color(0xFF18181B),
     onPrimary = Color(0xFFFAFAFA),

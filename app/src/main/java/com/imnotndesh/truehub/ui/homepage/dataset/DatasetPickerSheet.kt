@@ -76,15 +76,6 @@ import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Storage
-/**
- * Configuration for the DatasetPickerSheet.
- *
- * @param title Title shown in the sheet header
- * @param confirmLabel Label for the confirm button
- * @param allowMultiSelect Whether the user can select multiple datasets
- * @param filterPredicate Optional filter to restrict which datasets appear (e.g. only FILESYSTEM type)
- * @param initialPoolName If provided, auto-expands this pool's root on open
- */
 data class DatasetPickerConfig(
     val title: String = "Select Dataset",
     val confirmLabel: String = "Select",
@@ -100,30 +91,6 @@ internal fun fullDatasetMountPath(name: String, mountpoint: String?): String {
 
 fun Storage.ZfsDataset.toFullMountPath(): String = fullDatasetMountPath(name, mountpoint)
 
-/**
- * A reusable dataset picker bottom sheet, similar to the system file picker.
- * Can be launched from any screen to let the user pick one or more datasets.
- *
- * Usage:
- * ```
- * var showPicker by remember { mutableStateOf(false) }
- * if (showPicker) {
- *     DatasetPickerSheet(
- *         manager = manager,
- *         datasets = flatDatasetList,           // pass your already-loaded list, or null to load internally
- *         config = DatasetPickerConfig(title = "Choose a target"),
- *         onConfirm = { selected -> /* use selected datasets */ showPicker = false },
- *         onDismiss = { showPicker = false }
- *     )
- * }
- * ```
- *
- * @param manager TrueNAS API manager (used if [datasets] is null)
- * @param datasets Pre-loaded flat dataset list. If null, the sheet will load datasets itself.
- * @param config Picker behavior configuration
- * @param onConfirm Called with the selected dataset(s) when the user confirms
- * @param onDismiss Called when the user dismisses without confirming
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DatasetPickerSheet(
@@ -144,7 +111,6 @@ fun DatasetPickerSheet(
     val expandedIds = remember { mutableStateListOf<String>() }
     val selectedIds = remember { mutableStateListOf<String>() }
 
-    // Load datasets if not provided
     LaunchedEffect(reloadKey) {
         if (datasets == null) {
             try {
@@ -153,7 +119,6 @@ fun DatasetPickerSheet(
                 val result = manager.storage.getAllDatasets()
                 if (result is com.imnotndesh.truehub.data.ApiResult.Success) {
                     flatList = result.data
-                    // Auto-expand root of initialPoolName
                     config.initialPoolName?.let { pool ->
                         flatList.find { it.name == pool }?.let { root ->
                             expandedIds.add(root.id)
@@ -210,14 +175,12 @@ fun DatasetPickerSheet(
 
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
 
-            // ── Search bar ────────────────────────────────────────────────────
             PickerSearchBar(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
 
-            // ── Content ───────────────────────────────────────────────────────
             Box(modifier = Modifier.weight(1f)) {
                 when {
                     isLoading -> {
@@ -463,7 +426,6 @@ private fun PickerTreeItem(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Expand chevron
             Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
                 if (hasChildren) {
                     Icon(
@@ -478,7 +440,6 @@ private fun PickerTreeItem(
                 }
             }
             Spacer(modifier = Modifier.width(6.dp))
-            // Folder icon
             Icon(
                 imageVector = if (level == 0) Icons.Default.Storage
                 else if (isExpanded) Icons.Default.FolderOpen
@@ -490,7 +451,6 @@ private fun PickerTreeItem(
                 modifier = Modifier.size(20.dp)
             )
             Spacer(modifier = Modifier.width(10.dp))
-            // Name
             Text(
                 text = if (level == 0) dataset.name
                 else dataset.name.substringAfterLast("/"),
@@ -503,7 +463,6 @@ private fun PickerTreeItem(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            // Selected checkmark
             if (isSelected) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Box(

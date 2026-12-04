@@ -35,16 +35,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.TimeUnit
 
-/**
- * Background worker that refreshes both the Apps widget cache and the Pools
- * widget cache in a single authenticated session.
- *
- * Call sites are unchanged — [scheduleRecurring] and [scheduleImmediate] have
- * the same signatures and work names as before. The only internal change is
- * that pools are fetched in parallel with apps, stored via
- * [WidgetDataStore.saveAppsAndPools], and [PoolsWidgetUpdater.update] is
- * called so the pools widget refreshes alongside the apps widget.
- */
 @HiltWorker
 class AppsRefreshWorker @AssistedInject constructor(
     @Assisted private val context: Context,
@@ -125,7 +115,6 @@ class AppsRefreshWorker @AssistedInject constructor(
                     return@withContext if (runAttemptCount < 3) Result.retry() else Result.failure()
             }
 
-            // ── Fetch apps + pools concurrently ──────────────────────────────
             val appsDeferred  = async { manager.apps.getInstalledAppsWithResult() }
             val poolsDeferred = async { manager.system.getPoolsWithResult() }
 
@@ -156,7 +145,6 @@ class AppsRefreshWorker @AssistedInject constructor(
                 }
             }
 
-            // ── Trigger widget redraws ────────────────────────────────────────
             if (apps  != null) AppsUpdateWidgetUpdater.update(context)
             if (pools != null) PoolsWidgetUpdater.update(context)
 

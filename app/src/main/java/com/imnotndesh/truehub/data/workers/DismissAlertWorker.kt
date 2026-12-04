@@ -56,8 +56,6 @@ class DismissAlertWorker @AssistedInject constructor(
                 )
                 .build()
 
-            // Keyed by uuid so a double-tap before the system removes the
-            // action doesn't queue two identical dismiss calls.
             WorkManager.getInstance(context).enqueueUniqueWork(
                 WORK_NAME_PREFIX + alertUuid,
                 ExistingWorkPolicy.KEEP,

@@ -79,13 +79,5 @@ object Shares {
         @field:Json("share_name") val shareName: String? = null,
         @field:Json("share_acl") val shareAcl: List<SmbAclEntry> = emptyList()
     )
-//    @JsonClass(generateAdapter = true)
-//    enum class NfsSecurity{
-//        SYS,
-//        KRB5,
-//        KRB5I,
-//        KRB5P
-//    }
-
 
 }

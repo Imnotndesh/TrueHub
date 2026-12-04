@@ -318,7 +318,6 @@ private fun EditServiceForm(
                 }
             }
 
-            // Per-type attribute fields — mirrors AlertServiceCreateScreen's pattern
             when (attrs.type) {
                 "Slack" -> OutlinedTextField(value = attrs.url ?: "", onValueChange = { onAttrsChange(attrs.copy(url = it)) }, label = { Text("Webhook URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 "Mail" -> OutlinedTextField(value = attrs.email ?: "", onValueChange = { onAttrsChange(attrs.copy(email = it)) }, label = { Text("Email Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
