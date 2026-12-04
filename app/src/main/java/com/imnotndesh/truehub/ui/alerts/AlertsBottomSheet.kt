@@ -109,7 +109,6 @@ fun AlertsBottomSheet(
                     Text(
                         text = "Alerts",
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (uiState.unreadCount > 0) {
@@ -363,7 +362,6 @@ private fun AlertItem(
                             Text(
                                 text = alert.level.uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
                                 color = getAlertLevelColor(alert.level),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )

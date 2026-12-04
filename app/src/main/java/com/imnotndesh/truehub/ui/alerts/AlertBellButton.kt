@@ -72,8 +72,7 @@ fun AlertsBellButton(
                         Text(
                             text = if (uiState.unreadCount > 99) "99+" else uiState.unreadCount.toString(),
                             color = Color.White,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 9.sp
                         )
                     }
                 }

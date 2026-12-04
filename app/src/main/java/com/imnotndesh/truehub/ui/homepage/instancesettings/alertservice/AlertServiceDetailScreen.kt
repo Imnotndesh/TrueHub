@@ -208,7 +208,7 @@ fun AlertServiceDetailScreen(
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
                         ) {
                             Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("Attributes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
+                                Text("Attributes", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                                 AlertServiceAttributesSummary(current.attributes)
                             }
                         }

@@ -287,7 +287,6 @@ fun AlertServiceCreateScreen(
                     Text(
                         text = "$selectedType Configuration",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary
                     )
 
