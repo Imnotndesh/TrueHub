@@ -250,13 +250,13 @@ private fun UpdateHeaderCard(currentVersion: String?) {
                     modifier = Modifier
                         .size(56.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         Icons.Default.SystemUpdate,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(30.dp)
                     )
                 }
@@ -265,7 +265,6 @@ private fun UpdateHeaderCard(currentVersion: String?) {
                     Text(
                         "Updates Available",
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (currentVersion != null) {
@@ -347,7 +346,6 @@ private fun UpdateVersionCard(
                     Text(
                         update.version.version,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -383,7 +381,6 @@ private fun UpdateVersionCard(
                                 text = job.description ?: "Updating...",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -427,7 +424,7 @@ private fun UpdateVersionCard(
                     ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Download & Restart Now", fontWeight = FontWeight.SemiBold)
+                        Text("Download & Restart Now")
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -440,7 +437,7 @@ private fun UpdateVersionCard(
                     ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Download & Restart Later", fontWeight = FontWeight.SemiBold)
+                        Text("Download & Restart Later")
                     }
                 }
             }
@@ -509,7 +506,6 @@ private fun ReleaseNotesSheet(
                     Text(
                         "Release Notes",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -557,7 +553,7 @@ private fun ReleaseNotesSheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("View Full Release Notes", fontWeight = FontWeight.SemiBold)
+                        Text("View Full Release Notes")
                     }
                 }
             }
@@ -575,7 +571,6 @@ private fun ReleaseNotesSheet(
                             text = activeJob.description ?: "Updating...",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -604,7 +599,7 @@ private fun ReleaseNotesSheet(
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Download & Restart Now", fontWeight = FontWeight.SemiBold)
+                    Text("Download & Restart Now")
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
@@ -617,7 +612,7 @@ private fun ReleaseNotesSheet(
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Download & Restart Later", fontWeight = FontWeight.SemiBold)
+                    Text("Download & Restart Later")
                 }
             }
         }
@@ -646,7 +641,6 @@ private fun MarkdownContent(markdown: String) {
                         text = inlineStyled(trimmed.removePrefix("### "), uriHandler),
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(6.dp))
@@ -657,7 +651,6 @@ private fun MarkdownContent(markdown: String) {
                         text = inlineStyled(trimmed.removePrefix("## "), uriHandler),
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(6.dp))
@@ -668,7 +661,6 @@ private fun MarkdownContent(markdown: String) {
                         text = inlineStyled(trimmed.removePrefix("# "), uriHandler),
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(6.dp))
@@ -709,7 +701,6 @@ private fun MarkdownContent(markdown: String) {
                         Text(
                             text = trimmed.substringBefore(".") + ".",
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp)
                         )
@@ -798,7 +789,6 @@ private fun inlineStyled(text: String, uriHandler: androidx.compose.ui.platform.
                             styles = TextLinkStyles(
                                 style = SpanStyle(
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold,
                                     textDecoration = TextDecoration.Underline
                                 )
                             )

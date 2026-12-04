@@ -212,8 +212,7 @@ private fun ErrorScreen(
                 Text(
                     text = "Connection Failed",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.onErrorContainer
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -549,7 +548,6 @@ private fun LoadAveragesGrid(
         Text(
             text = "System Metrics",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
         )
@@ -923,7 +921,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
                     Text(
                         "Power Control",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
@@ -1032,8 +1029,7 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (selectedAction == PowerAction.RESTART) "Restart System" else "Shutdown System",
-                        fontWeight = FontWeight.SemiBold
+                        if (selectedAction == PowerAction.RESTART) "Restart System" else "Shutdown System"
                     )
                 }
 
@@ -1132,8 +1128,7 @@ private fun PillChip(
             Text(
                 label,
                 style = MaterialTheme.typography.labelMedium,
-                color = tint,
-                fontWeight = FontWeight.SemiBold
+                color = tint
             )
         }
     }
