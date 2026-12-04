@@ -230,7 +230,6 @@ private fun VmPaneHeader(vm: Vm.VmQueryResponse, onClose: () -> Unit) {
             Text(
                 text = vm.name,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

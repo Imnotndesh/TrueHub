@@ -456,7 +456,7 @@ private fun VmDangerZone(
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Delete Virtual Machine", fontWeight = FontWeight.Bold)
+                    Text("Delete Virtual Machine")
                 }
             }
         }
@@ -706,8 +706,7 @@ private fun VmExportImageSheet(
         ) {
             Text(
                 text = "Export boot image",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveChoiceField(
                 label = "Format",

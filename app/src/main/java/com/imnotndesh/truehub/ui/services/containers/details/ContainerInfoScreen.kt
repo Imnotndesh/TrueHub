@@ -391,8 +391,7 @@ private fun ContainerDangerZone(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Deleting… ${deletingPercent ?: 0}%",
-                            fontWeight = FontWeight.Bold
+                            text = "Deleting… ${deletingPercent ?: 0}%"
                         )
                     } else {
                         Icon(
@@ -401,7 +400,7 @@ private fun ContainerDangerZone(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Delete Container", fontWeight = FontWeight.Bold)
+                        Text(text = "Delete Container")
                     }
                 }
                 if (!canDelete) {
@@ -445,8 +444,7 @@ private fun ExportImageSheet(
         ) {
             Text(
                 text = "Export boot image",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveChoiceField(
                 label = "Format",

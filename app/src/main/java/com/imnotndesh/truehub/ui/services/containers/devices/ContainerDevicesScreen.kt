@@ -254,8 +254,7 @@ private fun ImportImageSheet(
         ) {
             Text(
                 text = "Import disk image",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveTextField(
                 value = diskimg,
@@ -369,8 +368,7 @@ private fun UploadIsoSheet(
         ) {
             Text(
                 text = "Upload ISO from device",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveTextField(
                 value = targetDir,

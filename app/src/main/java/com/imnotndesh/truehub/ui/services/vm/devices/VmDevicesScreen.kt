@@ -275,8 +275,7 @@ private fun ImportVmDiskImageSheet(
         ) {
             Text(
                 text = "Import disk image",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveTextField(
                 value = diskimg,
@@ -356,8 +355,7 @@ private fun ConvertVmDiskImageSheet(
         ) {
             Text(
                 text = "Convert image / ZFS volume",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveTextField(
                 value = source,

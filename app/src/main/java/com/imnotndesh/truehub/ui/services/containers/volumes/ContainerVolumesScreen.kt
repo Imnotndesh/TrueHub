@@ -259,8 +259,7 @@ private fun VolumeRow(
             ) {
                 Text(
                     text = volume.name ?: "Not configured",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     text = listOfNotNull(volume.storagePool, volume.contentType, sizeLabel).joinToString(" · "),
@@ -319,8 +318,7 @@ private fun CreateVolumeSheet(
         ) {
             Text(
                 text = "Create volume",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveTextField(
                 value = name,
@@ -402,8 +400,7 @@ private fun VolumeEditSheet(
         ) {
             Text(
                 text = "Resize volume",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             Text(
                 text = volume.name ?: "Not Configured",
@@ -467,8 +464,7 @@ private fun ImportIsoSheet(
         ) {
             Text(
                 text = "Import ISO image",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveTextField(
                 value = name,
