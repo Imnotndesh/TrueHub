@@ -205,7 +205,6 @@ fun MarketplaceAppDetailsScreen(
                         Text(
                             text = "About this application",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onBackground
                         )
                         Spacer(modifier = Modifier.height(6.dp))
@@ -225,7 +224,6 @@ fun MarketplaceAppDetailsScreen(
                         Text(
                             text = "Screenshots",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             modifier = Modifier
                                 .padding(horizontal = 20.dp, vertical = 10.dp)
                         )
@@ -261,7 +259,6 @@ fun MarketplaceAppDetailsScreen(
                         Text(
                             text = "Technical Details",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(bottom = 12.dp)
                         )
 
@@ -325,7 +322,6 @@ fun MarketplaceAppDetailsScreen(
                             Text(
                                 text = "Maintainers",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(bottom = 12.dp)
                             )
                             app.maintainers.forEach { maintainer ->
@@ -365,8 +361,7 @@ fun MarketplaceAppDetailsScreen(
                                         Column {
                                             Text(
                                                 text = maintainer.name,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold
+                                                style = MaterialTheme.typography.bodyMedium
                                             )
                                         }
                                     }
@@ -390,7 +385,6 @@ fun MarketplaceAppDetailsScreen(
                             Text(
                                 text = "Application Documentation",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground
                             )
                             Spacer(modifier = Modifier.height(10.dp))
@@ -630,8 +624,7 @@ private fun HealthStatusCard(healthy: Boolean?, errorMsg: String?) {
             Column {
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.labelLarge
                 )
                 if (healthy != true && !errorMsg.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(2.dp))
@@ -673,7 +666,6 @@ private fun AvailableAppStorageCard(
                     Text(
                         text = "Available App Storage",
                         style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -722,7 +714,6 @@ private fun AvailableAppStorageCard(
                     Text(
                         text = formatBytes(availableBytes),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = barColor
                     )
                     Text(
@@ -793,7 +784,6 @@ private fun InfoRowItem(icon: ImageVector, label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -824,7 +814,7 @@ private fun AppActionSection(
             ) {
                 Icon(Icons.Default.Download, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Install Application", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                Text("Install Application", style = MaterialTheme.typography.labelLarge)
             }
         } else {
             OutlinedButton(
@@ -849,11 +839,11 @@ private fun AppActionSection(
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Uninstalling...", fontWeight = FontWeight.Bold)
+                    Text("Uninstalling...")
                 } else {
                     Icon(Icons.Default.DeleteOutline, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Uninstall", fontWeight = FontWeight.Bold)
+                    Text("Uninstall")
                 }
             }
 
@@ -871,7 +861,7 @@ private fun AppActionSection(
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Install Another", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Install Another", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }

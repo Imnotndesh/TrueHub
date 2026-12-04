@@ -382,7 +382,6 @@ fun MarketplaceScreen(
                                         Text(
                                             text = "All ${selectedCategory?.replaceFirstChar { it.uppercase() }} Apps (${categoryApps.size})",
                                             style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 12.dp)
                                         )
                                     }
@@ -429,7 +428,7 @@ private fun SectionHeaderWithAction(title: String, onShowMoreClick: () -> Unit) 
             fontWeight = FontWeight.ExtraBold
         )
         TextButton(onClick = onShowMoreClick) {
-            Text("Show More", fontWeight = FontWeight.Bold)
+            Text("Show More")
         }
     }
 }
@@ -459,7 +458,6 @@ fun ShowMoreGridItem(onClick: () -> Unit) {
         Text(
             text = "See All",
             style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
@@ -577,8 +575,7 @@ fun HeroCarouselCard(
                 label = {
                     Text(
                         "Featured",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.labelSmall
                     )
                 },
                 icon = { Icon(Icons.Default.Star, null, Modifier.size(12.dp)) },
@@ -605,7 +602,6 @@ fun HeroCarouselCard(
                         Text(
                             text = app.title.ifBlank { app.name },
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             color = contentColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -716,7 +712,6 @@ fun SearchResultRow(
                 Text(
                     text = app.title.ifBlank { app.name },
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
@@ -771,7 +766,6 @@ fun SearchResultRow(
                 Text(
                     text = if (app.installed) "Install again" else "Install",
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1
                 )
             }

@@ -346,7 +346,6 @@ private fun InstallOptionsContent(
                 Text(
                     text = "Application Instance Name",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(bottom = 6.dp)
                 )
@@ -389,7 +388,6 @@ private fun InstallOptionsContent(
                     Text(
                         text = "App Target Version",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(bottom = 6.dp)
                     )
@@ -426,7 +424,7 @@ private fun InstallOptionsContent(
                                 DropdownMenuItem(
                                     text = {
                                         Column {
-                                            Text(versionKey, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                            Text(versionKey, style = MaterialTheme.typography.bodyMedium)
                                             currentData?.humanVersion?.let {
                                                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             }
@@ -450,7 +448,6 @@ private fun InstallOptionsContent(
                 Text(
                     text = "Configuration Setup",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                 )
                 Spacer(Modifier.height(4.dp))
@@ -519,8 +516,7 @@ private fun InstallHeroHeader(title: String, onBack: () -> Unit) {
                 Text(
                     text = "Deployment Wizard",
                     style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -590,7 +586,6 @@ internal fun SchemaGroupSection(
                 Text(
                     group.name,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 group.description?.let {
@@ -621,7 +616,6 @@ internal fun SchemaGroupSection(
                         Text(
                             text = fq.question.label?.ifBlank { fq.question.variable } ?: fq.question.variable,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.tertiary,
                             modifier = Modifier.padding(start = indent, top = if (idx == 0) 0.dp else 8.dp, bottom = 2.dp)
                         )
@@ -774,7 +768,6 @@ private fun EnumPickerField(
                 Text(
                     "Select Option",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
                 OutlinedTextField(
@@ -944,7 +937,7 @@ private fun InstallBottomAction(title: String, enabled: Boolean = true, onInstal
     ) {
         Icon(Icons.Default.Download, null)
         Spacer(Modifier.width(8.dp))
-        Text("Deploy instance: $title", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+        Text("Deploy instance: $title", style = MaterialTheme.typography.labelLarge)
     }
 }
 
@@ -1106,7 +1099,6 @@ private fun InstallProgressView(
                 Text(
                     text = if (state == "error") "Installation Failed" else "Deploying $appName",
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = if (state == "error")
                         MaterialTheme.colorScheme.error
@@ -1144,7 +1136,7 @@ private fun InstallProgressView(
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
-                Text("Dismiss", fontWeight = FontWeight.Bold)
+                Text("Dismiss")
             }
         }
     }

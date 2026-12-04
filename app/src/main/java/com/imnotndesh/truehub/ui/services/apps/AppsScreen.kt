@@ -910,7 +910,6 @@ private fun ServiceCard(
                         Text(
                             text = app.displayName(),
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -972,7 +971,6 @@ private fun ServiceCard(
                     Text(
                         text = app.displayName(),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1038,7 +1036,6 @@ private fun ServiceCard(
                                     text = job.description ?: "Upgrading...",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.Bold,
                                     modifier = Modifier.weight(1f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1157,8 +1154,7 @@ private fun UpgradeButton(
             Text(
                 text = "Update",
                 style = MaterialTheme.typography.labelMedium,
-                color = content,
-                fontWeight = FontWeight.Bold
+                color = content
             )
         }
     }
@@ -1180,8 +1176,7 @@ private fun DeleteAppsConfirmationDialog(
         title = {
             Text(
                 text = "Uninstall ${appNames.size} Application(s)",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLarge
             )
         },
         text = {
@@ -1281,8 +1276,7 @@ private fun DeleteOptionToggle(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.labelMedium
             )
             Text(
                 text = description,

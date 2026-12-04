@@ -457,7 +457,6 @@ private fun RollingBackView(
                         else -> "Rolling back $appName"
                     },
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = when (state) {
                         "failed" -> MaterialTheme.colorScheme.error
@@ -502,8 +501,7 @@ private fun RollingBackView(
                 Text(
                     text = "$progress%",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.primary
                 )
             }
         }

@@ -320,14 +320,12 @@ private fun MetricCell(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = colors.onSurfaceVariant
             )
         }
         Text(
             text = value,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
             color = colors.onSurface
         )
     }
@@ -340,7 +338,6 @@ private fun IntervalSelector(selected: Int, onSelect: (Int) -> Unit) {
         Text(
             text = "Update interval",
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -385,13 +382,11 @@ private fun UsageChartCard(
                 Text(
                     text = title,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = colors.onSurface
                 )
                 Text(
                     text = currentLabel,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = colors.primary
                 )
             }
@@ -505,7 +500,6 @@ private fun EmptyUsage(
         Text(
             text = "No live stats for $appId right now.",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Button(onClick = onRetry) {

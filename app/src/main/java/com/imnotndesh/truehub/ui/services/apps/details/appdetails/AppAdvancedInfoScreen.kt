@@ -458,22 +458,12 @@ private fun AdvancedInstanceContent(
         if (!instance.metadata?.categories.isNullOrEmpty() || !instance.metadata?.keywords.isNullOrEmpty()) {
             ExpressiveSection(title = "Categories & Tags", icon = Icons.Default.Tag) {
                 instance.metadata.categories?.let { categories ->
-                    AdvancedChipGroup(
-                        title = "Categories",
-                        items = categories,
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    AdvancedTagGroup(title = "Categories", items = categories)
                 }
                 instance.metadata.keywords?.let { keywords ->
                     if (keywords.isNotEmpty()) {
                         Spacer(modifier = Modifier.height(16.dp))
-                        AdvancedChipGroup(
-                            title = "Keywords",
-                            items = keywords,
-                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
+                        AdvancedTagGroup(title = "Keywords", items = keywords)
                     }
                 }
             }
@@ -530,13 +520,12 @@ private fun AdvancedPortCard(port: Apps.UsedPort) {
                     Icons.Default.NetworkCheck,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Port ${port.containerPort} (${port.protocol.uppercase()})",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -566,13 +555,11 @@ private fun AdvancedNetworkCard(network: Apps.Network) {
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Hub, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.Hub, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(network.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 network.scope?.let { scope ->
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(6.dp)) {
-                        Text(scope, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
-                    }
+                    Text(scope, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             network.driver?.let { DetailLine("Driver", it) }
@@ -643,7 +630,7 @@ private fun AdvancedContainerCard(container: Apps.ContainerDetail) {
                     },
                     shape = RoundedCornerShape(6.dp)
                 ) {
-                    Text(container.state.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold,
+                    Text(container.state.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.labelSmall,
                         color = when (container.state.lowercase()) {
                             "running" -> Color(0xFF2E7D32)
                             "stopped", "exited" -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -729,8 +716,8 @@ private fun AdvancedRunAsContextCard(context: Apps.RunAsContext) {
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    context.uid?.let { Text("UID: $it", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
-                    context.gid?.let { Text("GID: $it", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface) }
+                    context.uid?.let { Text("UID: $it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
+                    context.gid?.let { Text("GID: $it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface) }
                 }
                 val identity = listOfNotNull(context.userName, context.groupName).joinToString(" / ")
                 if (identity.isNotEmpty()) Text(identity, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -749,7 +736,7 @@ private fun AdvancedCapabilityCard(capability: Apps.Capability) {
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(capability.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            Text(capability.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
             if (capability.description.isNotBlank()) Text(capability.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -766,7 +753,7 @@ private fun AdvancedLinkCard(name: String, url: String, icon: androidx.compose.u
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
@@ -782,57 +769,37 @@ private fun AdvancedPortalCard(name: String, url: String) {
     val uriHandler = LocalUriHandler.current
     Card(
         onClick = { uriHandler.openUri(url) },
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.AutoMirrored.Filled.Launch, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(20.dp))
+            Icon(Icons.AutoMirrored.Filled.Launch, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                Text(url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(url, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
 @Composable
-private fun AdvancedChipGroup(
-    title: String,
-    items: List<String>,
-    containerColor: Color,
-    contentColor: Color
-) {
+private fun AdvancedTagGroup(title: String, items: List<String>) {
     Column {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
+            modifier = Modifier.padding(bottom = 4.dp, start = 4.dp)
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            items.forEach { item ->
-                FilterChip(
-                    onClick = {},
-                    label = { Text(text = item) },
-                    selected = false,
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = containerColor,
-                        labelColor = contentColor,
-                        disabledContainerColor = containerColor,
-                        disabledLabelColor = contentColor
-                    ),
-                    border = null,
-                    shape = RoundedCornerShape(14.dp)
-                )
-            }
-        }
+        Text(
+            text = items.joinToString(" · "),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.padding(start = 4.dp)
+        )
     }
 }
 
@@ -854,24 +821,23 @@ private fun AdvancedMaintainerCard(maintainer: Apps.Maintainer) {
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = maintainer.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(maintainer.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                Text(maintainer.name, style = MaterialTheme.typography.bodyMedium)
                 maintainer.email?.let {
                     Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 maintainer.url?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }

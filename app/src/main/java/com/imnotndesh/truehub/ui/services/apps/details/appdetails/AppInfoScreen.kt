@@ -332,7 +332,6 @@ fun AppInfoScreen(
                                         Text(
                                             text = "Changelog",
                                             style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.padding(bottom = 8.dp)
                                         )
@@ -357,7 +356,6 @@ fun AppInfoScreen(
                                         Text(
                                             text = "Upgrade Notes",
                                             style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.tertiary,
                                             modifier = Modifier.padding(bottom = 8.dp)
                                         )
@@ -454,7 +452,7 @@ fun AppInfoScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "Rollback app", fontWeight = FontWeight.Bold)
+                            Text(text = "Rollback app")
                         }
                         if (!canRollback) {
                             Text(
@@ -491,7 +489,7 @@ fun AppInfoScreen(
                                         "WAITING" -> "Queueing Uninstallation..."
                                         else -> currentDeletionJob.state
                                     }
-                                    Text(text = statusText, fontWeight = FontWeight.Bold)
+                                    Text(text = statusText)
                                 } else {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
@@ -499,7 +497,7 @@ fun AppInfoScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(text = "Uninstall Application", fontWeight = FontWeight.Bold)
+                                    Text(text = "Uninstall Application")
                                 }
                             }
                         }
@@ -578,7 +576,6 @@ fun ServiceNetworkCard(network: Apps.Network) {
                     Text(
                         text = network.name,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -600,7 +597,6 @@ fun ServiceNetworkCard(network: Apps.Network) {
                             text = scope,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -657,7 +653,6 @@ private fun NetworkInfoChip(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -764,8 +759,7 @@ private fun ServicePortCard(port: Apps.UsedPort) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Port ${port.containerPort} (${port.protocol.uppercase()})",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -810,7 +804,6 @@ private fun ServicePortalCard(name: String, url: String) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
@@ -842,7 +835,6 @@ private fun ServiceContainerCard(container: Apps.ContainerDetail) {
                 Text(
                     text = container.serviceName,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -858,7 +850,6 @@ private fun ServiceContainerCard(container: Apps.ContainerDetail) {
                     Text(
                         text = container.state.replaceFirstChar { it.uppercase() },
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
                         color = when (container.state.lowercase()) {
                             "running" -> Color(0xFF2E7D32)
                             "stopped", "exited" -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -933,7 +924,6 @@ private fun ServiceVolumeCard(volume: Apps.Volume) {
                 Text(
                     text = volume.source,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -979,7 +969,6 @@ private fun ServiceHostMountCard(mount: Apps.HostMount) {
             Text(
                 text = "Host Mount",
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             mount.hostPath?.let {
@@ -1036,7 +1025,6 @@ private fun ServiceRunAsContextCard(context: Apps.RunAsContext) {
                         Text(
                             text = "UID: $it",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -1044,7 +1032,6 @@ private fun ServiceRunAsContextCard(context: Apps.RunAsContext) {
                         Text(
                             text = "GID: $it",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -1081,7 +1068,6 @@ private fun ServiceCapabilityCard(capability: Apps.Capability) {
             Text(
                 text = capability.name,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (capability.description.isNotBlank()) {
@@ -1121,7 +1107,6 @@ private fun ServiceMaintainerCard(maintainer: Apps.Maintainer) {
                 Text(
                     text = maintainer.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
@@ -1129,7 +1114,6 @@ private fun ServiceMaintainerCard(maintainer: Apps.Maintainer) {
                 Text(
                     text = maintainer.name,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 maintainer.email?.let {
@@ -1199,12 +1183,11 @@ fun SimilarAppsSection(
         ) {
             Text(
                 text = "Similar Applications",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleMedium
             )
             if (!isLoading) {
                 TextButton(onClick = onSeeMoreClick) {
-                    Text(text = "See More", fontWeight = FontWeight.SemiBold)
+                    Text(text = "See More")
                 }
             }
         }
@@ -1323,7 +1306,6 @@ fun DeleteAppConfigDialog(
                     Text(
                         text = "Uninstall $appName",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -1364,7 +1346,7 @@ fun DeleteAppConfigDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", fontWeight = FontWeight.SemiBold)
+                        Text("Cancel")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -1384,7 +1366,7 @@ fun DeleteAppConfigDialog(
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Confirm Uninstall", fontWeight = FontWeight.Bold)
+                        Text("Confirm Uninstall")
                     }
                 }
             }
@@ -1410,7 +1392,6 @@ private fun DeleteOptionToggle(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(

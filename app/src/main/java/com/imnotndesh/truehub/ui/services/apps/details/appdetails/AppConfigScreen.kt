@@ -190,7 +190,7 @@ fun AppConfigScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Discard", fontWeight = FontWeight.SemiBold)
+                            Text("Discard")
                         }
 
                         Button(
@@ -229,7 +229,7 @@ fun AppConfigScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Saved!", fontWeight = FontWeight.Bold)
+                                    Text("Saved!")
                                 }
 
                                 configState.saveFailed -> {
@@ -239,7 +239,7 @@ fun AppConfigScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Failed — Retry", fontWeight = FontWeight.Bold)
+                                    Text("Failed — Retry")
                                 }
 
                                 else -> {
@@ -249,7 +249,7 @@ fun AppConfigScreen(
                                         modifier = Modifier.size(20.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Save Changes", fontWeight = FontWeight.Bold)
+                                    Text("Save Changes")
                                 }
                             }
                         }
@@ -372,8 +372,7 @@ fun AppConfigScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                             Text(
                                 text = "Update Failed",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleLarge
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
@@ -460,7 +459,6 @@ private fun ConfigEditorRow(
                 Text(
                     text = key,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 if (depth > 0) {

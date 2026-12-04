@@ -237,7 +237,6 @@ private fun UpgradingView(
                             else -> "Upgrading $appName"
                         },
                         style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
                         color = when (state) {
                             "failed" -> MaterialTheme.colorScheme.error
@@ -282,8 +281,7 @@ private fun UpgradingView(
                     Text(
                         text = "$progress%",
                         style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
@@ -418,7 +416,6 @@ private fun ReviewView(
                             Text(
                                 text = displayCurrentVersion,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
@@ -436,7 +433,6 @@ private fun ReviewView(
                             Text(
                                 text = selectedHumanVersion,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
@@ -533,8 +529,7 @@ private fun ReviewView(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Changelog",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
 
