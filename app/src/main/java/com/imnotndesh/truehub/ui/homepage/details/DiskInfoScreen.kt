@@ -1,4 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.details
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveBadge
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
 import androidx.compose.animation.animateColorAsState
@@ -220,7 +221,6 @@ private fun DiskSelectorRow(
 private fun DiskHeroCard(disk: System.DiskDetails) {
     DetailHeroCard(
         title = disk.model ?: "Generic Drive",
-        subtitle = disk.serial,
         leading = {
             Surface(
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -237,45 +237,11 @@ private fun DiskHeroCard(disk: System.DiskDetails) {
             }
         },
         badge = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                DiskBadge(
-                    label = disk.type,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                DiskBadge(
-                    label = "${disk.size / (1024 * 1024 * 1024)} GB",
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                DiskBadge(
-                    label = disk.bus,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
+            ExpressiveBadge(
+                label = listOf(disk.type, "${disk.size / (1024 * 1024 * 1024)} GB", disk.bus).joinToString(" · ")
+            )
         }
     )
-}
-
-@Composable
-private fun DiskBadge(
-    label: String,
-    containerColor: Color,
-    contentColor: Color
-) {
-    Surface(
-        color = containerColor,
-        shape = RoundedCornerShape(100.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-    }
 }
 
 @Composable
@@ -408,26 +374,16 @@ private fun SmartStatusCard(disk: System.DiskDetails) {
                     }
                 )
             }
-            Surface(
+            Text(
+                text = if (isUnknown) "Unknown" else if (isEnabled) "ON" else "OFF",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
                 color = when {
-                    isUnknown -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.12f)
-                    isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.15f)
-                    else -> MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.15f)
+                    isUnknown -> MaterialTheme.colorScheme.onSurfaceVariant
+                    isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer
+                    else -> MaterialTheme.colorScheme.onErrorContainer
                 },
-                shape = RoundedCornerShape(100.dp)
-            ) {
-                Text(
-                    text = if (isUnknown) "Unknown" else if (isEnabled) "ON" else "OFF",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = when {
-                        isUnknown -> MaterialTheme.colorScheme.onSurfaceVariant
-                        isEnabled -> MaterialTheme.colorScheme.onPrimaryContainer
-                        else -> MaterialTheme.colorScheme.onErrorContainer
-                    },
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                )
-            }
+            )
         }
     }
 }

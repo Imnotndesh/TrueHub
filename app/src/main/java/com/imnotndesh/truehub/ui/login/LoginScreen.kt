@@ -694,7 +694,7 @@ private fun ConnectionStatusCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
-            containerColor = statusColor.copy(alpha = 0.1f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         shape = RoundedCornerShape(8.dp)
     ) {
@@ -708,14 +708,6 @@ private fun ConnectionStatusCard(
             Row(
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .background(statusColor, shape = CircleShape)
-                )
-
-                Spacer(modifier = Modifier.width(8.dp))
-
                 Text(
                     text = statusText,
                     style = MaterialTheme.typography.bodySmall,

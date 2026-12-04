@@ -88,7 +88,6 @@ fun CloudSyncDetailScreen(
     ) {
         DetailHeroCard(
             title = task?.description?.ifBlank { null } ?: "Task $taskId",
-            subtitle = task?.path ?: "Cloud Sync Task",
             leading = { DetailHeroIcon(icon = Icons.Default.Cloud) },
             trailing = {
                 if (task != null) {

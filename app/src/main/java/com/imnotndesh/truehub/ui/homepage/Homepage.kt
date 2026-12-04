@@ -76,6 +76,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
@@ -397,12 +398,6 @@ private fun SystemOverviewCard(
     onInstanceConfigClick: () -> Unit = {},
     onSystemInfoClick: () -> Unit = {}
 ) {
-    val statusColor = if (isConnectedStatus) {
-        StatusTone.POSITIVE.color()
-    } else {
-        StatusTone.WARNING.color()
-    }
-
     val glassContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
     val glassBorderBrush = remember {
         Brush.linearGradient(
@@ -483,17 +478,13 @@ private fun SystemOverviewCard(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
+                            Spacer(modifier = Modifier.height(4.dp))
+                            ExpressiveStatusChip(
+                                label = if (isConnectedStatus) "Connected" else "Disconnected",
+                                tone = if (isConnectedStatus) StatusTone.POSITIVE else StatusTone.NEGATIVE
+                            )
                         }
                     }
-
-
-                    Surface(
-                        color = statusColor,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .size(10.dp)
-                    ) {}
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -505,14 +496,13 @@ private fun SystemOverviewCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(horizontal = 0.dp)
                 ) {
-                    // Update pill — only when updates are available, shown first
+                    // Update action — only when updates are available, shown first
                     if (systemUpdateVersions.isNotEmpty()) {
                         item {
                             PillChip(
                                 onClick = onUpdateClick,
                                 icon = Icons.Filled.SystemUpdateAlt,
-                                label = "Update (${systemUpdateVersions.size})",
-                                tint = StatusTone.WARNING.color()
+                                label = "Update (${systemUpdateVersions.size})"
                             )
                         }
                     }
@@ -522,8 +512,7 @@ private fun SystemOverviewCard(
                         PillChip(
                             onClick = onPerformanceClick,
                             icon = Icons.Filled.Memory,
-                            label = "Performance",
-                            tint = MaterialTheme.colorScheme.primary
+                            label = "Performance"
                         )
                     }
 
@@ -692,14 +681,12 @@ private fun StorageCard(modifier: Modifier = Modifier, pool: System.Pool, onClic
                     hasWarning -> StatusTone.WARNING.color()
                     else -> StatusTone.POSITIVE.color()
                 }
-                Surface(color = statusColor.copy(alpha = 0.12f), shape = RoundedCornerShape(100.dp)) {
-                    val statusText = when {
-                        !isHealthy -> "Error"
-                        hasWarning -> "Warning"
-                        else -> "Healthy"
-                    }
-                    Text(statusText, style = MaterialTheme.typography.labelMedium, color = statusColor, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+                val statusText = when {
+                    !isHealthy -> "Error"
+                    hasWarning -> "Warning"
+                    else -> "Healthy"
                 }
+                Text(statusText, style = MaterialTheme.typography.labelMedium, color = statusColor, fontWeight = FontWeight.Medium)
             }
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -776,9 +763,7 @@ private fun SharesCard(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("SMB Shares", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(100.dp)) {
-                        Text("${smbShares.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-                    }
+                    Text("${smbShares.size}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     ExpressiveIconButton(
                         onClick = onCreateShare,
                         icon = Icons.Default.Add,
@@ -808,9 +793,7 @@ private fun SharesCard(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text("NFS Shares", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(100.dp)) {
-                        Text("${nfsShares.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-                    }
+                    Text("${nfsShares.size}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
                     ExpressiveIconButton(
                         onClick = onCreateShare,
                         icon = Icons.Default.Add,
@@ -861,11 +844,7 @@ private fun SmbShareItem(share: Shares.SmbShare, onShareClick: (Shares.SmbShare)
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            val statusColor = if (share.enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-            val contentColor = if (share.enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
-            Surface(color = statusColor, shape = RoundedCornerShape(8.dp)) {
-                Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelSmall, color = contentColor, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontWeight = FontWeight.Bold)
-            }
+            Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -886,11 +865,7 @@ private fun NfsShareItem(share: Shares.NfsShare, onShareClick: (Shares.NfsShare)
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            val statusColor = if (share.enabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer
-            val contentColor = if (share.enabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
-            Surface(color = statusColor, shape = RoundedCornerShape(8.dp)) {
-                Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelSmall, color = contentColor, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontWeight = FontWeight.Bold)
-            }
+            Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -1169,7 +1144,7 @@ private fun PillChip(
 ) {
     Surface(
         onClick = onClick,
-        color = tint.copy(alpha = 0.12f),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
         shape = RoundedCornerShape(50)
     ) {
         Row(

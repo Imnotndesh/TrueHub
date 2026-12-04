@@ -40,25 +40,24 @@ import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.adaptiveTokens
 
 /**
- * The single hero card used by every detail page: leading tile, title, subtitle, optional badge,
+ * The single hero card used by every detail page: leading tile, title, optional badge,
  * optional trailing actions and an optional full-width action row.
  */
 @Composable
 fun DetailHeroCard(
     title: String,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
     leading: (@Composable () -> Unit)? = null,
     badge: (@Composable () -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     onClick: (() -> Unit)? = null
 ) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = ExpressiveCardShape
     val colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     val border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     val body: @Composable () -> Unit = {
-        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(ExpressiveCardPadding)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
@@ -74,16 +73,6 @@ fun DetailHeroCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    subtitle?.takeIf { it.isNotBlank() }?.let {
-                        Spacer(Modifier.height(2.dp))
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                     badge?.let {
                         Spacer(Modifier.height(6.dp))
                         it()

@@ -64,8 +64,6 @@ import com.imnotndesh.truehub.ui.theme.OceanDarkColors
 import com.imnotndesh.truehub.ui.theme.OceanLightColors
 import com.imnotndesh.truehub.ui.theme.SunsetDarkColors
 import com.imnotndesh.truehub.ui.theme.SunsetLightColors
-import com.imnotndesh.truehub.ui.theme.TrueHubDarkColors
-import com.imnotndesh.truehub.ui.theme.TrueHubLightColors
 
 @Composable
 fun ThemeScreen(
@@ -434,7 +432,6 @@ private fun ThemePreviewCard(
 
     val samplePrimary = when(theme) {
         AppTheme.DYNAMIC -> MaterialTheme.colorScheme.primary
-        AppTheme.TRUEHUB -> if (isSystemDark) TrueHubDarkColors.primary else TrueHubLightColors.primary
         AppTheme.OCEAN -> if (isSystemDark) OceanDarkColors.primary else OceanLightColors.primary
         AppTheme.FOREST -> if (isSystemDark) ForestDarkColors.primary else ForestLightColors.primary
         AppTheme.SUNSET -> if (isSystemDark) SunsetDarkColors.primary else SunsetLightColors.primary
@@ -444,7 +441,6 @@ private fun ThemePreviewCard(
 
     val sampleSecondary = when(theme) {
         AppTheme.DYNAMIC -> MaterialTheme.colorScheme.secondary
-        AppTheme.TRUEHUB -> if (isSystemDark) TrueHubDarkColors.secondary else TrueHubLightColors.secondary
         AppTheme.OCEAN -> if (isSystemDark) OceanDarkColors.secondary else OceanLightColors.secondary
         AppTheme.FOREST -> if (isSystemDark) ForestDarkColors.secondary else ForestLightColors.secondary
         AppTheme.SUNSET -> if (isSystemDark) SunsetDarkColors.secondary else SunsetLightColors.secondary
@@ -454,7 +450,6 @@ private fun ThemePreviewCard(
 
     val sampleSurface = when(theme) {
         AppTheme.DYNAMIC -> MaterialTheme.colorScheme.surfaceVariant
-        AppTheme.TRUEHUB -> if (isSystemDark) Color(0xFF1E1E1E) else Color(0xFFEAEAEA)
         AppTheme.OCEAN -> if (isSystemDark) Color(0xFF1A2230) else Color(0xFFE5ECF4)
         AppTheme.FOREST -> if (isSystemDark) Color(0xFF1B221A) else Color(0xFFE6EFE5)
         AppTheme.SUNSET -> if (isSystemDark) Color(0xFF261812) else Color(0xFFFBECE6)

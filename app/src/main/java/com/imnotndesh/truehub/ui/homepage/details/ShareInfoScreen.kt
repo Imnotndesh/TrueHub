@@ -1,4 +1,6 @@
 package com.imnotndesh.truehub.ui.homepage.details
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveBadge
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -261,51 +262,20 @@ private fun ShareHeroCard(
     badgeLabel: String,
     featureChips: @Composable () -> Unit = {}
 ) {
-    val enabledColor by animateColorAsState(
-        targetValue = if (enabled) StatusTone.POSITIVE.color() else MaterialTheme.colorScheme.error,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "heroEnabled"
-    )
-
     DetailHeroCard(
         title = name,
-        subtitle = path,
         leading = { DetailHeroIcon(icon = icon) },
         badge = {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                ShareBadge(
-                    label = badgeLabel,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                ShareBadge(
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                ExpressiveStatusChip(
                     label = if (enabled) "Active" else "Disabled",
-                    containerColor = enabledColor.copy(alpha = 0.15f),
-                    contentColor = enabledColor
+                    tone = if (enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
                 )
+                ExpressiveBadge(label = badgeLabel)
                 featureChips()
             }
         }
     )
-}
-
-@Composable
-private fun ShareBadge(label: String, containerColor: Color, contentColor: Color) {
-    Surface(
-        color = containerColor,
-        shape = RoundedCornerShape(100.dp)
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-    }
 }
 
 @Composable

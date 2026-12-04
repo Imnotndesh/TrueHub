@@ -126,7 +126,6 @@ fun ContainerDevicesScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Download,
                                     title = "Import disk image",
-                                    subtitle = "Convert a disk image file into a ZFS volume",
                                     onClick = { showImportSheet = true }
                                 )
                             }
@@ -134,7 +133,6 @@ fun ContainerDevicesScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Upload,
                                     title = "Upload ISO from device",
-                                    subtitle = "Send an ISO from this device to the server",
                                     onClick = { showUploadSheet = true }
                                 )
                             }
@@ -308,7 +306,6 @@ private fun DeviceRow(
     ExpressiveEntryCard(
         icon = Icons.Default.Devices,
         title = device["name"]?.toString()?.ifBlank { "Unnamed device" } ?: "Unnamed device",
-        subtitle = listOfNotNull(type, source).joinToString(" · "),
         onClick = onEdit,
         enabled = canEdit && !isDeleting,
         trailing = {

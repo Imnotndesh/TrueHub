@@ -1,4 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.alertservice
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
@@ -155,7 +156,6 @@ fun AlertServiceDetailScreen(
                 ) {
                     DetailHeroCard(
                         title = current.name,
-                        subtitle = current.type__title,
                         leading = {
                             DetailHeroIcon(
                                 icon = Icons.Default.NotificationsActive,
@@ -164,18 +164,10 @@ fun AlertServiceDetailScreen(
                             )
                         },
                         badge = {
-                            Surface(color = statusColor.copy(alpha = 0.12f), shape = RoundedCornerShape(100.dp)) {
-                                Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        if (current.enabled) "Enabled" else "Disabled",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = statusColor,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
+                            ExpressiveStatusChip(
+                                label = if (current.enabled) "Enabled" else "Disabled",
+                                tone = if (current.enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
+                            )
                         }
                     )
 

@@ -1,4 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.alertservice
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 
@@ -356,21 +357,10 @@ private fun AlertServiceCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            Surface(color = statusColor.copy(alpha = 0.12f), shape = RoundedCornerShape(100.dp)) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(statusColor))
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (service.enabled) "Active" else "Off",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusColor,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            ExpressiveStatusChip(
+                label = if (service.enabled) "Active" else "Off",
+                tone = if (service.enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
+            )
 
             Spacer(modifier = Modifier.width(4.dp))
             Icon(

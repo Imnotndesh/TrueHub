@@ -123,7 +123,6 @@ fun ContainerVolumesScreen(
                                     ExpressiveEntryCard(
                                         icon = Icons.Default.Upload,
                                         title = "Import ISO image",
-                                        subtitle = "Import an ISO file already on the server",
                                         onClick = { showImportSheet = true }
                                     )
                                 }

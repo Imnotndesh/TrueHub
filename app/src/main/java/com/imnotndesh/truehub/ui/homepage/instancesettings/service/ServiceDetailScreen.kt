@@ -127,11 +127,6 @@ fun ServiceDetailScreen(
         ) {
             DetailHeroCard(
                 title = current.service,
-                subtitle = if (current.pids.isNotEmpty()) {
-                    "PID${if (current.pids.size > 1) "s" else ""}: ${current.pids.joinToString(", ")}"
-                } else {
-                    "Service Details"
-                },
                 leading = {
                     DetailHeroIcon(
                         icon = getServiceStatusIcon(current.state),

@@ -1,4 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.cloudsync
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
 import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
 import androidx.compose.material.icons.filled.Science
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -253,19 +254,10 @@ private fun CloudSyncTaskRow(
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(6.dp))
-                Surface(
-                    color = if (enabled) StatusTone.POSITIVE.color().copy(alpha = 0.15f)
-                    else MaterialTheme.colorScheme.surfaceContainerHighest,
-                    shape = RoundedCornerShape(100.dp)
-                ) {
-                    Text(
-                        text = if (enabled) "Enabled" else "Disabled",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (enabled) StatusTone.POSITIVE.color() else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
-                    )
-                }
+                ExpressiveStatusChip(
+                    label = if (enabled) "Enabled" else "Disabled",
+                    tone = if (enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
+                )
             }
             IconButton(onClick = onDelete) {
                 Icon(

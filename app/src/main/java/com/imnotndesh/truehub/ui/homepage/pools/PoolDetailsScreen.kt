@@ -311,7 +311,6 @@ private fun PoolDetailsContent(
 private fun PoolInfoHeader(pool: Pool) {
     DetailHeroCard(
         title = pool.name,
-        subtitle = "${pool.status} • Total: ${pool.size!!.toGigabytesString()}",
         leading = {
             DetailHeroIcon(icon = Icons.Default.Storage)
         }
@@ -482,7 +481,7 @@ private fun PoolStatusSection(pool: Pool) {
         }
 
         Card(
-            colors = CardDefaults.cardColors(containerColor = statusColor.copy(alpha = 0.1f)),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
             shape = RoundedCornerShape(12.dp)
         ) {
             Row(

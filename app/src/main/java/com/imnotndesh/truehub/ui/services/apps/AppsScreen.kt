@@ -132,7 +132,6 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveFilterBar
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusDot
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.services.apps.details.appdetails.AppInfoPane
 import com.imnotndesh.truehub.ui.utils.AdaptiveLayoutHelper
@@ -964,9 +963,9 @@ private fun ServiceCard(
                                 )
                             }
                         }
-                        ExpressiveStatusDot(
-                            tone = serviceStatusTone(app.state),
-                            label = app.state.lowercase().replaceFirstChar { it.uppercase() }
+                        ExpressiveStatusChip(
+                            label = app.state.lowercase().replaceFirstChar { it.uppercase() },
+                            tone = serviceStatusTone(app.state)
                         )
                     }
                     Spacer(modifier = Modifier.height(16.dp))

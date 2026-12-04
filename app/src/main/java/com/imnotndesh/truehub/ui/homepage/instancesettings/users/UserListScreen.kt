@@ -1,4 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.users
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 
@@ -510,42 +511,15 @@ private fun UserCard(
 
             Spacer(modifier = Modifier.width(8.dp))
 
-            Surface(
-                color = statusColor.copy(alpha = 0.12f),
-                shape = RoundedCornerShape(100.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (isLocked) {
-                        Icon(
-                            Icons.Default.Lock, null,
-                            tint = statusColor,
-                            modifier = Modifier.size(12.dp)
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(6.dp)
-                            .clip(CircleShape)
-                            .background(statusColor)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = when {
-                            isLocked -> "Locked"
-                            user.builtin -> "System"
-                            user.roles.contains("FULL_ADMIN") -> "Admin"
-                            else -> "Active"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = statusColor,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            ExpressiveStatusChip(
+                label = when {
+                    isLocked -> "Locked"
+                    user.builtin -> "System"
+                    user.roles.contains("FULL_ADMIN") -> "Admin"
+                    else -> "Active"
+                },
+                tone = if (isLocked) StatusTone.NEGATIVE else StatusTone.NEUTRAL
+            )
 
             Spacer(modifier = Modifier.width(4.dp))
             Icon(

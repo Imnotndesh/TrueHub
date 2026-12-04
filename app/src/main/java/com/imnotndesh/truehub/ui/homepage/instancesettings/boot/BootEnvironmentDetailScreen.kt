@@ -115,7 +115,6 @@ fun BootEnvironmentDetailScreen(
                         val isActive = environment.active == true
                         DetailHeroCard(
                             title = environment.id ?: "",
-                            subtitle = if (isActive) "Currently running" else "Inactive",
                             leading = {
                                 DetailHeroIcon(
                                     icon = Icons.Default.PowerSettingsNew,

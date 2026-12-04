@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.asStateFlow
  * a serialized key in [_key], and a read/write in [loadForUser]/[saveForUser].
  */
 data class PersonalizationState(
-    val theme: AppTheme = AppTheme.TRUEHUB,
+    val theme: AppTheme = AppTheme.MONOCHROME,
     val blackMode: Boolean = false,
     val compactNav: Boolean = false,
     val navbarDestinations: List<NavbarDestination> = NavbarDestination.defaults,
@@ -51,8 +51,8 @@ object PersonalizationManager {
         currentActiveKey = userKey
         val prefs = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val theme = runCatching {
-            AppTheme.valueOf(prefs.getString(key(userKey, "theme"), AppTheme.TRUEHUB.name) ?: AppTheme.TRUEHUB.name)
-        }.getOrDefault(AppTheme.TRUEHUB)
+            AppTheme.valueOf(prefs.getString(key(userKey, "theme"), AppTheme.MONOCHROME.name) ?: AppTheme.MONOCHROME.name)
+        }.getOrDefault(AppTheme.MONOCHROME)
 
         val blackMode = prefs.getBoolean(key(userKey, "black_mode"), false)
         val compactNav = prefs.getBoolean(key(userKey, "compact_nav"), false)

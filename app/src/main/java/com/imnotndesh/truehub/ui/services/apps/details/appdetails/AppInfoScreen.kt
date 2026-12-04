@@ -115,7 +115,6 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveEntryCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.InfoRow
-import com.imnotndesh.truehub.ui.utils.appStateContainerColor
 import com.imnotndesh.truehub.ui.utils.withRoutableServerHost
 import com.imnotndesh.truehub.ui.haptics.VibrationFeedback
 import com.imnotndesh.truehub.ui.haptics.VibratorMode
@@ -200,7 +199,6 @@ fun AppInfoScreen(
         ) {
             DetailHeroCard(
                 title = app.metadata?.title ?: app.name,
-                subtitle = "Version: ${app.humanVersion ?: app.version ?: "Unknown"}",
                 onClick = { onNavigateToMarketplaceAppDetails(app.name) },
                 leading = {
                     Box(
@@ -211,34 +209,21 @@ fun AppInfoScreen(
                     }
                 },
                 badge = {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ExpressiveBadge(
-                            label = displayState,
-                            containerColor = appStateContainerColor(displayState),
-                            contentColor = MaterialTheme.colorScheme.onSurface
+                    // State first, then the origin tags, as one line of text: no containers.
+                    val tags = listOfNotNull(
+                        "Custom".takeIf { app.customApp },
+                        "Migrated".takeIf { app.migrated },
+                        "From K8s".takeIf { app.migratedFromKubernetes },
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = displayState,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            fontWeight = FontWeight.Medium
                         )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (app.customApp) {
-                                ExpressiveBadge(
-                                    label = "Custom",
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                            }
-                            if (app.migrated) {
-                                ExpressiveBadge(
-                                    label = "Migrated",
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                            if (app.migratedFromKubernetes) {
-                                ExpressiveBadge(
-                                    label = "From K8s",
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
+                        if (tags.isNotEmpty()) {
+                            ExpressiveBadge(label = tags.joinToString(" · "))
                         }
                     }
                 },
@@ -277,14 +262,12 @@ fun AppInfoScreen(
                         ExpressiveEntryCard(
                             icon = Icons.Default.Build,
                             title = "Advanced Information",
-                            subtitle = "Workloads, ports, storage, notes and screenshots",
                             onClick = { onOpenAdvanced(app.id) },
                             modifier = Modifier.weight(1f)
                         )
                         ExpressiveEntryCard(
                             icon = Icons.Default.MonitorHeart,
                             title = "App Resource Usage",
-                            subtitle = "Live CPU, memory, network and disk I/O",
                             onClick = { onOpenResourceUsage(app.id) },
                             modifier = Modifier.weight(1f)
                         )
@@ -294,13 +277,11 @@ fun AppInfoScreen(
                         ExpressiveEntryCard(
                             icon = Icons.Default.Build,
                             title = "Advanced Information",
-                            subtitle = "Workloads, ports, storage, notes and screenshots",
                             onClick = { onOpenAdvanced(app.id) }
                         )
                         ExpressiveEntryCard(
                             icon = Icons.Default.MonitorHeart,
                             title = "App Resource Usage",
-                            subtitle = "Live CPU, memory, network and disk I/O",
                             onClick = { onOpenResourceUsage(app.id) }
                         )
                     }

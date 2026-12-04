@@ -270,26 +270,16 @@ fun VmInfoScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Devices,
                                     title = "Devices",
-                                    subtitle = "Disks, NICs, display and passthrough",
                                     onClick = onManageDevices
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Edit,
                                     title = "Edit configuration",
-                                    subtitle = "CPU, memory, boot and behaviour",
                                     onClick = onEdit
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Monitor,
                                     title = "Open console",
-                                    subtitle = when {
-                                        !vm.status.state.equals("running", ignoreCase = true) ->
-                                            "Start the VM to use the console"
-                                        !vm.display_available ->
-                                            "No display device configured"
-                                        else ->
-                                            "Connect to the VM display in-app"
-                                    },
                                     onClick = onOpenConsole,
                                     enabled = vm.status.state.equals("running", ignoreCase = true) &&
                                         vm.display_available && operation == null
@@ -297,14 +287,12 @@ fun VmInfoScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.ContentCopy,
                                     title = "Clone VM",
-                                    subtitle = "Create a copy of this virtual machine",
                                     onClick = { showCloneDialog = true },
                                     enabled = operation == null
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Upload,
                                     title = "Export boot image",
-                                    subtitle = "Export a disk volume to a disk image file",
                                     onClick = { showExportSheet = true },
                                     enabled = operation == null
                                 )
@@ -349,7 +337,6 @@ private fun VmHeroCard(
     val state = vm.status.state.lowercase()
     DetailHeroCard(
         title = vm.name,
-        subtitle = vm.description,
         leading = {
             ExpressiveShapeBox(
                 shape = vmShape(),

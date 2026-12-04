@@ -1,4 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.users
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
@@ -166,10 +167,6 @@ fun UserDetailScreen(
                 ) {
                     DetailHeroCard(
                         title = current.username,
-                        subtitle = listOfNotNull(
-                            current.full_name.takeIf { it.isNotBlank() },
-                            current.email?.takeIf { it.isNotBlank() }
-                        ).joinToString(" · "),
                         leading = {
                             DetailHeroIcon(
                                 icon = Icons.Default.Person,
@@ -178,29 +175,10 @@ fun UserDetailScreen(
                             )
                         },
                         badge = {
-                            Surface(
-                                color = statusColor.copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(100.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .clip(CircleShape)
-                                            .background(statusColor)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = statusLabel,
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = statusColor,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
+                            ExpressiveStatusChip(
+                                label = statusLabel,
+                                tone = if (current.locked) StatusTone.NEGATIVE else StatusTone.NEUTRAL
+                            )
                         }
                     )
 

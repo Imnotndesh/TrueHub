@@ -206,19 +206,16 @@ fun ContainerInfoScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Devices,
                                     title = "Devices",
-                                    subtitle = "Attached hardware, NICs and passthrough",
                                     onClick = onManageDevices
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Storage,
                                     title = "Volumes",
-                                    subtitle = "Virtual disks and importable media",
                                     onClick = onManageVolumes
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Edit,
                                     title = "Edit configuration",
-                                    subtitle = "CPU, memory, VNC and boot settings",
                                     onClick = onEdit
                                 )
                             },
@@ -226,7 +223,6 @@ fun ContainerInfoScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Upload,
                                     title = "Export boot image",
-                                    subtitle = "Export a container disk/volume to a disk image file",
                                     onClick = { showExportSheet = true },
                                     enabled = operation == null
                                 )
@@ -306,7 +302,6 @@ private fun ContainerHeroCard(
 
     DetailHeroCard(
         title = container.name,
-        subtitle = "ID: ${container.id.take(12)}",
         leading = {
             ExpressiveShapeBox(
                 shape = containerShape(container.type),

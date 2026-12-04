@@ -1,4 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.details
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveBadge
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
@@ -403,7 +404,6 @@ private fun MetricHeroCard(
 ) {
     data class HeroInfo(
         val title: String,
-        val subtitle: String,
         val icon: ImageVector,
         val badge1: String,
         val badge2: String
@@ -414,7 +414,6 @@ private fun MetricHeroCard(
             val dataPoints = cpuData?.data?.size ?: 0
             HeroInfo(
                 title = "CPU Usage",
-                subtitle = cpuData?.name ?: "Processor",
                 icon = Icons.Default.Memory,
                 badge1 = "Processor",
                 badge2 = "$dataPoints pts"
@@ -424,7 +423,6 @@ private fun MetricHeroCard(
             val dataPoints = memoryData?.data?.size ?: 0
             HeroInfo(
                 title = "Memory Usage",
-                subtitle = memoryData?.name ?: "System RAM",
                 icon = Icons.Default.Storage,
                 badge1 = "RAM",
                 badge2 = "$dataPoints pts"
@@ -434,7 +432,6 @@ private fun MetricHeroCard(
             val dataPoints = temperatureData?.data?.size ?: 0
             HeroInfo(
                 title = "CPU Temperature",
-                subtitle = temperatureData?.name ?: "Thermal",
                 icon = Icons.Default.DeviceThermostat,
                 badge1 = "Thermal",
                 badge2 = "$dataPoints pts"
@@ -442,7 +439,6 @@ private fun MetricHeroCard(
         }
         MetricType.ALL -> HeroInfo(
             title = "System Performance",
-            subtitle = "All metrics",
             icon = Icons.Default.Assessment,
             badge1 = "Overview",
             badge2 = "Snapshot"
@@ -451,41 +447,11 @@ private fun MetricHeroCard(
 
     DetailHeroCard(
         title = info.title,
-        subtitle = info.subtitle,
         leading = { DetailHeroIcon(icon = info.icon) },
         badge = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetricBadge(
-                    label = info.badge1,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                MetricBadge(
-                    label = info.badge2,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                MetricBadge(
-                    label = "Snapshot",
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-            }
+            ExpressiveBadge(label = listOf(info.badge1, info.badge2, "Snapshot").joinToString(" · "))
         }
     )
-}
-
-@Composable
-private fun MetricBadge(label: String, containerColor: Color, contentColor: Color) {
-    Surface(color = containerColor, shape = RoundedCornerShape(100.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
-    }
 }
 
 @Composable

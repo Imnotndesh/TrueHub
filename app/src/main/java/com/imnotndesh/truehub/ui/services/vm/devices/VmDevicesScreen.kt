@@ -110,7 +110,6 @@ fun VmDevicesScreen(
                             ExpressiveEntryCard(
                                 icon = Icons.Default.Download,
                                 title = "Import disk image",
-                                subtitle = "Convert a disk image file into a ZFS volume",
                                 onClick = { showImportSheet = true }
                             )
                         }
@@ -118,7 +117,6 @@ fun VmDevicesScreen(
                             ExpressiveEntryCard(
                                 icon = Icons.Default.SwapHoriz,
                                 title = "Convert image / ZFS volume",
-                                subtitle = "Convert between a disk image file and a ZFS volume",
                                 onClick = { showConvertSheet = true }
                             )
                         }
@@ -242,7 +240,6 @@ private fun VmDeviceRow(
     ExpressiveEntryCard(
         icon = Icons.Default.Memory,
         title = device.dtype ?: "Device",
-        subtitle = summary.ifBlank { "No details" },
         onClick = onEdit,
         enabled = !isDeleting && device.id != null,
         trailing = {

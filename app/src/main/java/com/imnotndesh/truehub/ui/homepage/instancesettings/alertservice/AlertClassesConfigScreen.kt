@@ -354,21 +354,12 @@ private fun AlertClassRow(
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
                 )
-                Surface(color = levelColor.copy(alpha = 0.14f), shape = RoundedCornerShape(100.dp)) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(modifier = Modifier.size(6.dp).clip(CircleShape).background(levelColor))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = edit.level.name,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = levelColor,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
+                Text(
+                    text = edit.level.name,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = levelColor,
+                    fontWeight = FontWeight.Medium
+                )
                 Spacer(modifier = Modifier.width(6.dp))
                 Icon(
                     imageVector = Icons.Default.ExpandMore,

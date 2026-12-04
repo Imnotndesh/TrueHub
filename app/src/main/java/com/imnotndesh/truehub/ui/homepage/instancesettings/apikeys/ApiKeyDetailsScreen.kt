@@ -1,4 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.apikeys
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
@@ -103,7 +104,6 @@ fun ApiKeyDetailScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     DetailHeroCard(
                         title = current.name,
-                        subtitle = current.username ?: "System key",
                         leading = {
                             DetailHeroIcon(
                                 icon = Icons.Default.Key,
@@ -112,18 +112,10 @@ fun ApiKeyDetailScreen(
                             )
                         },
                         badge = {
-                            Surface(color = sc.value.copy(alpha = 0.12f), shape = RoundedCornerShape(100.dp)) {
-                                Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(Modifier.size(8.dp).clip(CircleShape).background(sc.value))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        if (current.revoked) "Revoked" else "Active",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = sc.value,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
+                            ExpressiveStatusChip(
+                                label = if (current.revoked) "Revoked" else "Active",
+                                tone = if (current.revoked) StatusTone.NEGATIVE else StatusTone.POSITIVE
+                            )
                         }
                     )
 
