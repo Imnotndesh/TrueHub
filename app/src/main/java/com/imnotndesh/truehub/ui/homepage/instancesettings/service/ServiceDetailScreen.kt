@@ -1,5 +1,6 @@
 package com.imnotndesh.truehub.ui.services.system.services
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSectionHeader
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 import com.imnotndesh.truehub.ui.components.expressive.AdaptiveDetailScreen
@@ -151,13 +152,14 @@ fun ServiceDetailScreen(
                 }
             )
 
-            // Start on boot toggle
+            ExpressiveSectionHeader(title = "Configuration")
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                )
+                    containerColor = MaterialTheme.colorScheme.surface
+                ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
             ) {
                 Row(
                     modifier = Modifier
@@ -169,7 +171,6 @@ fun ServiceDetailScreen(
                         Text(
                             text = "Start on boot",
                             style = MaterialTheme.typography.bodyLarge,
-                            fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -201,13 +202,7 @@ fun ServiceDetailScreen(
                 }
             }
 
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-
-            Text(
-                text = "Controls",
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            ExpressiveSectionHeader(title = "Actions")
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

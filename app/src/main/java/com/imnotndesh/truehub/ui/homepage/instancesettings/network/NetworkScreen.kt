@@ -326,8 +326,7 @@ private fun InterfaceCard(iface: String, ipInfo: System.NetworkGeneralSummaryIP)
                     Text(
                         "IPv4",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.SemiBold
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         addr,
@@ -344,8 +343,7 @@ private fun InterfaceCard(iface: String, ipInfo: System.NetworkGeneralSummaryIP)
                     Text(
                         "IPv6",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                        fontWeight = FontWeight.SemiBold
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         addr,

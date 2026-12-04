@@ -199,8 +199,7 @@ private fun ServiceCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = service.service,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
