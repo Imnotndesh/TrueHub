@@ -477,8 +477,7 @@ private fun LoginContent(
                 } else {
                     Text(
                         "Sign In",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
             }
@@ -584,7 +583,6 @@ fun TotpScreen(
                 Text(
                     text = "Enter verification code",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -604,8 +602,7 @@ fun TotpScreen(
                     singleLine = true,
                     textStyle = MaterialTheme.typography.headlineSmall.copy(
                         textAlign = TextAlign.Center,
-                        letterSpacing = 8.sp,
-                        fontWeight = FontWeight.Bold
+                        letterSpacing = 8.sp
                     ),
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
@@ -635,7 +632,7 @@ fun TotpScreen(
                         Spacer(modifier = Modifier.width(8.dp))
                         Text("Verifying...", fontSize = 15.sp)
                     } else {
-                        Text("Verify & Sign In", fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Verify & Sign In", fontSize = 15.sp)
                     }
                 }
             }
@@ -684,47 +681,32 @@ private fun ConnectionStatusCard(
     onRetryClick: () -> Unit
 ) {
     val (statusText, statusColor, showRetryButton) = when (connectionStatus) {
-        is ConnectionStatus.Connected -> Triple("Connected", MaterialTheme.colorScheme.primary, false)
-        is ConnectionStatus.Connecting -> Triple("Connecting...", MaterialTheme.colorScheme.tertiary, false)
+        is ConnectionStatus.Connected -> Triple("Connected", MaterialTheme.colorScheme.onSurface, false)
+        is ConnectionStatus.Connecting -> Triple("Connecting...", MaterialTheme.colorScheme.onSurface, false)
         is ConnectionStatus.Disconnected -> Triple("Disconnected", MaterialTheme.colorScheme.error, true)
         is ConnectionStatus.Error -> Triple("Connection Error", MaterialTheme.colorScheme.error, true)
         is ConnectionStatus.Unknown -> Triple("Checking connection...", MaterialTheme.colorScheme.onSurfaceVariant, false)
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        shape = RoundedCornerShape(8.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = statusText,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = statusColor,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            if (showRetryButton) {
-                Text(
-                    text = "Retry",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = statusColor,
-                    fontWeight = FontWeight.Medium,
-                    modifier = Modifier.clickable { onRetryClick() }
-                )
-            }
+        Text(
+            text = statusText,
+            style = MaterialTheme.typography.labelMedium,
+            color = statusColor
+        )
+        if (showRetryButton) {
+            Text(
+                text = "Retry",
+                style = MaterialTheme.typography.labelMedium,
+                color = statusColor,
+                modifier = Modifier.clickable { onRetryClick() }
+            )
         }
     }
 }
@@ -821,7 +803,6 @@ private fun ServerConfigurationPrompt(
             Text(
                 text = "Server Setup Required",
                 style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
@@ -898,8 +879,7 @@ private fun ServerConfigurationPrompt(
                     )
                     Text(
                         "Configure Server",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleSmall
                     )
                 }
             }
@@ -958,7 +938,6 @@ private fun SetupInfoItem(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(

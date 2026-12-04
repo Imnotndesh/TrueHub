@@ -266,8 +266,7 @@ private fun SplitButtonRow(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 primaryText,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 16.sp
             )
         }
         Button(
@@ -328,13 +327,13 @@ private fun ServerPickerDialog(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     Icons.Default.Dns,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -342,8 +341,7 @@ private fun ServerPickerDialog(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = server.nickname ?: "Unnamed Server",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 server.serverUrl.let {
@@ -402,7 +400,7 @@ private fun AccountProfileCard(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -412,7 +410,7 @@ private fun AccountProfileCard(
                         LoginMethod.PAIRED -> Icons.Default.Devices
                     },
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(28.dp)
                 )
             }
@@ -423,8 +421,7 @@ private fun AccountProfileCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = profile.account.username,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -444,7 +441,7 @@ private fun AccountProfileCard(
                     )
                     Text(
                         text = profile.server.nickname ?: profile.server.serverUrl,
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -460,14 +457,13 @@ private fun AccountProfileCard(
                         Icon(
                             imageVector = Icons.Default.Timer,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = "Auto-login enabled",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }

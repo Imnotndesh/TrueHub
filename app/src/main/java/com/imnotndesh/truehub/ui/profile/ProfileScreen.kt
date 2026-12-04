@@ -174,7 +174,6 @@ private fun ProfileContent(
             Text(
                 text = "Profile",
                 fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -234,7 +233,6 @@ private fun ProfileContent(
                     Text(
                         text = user.pwGecos ?: user.pw_name ?: "Unknown User",
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
@@ -254,39 +252,11 @@ private fun ProfileContent(
                         Spacer(modifier = Modifier.height(16.dp))
                     }
 
-                    // Account Type Badge
-                    Surface(
-                        color = if (user.local)
-                            MaterialTheme.colorScheme.primaryContainer
-                        else
-                            MaterialTheme.colorScheme.secondaryContainer,
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = if (user.local) Icons.Default.Security else Icons.Default.Badge,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = if (user.local)
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                else
-                                    MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = if (user.local) "Local Account" else "External Account",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (user.local)
-                                    MaterialTheme.colorScheme.onPrimaryContainer
-                                else
-                                    MaterialTheme.colorScheme.onSecondaryContainer,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
+                    Text(
+                        text = if (user.local) "Local Account" else "External Account",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
 
                     // Roles Section
                     if (user.accountAttributes.isNotEmpty()) {
@@ -295,40 +265,21 @@ private fun ProfileContent(
                         Text(
                             text = "Roles & Permissions",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
+                            color = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.fillMaxWidth()
                         )
 
                         Spacer(modifier = Modifier.height(12.dp))
 
                         user.accountAttributes.forEach { role ->
-                            Surface(
-                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
-                                shape = RoundedCornerShape(16.dp),
+                            Text(
+                                text = role,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 3.dp)
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Badge,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = role,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
+                                    .padding(vertical = 4.dp)
+                            )
                         }
                     }
 
@@ -356,7 +307,6 @@ private fun ProfileContent(
                             Text(
                                 text = "Refresh Profile",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onPrimary
                             )
                         }
@@ -371,7 +321,6 @@ private fun ProfileContent(
         Text(
             text = "System Information",
             fontSize = 20.sp,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp)
         )
@@ -470,7 +419,6 @@ private fun ProfileContent(
                             Text(
                                 text = license,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
                                 color = when {
                                     license.contains("Enterprise", ignoreCase = true) ->
                                         MaterialTheme.colorScheme.onPrimaryContainer
@@ -528,7 +476,6 @@ private fun SystemInfoCard(
                 text = value,
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

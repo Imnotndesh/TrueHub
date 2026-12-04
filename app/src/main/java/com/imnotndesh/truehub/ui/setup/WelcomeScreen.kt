@@ -79,8 +79,7 @@ fun WelcomeScreen(onGetStarted: () -> Unit) {
         ) {
             Text(
                 text = "Get started",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.titleMedium
             )
         }
     }
@@ -115,7 +114,6 @@ private fun WelcomeFeature(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(

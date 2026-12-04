@@ -185,7 +185,6 @@ fun OnboardingBrand(
         Text(
             text = title,
             style = titleStyle,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )

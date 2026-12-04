@@ -177,7 +177,6 @@ fun ServerConfigBottomSheet(
                     Text(
                         text = if (showChangeUrlOption) "Server Configuration" else "Configure Your Server URL",
                         fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
@@ -305,8 +304,7 @@ fun ServerSetupScreen(
                 Spacer(modifier = Modifier.width(4.dp))
                 Text(
                     text = "Server setup",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleLarge
                 )
             }
         },
@@ -383,7 +381,6 @@ private fun ServerUrlCard(
             Text(
                 text = "Server Address",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary
             )
 
@@ -453,7 +450,6 @@ private fun SecurityCard(
             Text(
                 text = "Security Settings",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary
             )
 
@@ -523,7 +519,6 @@ private fun InfoCard() {
                 Text(
                     text = "Connection Tips",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(4.dp))
@@ -593,8 +588,7 @@ private fun ActionButtons(
             ) {
                 Text(
                     "Cancel",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.titleSmall
                 )
             }
         }
@@ -623,8 +617,7 @@ private fun ActionButtons(
                     )
                     Text(
                         "Connecting...",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleSmall
                     )
                 }
             } else {
@@ -639,8 +632,7 @@ private fun ActionButtons(
                     )
                     Text(
                         if (showChangeUrlOption) "Update Server" else "Connect Now",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold
+                        style = MaterialTheme.typography.titleSmall
                     )
                 }
             }
