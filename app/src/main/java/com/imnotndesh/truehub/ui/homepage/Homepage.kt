@@ -76,6 +76,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveKeyValueRow
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSectionHeader
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
@@ -311,6 +313,10 @@ private fun HomeContent(
             // )
 
             if (state.poolDetails.isNotEmpty()) {
+                ExpressiveSectionHeader(
+                    title = "Storage",
+                    modifier = Modifier.padding(horizontal = 4.dp)
+                )
                 state.poolDetails.forEach { pool ->
                     StorageCard(pool = pool, modifier = Modifier.padding(bottom = 16.dp), onClick = { onPoolClick(pool) })
                 }
@@ -398,37 +404,16 @@ private fun SystemOverviewCard(
     onInstanceConfigClick: () -> Unit = {},
     onSystemInfoClick: () -> Unit = {}
 ) {
-    val glassContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
-    val glassBorderBrush = remember {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.3f),
-                Color.White.copy(alpha = 0.05f)
-            )
-        )
-    }
-
-    val themeAdaptiveBorderBrush = Brush.linearGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.03f)
-        )
-    )
-
     ExpressiveScreenBackground {
         Card(
             modifier = modifier
                 .fillMaxWidth()
-                .padding(horizontal = 4.dp)
-                .border(
-                    width = 1.dp,
-                    brush = themeAdaptiveBorderBrush,
-                    shape = RoundedCornerShape(24.dp)
-                ),
-            shape = RoundedCornerShape(24.dp),
+                .padding(horizontal = 4.dp),
+            shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(
-                containerColor = glassContainerColor
+                containerColor = MaterialTheme.colorScheme.surface
             ),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
             elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
@@ -442,14 +427,13 @@ private fun SystemOverviewCard(
                             modifier = Modifier
                                 .size(64.dp)
                                 .clip(RoundedCornerShape(20.dp))
-                                // Making the icon box also slightly transparent for a cohesive look
-                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
+                                .background(MaterialTheme.colorScheme.surfaceVariant),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 Icons.Default.Computer, null,
                                 modifier = Modifier.size(36.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Spacer(modifier = Modifier.width(20.dp))
@@ -458,7 +442,6 @@ private fun SystemOverviewCard(
                             Text(
                                 systemInfo.hostname,
                                 style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -667,13 +650,10 @@ private fun StorageCard(modifier: Modifier = Modifier, pool: System.Pool, onClic
         return "${DecimalFormat("#.#").format(size)} ${units[unitIndex]}"
     }
 
-    Card(onClick = onClick, shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
+    Card(onClick = onClick, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("Storage Pool", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                    Text(pool.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                }
+                Text(pool.name, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
                 val isHealthy = pool.healthy
                 val hasWarning = pool.warning
                 val statusColor = when {
@@ -686,9 +666,9 @@ private fun StorageCard(modifier: Modifier = Modifier, pool: System.Pool, onClic
                     hasWarning -> "Warning"
                     else -> "Healthy"
                 }
-                Text(statusText, style = MaterialTheme.typography.labelMedium, color = statusColor, fontWeight = FontWeight.Medium)
+                Text(statusText, style = MaterialTheme.typography.labelMedium, color = statusColor)
             }
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
             val size = pool.size
             val allocated = pool.allocated
@@ -698,28 +678,15 @@ private fun StorageCard(modifier: Modifier = Modifier, pool: System.Pool, onClic
             if (size != null && allocated != null && size > 0) {
                 val usedPercentage = (allocated.toFloat() / size.toFloat()).coerceIn(0f, 1f)
                 val animatedProgress by animateFloatAsState(targetValue = usedPercentage, animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing), label = "storageProgress")
-                val progressColor by animateColorAsState(
-                    targetValue = when {
-                        usedPercentage > 0.8f -> MaterialTheme.colorScheme.error
-                        usedPercentage > 0.6f -> StatusTone.WARNING.color()
-                        else -> MaterialTheme.colorScheme.primary
-                    },
-                    label = "progressColor"
-                )
+                val progressColor = if (usedPercentage > 0.9f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.secondary
 
                 Column {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Used: ${formatBytes(allocated)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
-                        Text("Free: ${free?.let { formatBytes(it) } ?: "Unavailable"}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LinearProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)), color = progressColor, trackColor = MaterialTheme.colorScheme.surfaceVariant, strokeCap = ProgressIndicatorDefaults.LinearStrokeCap)
+                    ExpressiveKeyValueRow(label = "Used", value = formatBytes(allocated))
+                    ExpressiveKeyValueRow(label = "Free", value = free?.let { formatBytes(it) } ?: "Unavailable")
+                    ExpressiveKeyValueRow(label = "Total", value = formatBytes(size))
+                    ExpressiveKeyValueRow(label = "Fragmentation", value = fragmentation?.let { "$it%" } ?: "N/A")
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        "Total: ${formatBytes(size)} • Fragmentation: ${fragmentation?.let { "${it}%" } ?: "N/A"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
+                    LinearProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)), color = progressColor, trackColor = MaterialTheme.colorScheme.surfaceVariant, strokeCap = ProgressIndicatorDefaults.LinearStrokeCap)
                 }
             } else {
                 Text(
@@ -739,11 +706,11 @@ private fun StorageCard(modifier: Modifier = Modifier, pool: System.Pool, onClic
 
 @Composable
 private fun NoStorageCard(modifier: Modifier = Modifier) {
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
         Column(modifier = Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.Storage, null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+            Icon(Icons.Default.Storage, null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.outline)
             Spacer(modifier = Modifier.height(16.dp))
-            Text("No Storage Pools", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+            Text("No Storage Pools", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Text("No storage pools are currently configured.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
     }
@@ -758,31 +725,33 @@ private fun SharesCard(
     onSmbShareClick: (Shares.SmbShare) -> Unit = {},
     onNfsShareClick: (Shares.NfsShare) -> Unit = {}
 ) {
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("SMB Shares", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${smbShares.size}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    ExpressiveIconButton(
-                        onClick = onCreateShare,
-                        icon = Icons.Default.Add,
-                        contentDescription = "Create share"
-                    )
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
+        Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
+            ExpressiveSectionHeader(
+                title = "SMB shares",
+                modifier = Modifier.padding(start = 0.dp),
+                trailing = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${smbShares.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ExpressiveIconButton(
+                            onClick = onCreateShare,
+                            icon = Icons.Default.Add,
+                            contentDescription = "Create share"
+                        )
+                    }
                 }
-            }
+            )
             if (smbShares.isEmpty()) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 EmptyShareState("No SMB shares")
             } else {
-                Spacer(modifier = Modifier.height(16.dp))
                 smbShares.take(5).forEach { share ->
                     SmbShareItem(share = share, onShareClick = onSmbShareClick)
                     if (share != smbShares.take(5).last()) Spacer(modifier = Modifier.height(8.dp))
                 }
                 if (smbShares.size > 5) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("+ ${smbShares.size - 5} more...", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
+                    Text("+ ${smbShares.size - 5} more...", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
                 }
             }
             if (smbShares.isNotEmpty() || nfsShares.isNotEmpty()) {
@@ -790,29 +759,31 @@ private fun SharesCard(
                 HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                 Spacer(modifier = Modifier.height(24.dp))
             }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("NFS Shares", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("${nfsShares.size}", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
-                    ExpressiveIconButton(
-                        onClick = onCreateShare,
-                        icon = Icons.Default.Add,
-                        contentDescription = "Create share"
-                    )
+            ExpressiveSectionHeader(
+                title = "NFS shares",
+                modifier = Modifier.padding(start = 0.dp),
+                trailing = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("${nfsShares.size}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        ExpressiveIconButton(
+                            onClick = onCreateShare,
+                            icon = Icons.Default.Add,
+                            contentDescription = "Create share"
+                        )
+                    }
                 }
-            }
+            )
             if (nfsShares.isEmpty()) {
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
                 EmptyShareState("No NFS shares")
             } else {
-                Spacer(modifier = Modifier.height(16.dp))
                 nfsShares.take(5).forEach { share ->
                     NfsShareItem(share = share, onShareClick = onNfsShareClick)
                     if (share != nfsShares.take(5).last()) Spacer(modifier = Modifier.height(8.dp))
                 }
                 if (nfsShares.size > 5) {
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("+ ${nfsShares.size - 5} more...", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
+                    Text("+ ${nfsShares.size - 5} more...", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 8.dp))
                 }
             }
         }
@@ -833,18 +804,18 @@ private fun SmbShareItem(share: Shares.SmbShare, onShareClick: (Shares.SmbShare)
     Surface(onClick = { onShareClick(share) }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), modifier = Modifier.size(40.dp)) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(40.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(imageVector = if (share.timemachine ?: false) Icons.Default.Backup else if (share.home ?: false) Icons.Default.Home else Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Icon(imageVector = if (share.timemachine ?: false) Icons.Default.Backup else if (share.home ?: false) Icons.Default.Home else Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(share.name.orEmpty().ifBlank { share.path }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(share.name.orEmpty().ifBlank { share.path }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(share.path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+            Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -854,18 +825,18 @@ private fun NfsShareItem(share: Shares.NfsShare, onShareClick: (Shares.NfsShare)
     Surface(onClick = { onShareClick(share) }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f), modifier = Modifier.size(40.dp)) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceVariant, modifier = Modifier.size(40.dp)) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Storage, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Default.Storage, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
                     }
                 }
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(share.path.substringAfterLast('/').ifEmpty { share.path }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(share.path.substringAfterLast('/').ifEmpty { share.path }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(share.path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             Spacer(modifier = Modifier.width(8.dp))
-            Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
+            Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
