@@ -170,8 +170,16 @@ fun UserDetailScreen(
                         leading = {
                             DetailHeroIcon(
                                 icon = Icons.Default.Person,
-                                containerColor = statusColor.copy(alpha = 0.12f),
-                                contentColor = statusColor
+                                containerColor = if (current.locked) {
+                                    MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                                contentColor = if (current.locked) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         },
                         badge = {
@@ -233,7 +241,6 @@ fun UserDetailScreen(
                         // Account Info section
                         SectionCard(
                             title = "Account Info",
-                            icon = Icons.Default.Person
                         ) {
                             DetailRow("UID", current.uid.toString())
                             DetailRow("Username", current.username)
@@ -246,7 +253,6 @@ fun UserDetailScreen(
                         // Status & Permissions section
                         SectionCard(
                             title = "Status & Permissions",
-                            icon = Icons.Default.Security
                         ) {
                             DetailRow("Built-in", if (current.builtin) "Yes" else "No")
                             DetailRow("Local", if (current.local) "Yes" else "No")
@@ -261,7 +267,6 @@ fun UserDetailScreen(
                         // Roles section
                         SectionCard(
                             title = "Roles & Groups",
-                            icon = Icons.Default.AdminPanelSettings
                         ) {
                             DetailRow("Roles", current.roles.joinToString(", ").ifEmpty { "—" })
                             DetailRow(
@@ -278,7 +283,6 @@ fun UserDetailScreen(
                         // Password section
                         SectionCard(
                             title = "Password",
-                            icon = Icons.Default.Lock
                         ) {
                             DetailRow("Age (days)", current.password_age?.toString() ?: "—")
                             DetailRow("SMB Hash", if (current.smbhash != null && current.smbhash != "") "Present" else "—")
@@ -297,8 +301,7 @@ fun UserDetailScreen(
                         if (current.twofactor_auth_configured) {
                             SectionCard(
                                 title = "Two-Factor Authentication",
-                                icon = Icons.Default.Security
-                            ) {
+                                ) {
                                 Text(
                                     "2FA is currently configured for this account",
                                     style = MaterialTheme.typography.bodySmall,
@@ -363,8 +366,7 @@ fun UserDetailScreen(
                 ) {
                     Text(
                         "Manage Two-Factor Authentication",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         "User: ${current.username}",
@@ -432,8 +434,7 @@ fun UserDetailScreen(
                 ) {
                     Text(
                         "Change Password",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.titleMedium
                     )
                     Text(
                         "Set a new password for ${current.username}",
@@ -539,7 +540,6 @@ fun UserDetailScreen(
 @Composable
 private fun SectionCard(
     title: String,
-    icon: ImageVector,
     content: @Composable () -> Unit
 ) {
     Card(
@@ -555,25 +555,11 @@ private fun SectionCard(
                 .padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    icon, null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Text(
-                    title,
-                    modifier = Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+            Text(
+                title,
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
             )
             content()
         }
@@ -693,13 +679,12 @@ private fun DetailRow(label: String, value: String) {
     ) {
         Text(
             label,
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
             value,
-            style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.Medium,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
     }

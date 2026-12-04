@@ -203,13 +203,17 @@ internal fun PoolHealthCard(state: System.BootGetState) {
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(healthColor.copy(alpha = 0.15f)),
+                        .background(
+                            if (state.healthy) MaterialTheme.colorScheme.surfaceVariant
+                            else MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = if (state.healthy) Icons.Default.CheckCircle else Icons.Default.Warning,
                         contentDescription = null,
-                        tint = healthColor,
+                        tint = if (state.healthy) MaterialTheme.colorScheme.onSurfaceVariant
+                        else MaterialTheme.colorScheme.error,
                         modifier = Modifier.size(24.dp)
                     )
                 }
@@ -218,7 +222,6 @@ internal fun PoolHealthCard(state: System.BootGetState) {
                     Text(
                         text = state.status,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = healthColor
                     )
                     state.statusDetail?.let {
@@ -253,7 +256,6 @@ private fun RowScope.InfoCell(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -292,13 +294,13 @@ internal fun ClickableEntryCard(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = title,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -380,7 +382,7 @@ internal fun QuickActionButton(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
@@ -395,14 +397,13 @@ internal fun QuickActionButton(
             if (loading) {
                 CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
             } else {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
+                Icon(icon, null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
             }
             Spacer(Modifier.width(8.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
@@ -415,7 +416,7 @@ internal fun ActionBanner(text: String, onDismiss: () -> Unit, isError: Boolean)
         colors = CardDefaults.cardColors(
             containerColor = if (isError)
                 MaterialTheme.colorScheme.errorContainer
-            else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+            else MaterialTheme.colorScheme.surfaceContainerLow
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()

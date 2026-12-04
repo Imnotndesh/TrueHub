@@ -118,10 +118,8 @@ fun BootEnvironmentDetailScreen(
                             leading = {
                                 DetailHeroIcon(
                                     icon = Icons.Default.PowerSettingsNew,
-                                    containerColor = if (isActive) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                    contentColor = if (isActive) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurfaceVariant
+                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         )

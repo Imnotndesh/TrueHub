@@ -255,8 +255,7 @@ private fun GlobalVirtEditSheet(
         ) {
             Text(
                 text = "Edit global Virt settings",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveChoiceField(
                 label = "Default pool",

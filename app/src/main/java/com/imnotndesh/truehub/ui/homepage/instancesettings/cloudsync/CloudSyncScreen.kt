@@ -127,7 +127,6 @@ fun CloudSyncScreen(
                                     Text(
                                         text = "No cloud sync tasks",
                                         style = MaterialTheme.typography.titleMedium,
-                                        fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                 }

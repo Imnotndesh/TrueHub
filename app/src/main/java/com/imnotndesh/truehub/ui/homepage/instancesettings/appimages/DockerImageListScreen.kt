@@ -361,7 +361,7 @@ private fun ImageDetailOrDeleteDialog(manager: TrueNASApiManager, imageId: Strin
                 error != null -> Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
                 detail != null -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val d = detail!!
-                    Text(d.parsedRepoTags?.firstOrNull()?.completeTag ?: d.repoTags.firstOrNull() ?: d.id, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(d.parsedRepoTags?.firstOrNull()?.completeTag ?: d.repoTags.firstOrNull() ?: d.id, style = MaterialTheme.typography.titleMedium)
                     Text("ID: ${d.id}", style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
                     Text("Size: ${formatSize(d.size)}", style = MaterialTheme.typography.bodySmall)
                     d.created?.let { Text("Created: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }

@@ -130,8 +130,16 @@ fun ServiceDetailScreen(
                 leading = {
                     DetailHeroIcon(
                         icon = getServiceStatusIcon(current.state),
-                        containerColor = statusColor.copy(alpha = 0.15f),
-                        contentColor = statusColor
+                        containerColor = if (current.state in setOf("failed", "error")) {
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant
+                        },
+                        contentColor = if (current.state in setOf("failed", "error")) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
                     )
                 },
                 badge = {
@@ -198,7 +206,6 @@ fun ServiceDetailScreen(
             Text(
                 text = "Controls",
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 

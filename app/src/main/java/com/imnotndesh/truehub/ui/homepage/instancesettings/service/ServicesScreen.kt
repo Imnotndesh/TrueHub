@@ -177,13 +177,19 @@ private fun ServiceCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(statusColor.copy(alpha = 0.15f)),
+                    .background(
+                        if (service.state in setOf("failed", "error"))
+                            MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = getServiceStatusIcon(service.state),
                     contentDescription = null,
-                    tint = statusColor,
+                    tint = if (service.state in setOf("failed", "error"))
+                        MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
             }

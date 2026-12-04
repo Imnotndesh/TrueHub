@@ -311,13 +311,17 @@ private fun AuditLogCard(item: System.AuditQueryResultItem) {
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(statusColor.copy(alpha = 0.15f)),
+                    .background(
+                        if (succeeded) MaterialTheme.colorScheme.surfaceVariant
+                        else MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = statusIcon,
                     contentDescription = null,
-                    tint = statusColor,
+                    tint = if (succeeded) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.error,
                     modifier = Modifier.size(22.dp)
                 )
             }

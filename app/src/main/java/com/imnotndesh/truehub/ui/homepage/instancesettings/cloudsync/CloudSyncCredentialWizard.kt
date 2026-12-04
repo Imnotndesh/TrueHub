@@ -529,8 +529,7 @@ fun CloudSyncCredentialPicker(
         ) {
             Text(
                 text = "Credential",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLarge
             )
             if (credentials.isEmpty()) {
                 Text(

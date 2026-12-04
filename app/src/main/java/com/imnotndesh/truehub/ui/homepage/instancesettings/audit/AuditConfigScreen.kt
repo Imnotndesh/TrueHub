@@ -157,7 +157,7 @@ fun AuditConfigScreen(
                             } else {
                                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Save Changes", fontWeight = FontWeight.Bold)
+                                Text("Save Changes")
                             }
                         }
                     }

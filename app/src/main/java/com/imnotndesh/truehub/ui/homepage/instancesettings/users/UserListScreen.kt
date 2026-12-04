@@ -476,14 +476,18 @@ private fun UserCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(statusColor.copy(alpha = 0.1f)),
+                    .background(
+                        if (isLocked) MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = if (user.builtin) Icons.Default.PersonOff
                     else Icons.Default.Person,
                     contentDescription = null,
-                    tint = statusColor,
+                    tint = if (isLocked) MaterialTheme.colorScheme.error
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp)
                 )
             }

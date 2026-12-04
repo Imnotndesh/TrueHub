@@ -251,7 +251,6 @@ private fun StatusCard(config: System.TNCEntry, enabled: Boolean, onToggleEnable
                 Text(
                     if (config.enabled) "Enabled" else "Disabled",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(

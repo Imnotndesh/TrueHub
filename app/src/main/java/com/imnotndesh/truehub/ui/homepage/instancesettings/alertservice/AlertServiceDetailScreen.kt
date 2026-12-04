@@ -159,8 +159,8 @@ fun AlertServiceDetailScreen(
                         leading = {
                             DetailHeroIcon(
                                 icon = Icons.Default.NotificationsActive,
-                                containerColor = statusColor.copy(alpha = 0.12f),
-                                contentColor = statusColor
+                                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         },
                         badge = {
@@ -221,7 +221,7 @@ fun AlertServiceDetailScreen(
                             Row(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Minimum Level", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                                 Spacer(modifier = Modifier.weight(1f))
-                                Text(current.level.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Text(current.level.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                             }
                         }
 

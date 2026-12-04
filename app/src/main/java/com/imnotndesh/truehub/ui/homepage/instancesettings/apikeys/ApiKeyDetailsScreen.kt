@@ -107,8 +107,16 @@ fun ApiKeyDetailScreen(
                         leading = {
                             DetailHeroIcon(
                                 icon = Icons.Default.Key,
-                                containerColor = sc.value.copy(alpha = 0.12f),
-                                contentColor = sc.value
+                                containerColor = if (current.revoked) {
+                                    MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant
+                                },
+                                contentColor = if (current.revoked) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                }
                             )
                         },
                         badge = {
