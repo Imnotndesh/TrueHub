@@ -249,8 +249,7 @@ private fun PasswordChangeForm(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Change Password",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
 
@@ -269,8 +268,7 @@ private fun PasswordChangeForm(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Cancel",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
         }
@@ -300,7 +298,6 @@ private fun PasswordInfoSection(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }

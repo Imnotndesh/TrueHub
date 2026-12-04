@@ -123,7 +123,6 @@ fun LicensesScreen(
                         Text(
                             text = "Open Source Licenses",
                             style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -152,7 +151,6 @@ fun LicensesScreen(
                             Text(
                                 text = "GNU General Public License v3.0",
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(

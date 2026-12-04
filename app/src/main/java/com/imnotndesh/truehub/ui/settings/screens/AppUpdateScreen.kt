@@ -137,14 +137,12 @@ private fun InstalledVersionCard(state: AppUpdateUiState) {
         Text(
             text = "Installed version",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(4.dp))
         Text(
             text = state.currentVersionName,
             style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.primary
         )
         Text(
@@ -161,7 +159,6 @@ private fun UpToDateCard(state: AppUpdateUiState) {
         Text(
             text = "You're up to date",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(4.dp))
@@ -200,7 +197,6 @@ private fun UpdateAvailableCard(
                 Text(
                     text = "Update available",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
@@ -210,7 +206,6 @@ private fun UpdateAvailableCard(
             Text(
                 text = info.versionName,
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Text(
@@ -272,7 +267,6 @@ private fun UpdatePreferencesCard(
         Text(
             text = "Update settings",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
 
@@ -353,7 +347,6 @@ private fun PlayStoreManagedCard(onOpenStore: () -> Unit) {
         Text(
             text = "Updates managed by Google Play",
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface
         )
         Spacer(modifier = Modifier.height(4.dp))

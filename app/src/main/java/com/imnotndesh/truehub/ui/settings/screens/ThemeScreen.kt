@@ -110,44 +110,19 @@ fun ThemeScreen(
             verticalArrangement = Arrangement.spacedBy(24.dp)
         ) {
 
-            Row(
+            Text(
+                text = "Color Scheme",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+
+            Column(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Palette,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                }
-                Column {
-                    Text(
-                        text = "Color Scheme",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            }
-
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 AppTheme.entries.forEach { theme ->
-                    ThemePreviewCard(
+                    ThemeRow(
                         theme = theme,
                         isSelected = theme == selectedTheme,
                         onClick = {
@@ -162,8 +137,9 @@ fun ThemeScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Row(
@@ -177,7 +153,6 @@ fun ThemeScreen(
                         Text(
                             text = "Black",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -215,7 +190,6 @@ fun ThemeScreen(
                         Text(
                             text = "Search Bar at Bottom",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -245,7 +219,6 @@ fun ThemeScreen(
                     Text(
                         text = "Navbar Customization",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -267,7 +240,6 @@ fun ThemeScreen(
                             Text(
                                 "Compact mode",
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
@@ -293,7 +265,6 @@ fun ThemeScreen(
                     Text(
                         "Destinations",
                         style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -421,14 +392,12 @@ private fun DestinationRow(
 }
 
 @Composable
-private fun ThemePreviewCard(
+private fun ThemeRow(
     theme: AppTheme,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-
     val isSystemDark = androidx.compose.foundation.isSystemInDarkTheme()
-
 
     val samplePrimary = when(theme) {
         AppTheme.DYNAMIC -> MaterialTheme.colorScheme.primary
@@ -437,15 +406,6 @@ private fun ThemePreviewCard(
         AppTheme.SUNSET -> if (isSystemDark) SunsetDarkColors.primary else SunsetLightColors.primary
         AppTheme.LAVENDER -> if (isSystemDark) LavenderDarkColors.primary else LavenderLightColors.primary
         AppTheme.MONOCHROME -> if (isSystemDark) MonochromeDarkColors.primary else MonochromeLightColors.primary
-    }
-
-    val sampleSecondary = when(theme) {
-        AppTheme.DYNAMIC -> MaterialTheme.colorScheme.secondary
-        AppTheme.OCEAN -> if (isSystemDark) OceanDarkColors.secondary else OceanLightColors.secondary
-        AppTheme.FOREST -> if (isSystemDark) ForestDarkColors.secondary else ForestLightColors.secondary
-        AppTheme.SUNSET -> if (isSystemDark) SunsetDarkColors.secondary else SunsetLightColors.secondary
-        AppTheme.LAVENDER -> if (isSystemDark) LavenderDarkColors.secondary else LavenderLightColors.secondary
-        AppTheme.MONOCHROME -> if (isSystemDark) MonochromeDarkColors.secondary else MonochromeLightColors.secondary
     }
 
     val sampleSurface = when(theme) {
@@ -457,85 +417,55 @@ private fun ThemePreviewCard(
         AppTheme.MONOCHROME -> if (isSystemDark) Color(0xFF222222) else Color(0xFFEEEEEE)
     }
 
-    Column(
-        horizontalAlignment = Alignment.Start,
-        modifier = Modifier.width(130.dp)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Card(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(170.dp)
-                .clickable(onClick = onClick),
-            shape = RoundedCornerShape(24.dp),
-            border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, samplePrimary) else null,
-            colors = CardDefaults.cardColors(containerColor = sampleSurface)
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(sampleSurface),
+                contentAlignment = Alignment.Center
             ) {
-
-                Text(
-                    text = "Abc",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = samplePrimary
-                )
-
-
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.7f)
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .size(12.dp)
+                        .clip(CircleShape)
                         .background(samplePrimary)
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(samplePrimary.copy(alpha = 0.6f))
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = theme.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(if (isSelected) samplePrimary else sampleSecondary.copy(alpha = 0.3f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = theme.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Selected",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = theme.displayName,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 4.dp)
-        )
     }
 }
