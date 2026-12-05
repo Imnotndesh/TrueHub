@@ -4,6 +4,7 @@ import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import android.provider.Settings
 
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -26,7 +27,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
@@ -55,14 +55,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -83,6 +80,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,9 +91,7 @@ import coil.compose.AsyncImage
 import com.imnotndesh.truehub.R
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Apps
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
-import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.services.apps.AppsScreenViewModel
 import kotlinx.coroutines.delay
 import coil.request.ImageRequest
@@ -166,233 +163,215 @@ fun MarketplaceScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background
-    ) { _ ->
-        Column(modifier = Modifier.fillMaxSize()) {
-            AnimatedVisibility(
-                visible = !isSearchFocused,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically()
-            ) {
-                UnifiedScreenHeader(
-                    title = selectedCategory ?: "Marketplace",
-                    subtitle = if (selectedCategory != null) "Discover $selectedCategory apps" else "Discover chart applications",
-                    isLoading = uiState.isLoading,
-                    isRefreshing = uiState.isRefreshing,
-                    error = uiState.error,
-                    onDismissError = { viewModel.clearError() },
-                    manager = manager,
-                    onBackPressed = {
-                        if (selectedCategory != null) {
-                            selectedCategory = null
-                        } else {
-                            onNavigateBack()
-                        }
-                    }
-                )
+    CollapsingScreen(
+        title = selectedCategory ?: "Marketplace",
+        subtitle = if (selectedCategory != null) "Discover $selectedCategory apps" else "Discover chart applications",
+        onBack = {
+            if (selectedCategory != null) {
+                selectedCategory = null
+            } else {
+                onNavigateBack()
             }
-
-            Surface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp),
-                shape = RoundedCornerShape(50.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = if (isSearchFocused) 8.dp else 0.dp,
-                tonalElevation = if (isSearchFocused) 4.dp else 0.dp
-            ) {
-                Row(
+        },
+        onRefresh = { viewModel.loadMarketplaceApps() },
+        refreshing = uiState.isRefreshing,
+        error = uiState.error,
+        onDismissError = { viewModel.clearError() },
+        lazyContent = {
+            item(key = "search") {
+                Surface(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    shape = RoundedCornerShape(50.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
                 ) {
-                    if (isSearchFocused) {
-                        IconButton(onClick = {
-                            focusManager.clearFocus()
-                            isSearchFocused = false
-                            searchQuery = ""
-                        }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = { Text("Search apps, utilities, tools...") },
-                        leadingIcon = {
-                            Icon(
-                                Icons.Default.Search,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Default.Close, contentDescription = "Clear")
-                                }
-                            }
-                        },
-                        singleLine = true,
-                        shape = RoundedCornerShape(50.dp),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            unfocusedBorderColor = Color.Transparent,
-                            focusedBorderColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedContainerColor = Color.Transparent,
-                        ),
+                    Row(
                         modifier = Modifier
-                            .weight(1f)
-                            .onFocusChanged { focusState ->
-                                isSearchFocused = focusState.isFocused
-                                if (focusState.isFocused) {
-                                }
+                            .fillMaxWidth()
+                            .padding(horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isSearchFocused) {
+                            IconButton(onClick = {
+                                focusManager.clearFocus()
+                                isSearchFocused = false
+                                searchQuery = ""
+                            }) {
+                                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                             }
-                            .focusRequester(focusRequester)
-                    )
+                        }
+
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = { Text("Search apps, utilities, tools...") },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.Default.Search,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Default.Close, contentDescription = "Clear")
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            shape = RoundedCornerShape(50.dp),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                unfocusedBorderColor = Color.Transparent,
+                                focusedBorderColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedContainerColor = Color.Transparent,
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { focusState ->
+                                    isSearchFocused = focusState.isFocused
+                                    if (focusState.isFocused) {
+                                    }
+                                }
+                                .focusRequester(focusRequester)
+                        )
+                    }
                 }
             }
 
-            Box(modifier = Modifier.weight(1f)) {
-                if (uiState.isLoading && uiState.marketplaceApps.isEmpty() && !uiState.isRefreshing) {
-                    MarketplaceSkeleton()
-                } else {
-                    PullToRefreshContent(
-                        isRefreshing = uiState.isRefreshing,
-                        onRefresh = { viewModel.loadMarketplaceApps() },
-                        modifier = Modifier.fillMaxSize()
+            if (uiState.isLoading && uiState.marketplaceApps.isEmpty() && !uiState.isRefreshing) {
+                item(key = "loading") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 80.dp),
+                        contentAlignment = Alignment.Center
                     ) {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .pointerInput(Unit) {
-                                    detectTapGestures(onTap = {
-                                        focusManager.clearFocus()
-                                    })
-                                },
-                            contentPadding = PaddingValues(bottom = 40.dp + floatingNavBottomClearance())
-                        ) {
-                            if (searchQuery.isNotBlank()) {
-                                item {
-                                    Text(
-                                        text = "${searchFilteredApps.size} result${if (searchFilteredApps.size != 1) "s" else ""}",
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(
-                                            start = 20.dp, top = 16.dp, bottom = 6.dp
-                                        )
-                                    )
-                                }
-                                items(searchFilteredApps, key = { "search-${it.name}" }) { app ->
-                                    SearchResultRow(
-                                        app = app,
-                                        onClick = {
-                                            onMarketplaceApplicationClicked(app)
-                                            focusManager.clearFocus()
-                                        },
-                                        onInstallClick = { onInstallApplication(app) },
-                                        modifier = Modifier.padding(horizontal = 16.dp)
-                                    )
-                                }
-                            } else {
-                                if (selectedCategory == null) {
-                                    if (recommendedApps.isNotEmpty()) {
+                        CircularProgressIndicator()
+                    }
+                }
+            } else if (searchQuery.isNotBlank()) {
+                item(key = "search-count") {
+                    Text(
+                        text = "${searchFilteredApps.size} result${if (searchFilteredApps.size != 1) "s" else ""}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(
+                            start = 20.dp, top = 16.dp, bottom = 6.dp
+                        )
+                    )
+                }
+                items(searchFilteredApps, key = { "search-${it.name}" }) { app ->
+                    SearchResultRow(
+                        app = app,
+                        onClick = {
+                            onMarketplaceApplicationClicked(app)
+                            focusManager.clearFocus()
+                        },
+                        onInstallClick = { onInstallApplication(app) },
+                        modifier = Modifier.padding(horizontal = 20.dp)
+                    )
+                }
+            } else {
+                if (selectedCategory == null) {
+                    if (recommendedApps.isNotEmpty()) {
+                        item(key = "featured") {
+                            SectionHeader(title = "Featured")
+                            Spacer(Modifier.height(10.dp))
+                            RecommendedCarousel(
+                                apps = recommendedApps,
+                                onAppClick = onMarketplaceApplicationClicked
+                            )
+                            Spacer(Modifier.height(28.dp))
+                        }
+                    }
+
+                    localCategories.forEach { categoryName ->
+                        val categoryApps = searchFilteredApps.filter {
+                            it.categories?.contains(categoryName) == true
+                        }
+                        if (categoryApps.isNotEmpty()) {
+                            item(key = "cat-$categoryName") {
+                                SectionHeaderWithAction(
+                                    title = categoryName.replaceFirstChar { it.uppercase() },
+                                    onShowMoreClick = { selectedCategory = categoryName }
+                                )
+                                Spacer(Modifier.height(10.dp))
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 20.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    items(
+                                        categoryApps.take(5),
+                                        key = { "cat-$categoryName-${it.name}" }
+                                    ) { app ->
+                                        AppGridItem(app = app, onClick = { onMarketplaceApplicationClicked(app) })
+                                    }
+
+                                    if (categoryApps.size > 5) {
                                         item {
-                                            SectionHeader(title = "Featured")
-                                            Spacer(Modifier.height(10.dp))
-                                            RecommendedCarousel(
-                                                apps = recommendedApps,
-                                                onAppClick = onMarketplaceApplicationClicked
-                                            )
-                                            Spacer(Modifier.height(28.dp))
+                                            ShowMoreGridItem(onClick = { selectedCategory = categoryName })
                                         }
-                                    }
-
-                                    items(localCategories) { categoryName ->
-                                        val categoryApps = searchFilteredApps.filter {
-                                            it.categories?.contains(categoryName) == true
-                                        }
-                                        if (categoryApps.isNotEmpty()) {
-                                            SectionHeaderWithAction(
-                                                title = categoryName.replaceFirstChar { it.uppercase() },
-                                                onShowMoreClick = { selectedCategory = categoryName }
-                                            )
-                                            Spacer(Modifier.height(10.dp))
-                                            LazyRow(
-                                                contentPadding = PaddingValues(horizontal = 20.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(16.dp)
-                                            ) {
-                                                items(
-                                                    categoryApps.take(5),
-                                                    key = { "cat-$categoryName-${it.name}" }
-                                                ) { app ->
-                                                    AppGridItem(app = app, onClick = { onMarketplaceApplicationClicked(app) })
-                                                }
-
-                                                if (categoryApps.size > 5) {
-                                                    item {
-                                                        ShowMoreGridItem(onClick = { selectedCategory = categoryName })
-                                                    }
-                                                }
-                                            }
-                                            Spacer(Modifier.height(24.dp))
-                                        }
-                                    }
-                                } else {
-                                    val categoryApps = searchFilteredApps.filter {
-                                        it.categories?.contains(selectedCategory) == true
-                                    }
-
-                                    val categoryRecommended = categoryApps.filter { it.recommended }
-                                        .ifEmpty { categoryApps.take(5) }
-
-                                    if (categoryRecommended.isNotEmpty()) {
-                                        item {
-                                            SectionHeader(title = "Featured in $selectedCategory")
-                                            Spacer(Modifier.height(10.dp))
-                                            RecommendedCarousel(
-                                                apps = categoryRecommended,
-                                                onAppClick = onMarketplaceApplicationClicked
-                                            )
-                                            Spacer(Modifier.height(28.dp))
-                                        }
-                                    }
-
-                                    item {
-                                        Text(
-                                            text = "All ${selectedCategory?.replaceFirstChar { it.uppercase() }} Apps (${categoryApps.size})",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 12.dp)
-                                        )
-                                    }
-
-                                    items(categoryApps, key = { "cat-page-${selectedCategory}-${it.name}" }) { app ->
-                                        SearchResultRow(
-                                            app = app,
-                                            onClick = { onMarketplaceApplicationClicked(app) },
-                                            modifier = Modifier.padding(horizontal = 16.dp)
-                                        )
                                     }
                                 }
+                                Spacer(Modifier.height(24.dp))
                             }
                         }
+                    }
+                } else {
+                    val categoryApps = searchFilteredApps.filter {
+                        it.categories?.contains(selectedCategory) == true
+                    }
+
+                    val categoryRecommended = categoryApps.filter { it.recommended }
+                        .ifEmpty { categoryApps.take(5) }
+
+                    if (categoryRecommended.isNotEmpty()) {
+                        item(key = "category-featured") {
+                            SectionHeader(title = "Featured in $selectedCategory")
+                            Spacer(Modifier.height(10.dp))
+                            RecommendedCarousel(
+                                apps = categoryRecommended,
+                                onAppClick = onMarketplaceApplicationClicked
+                            )
+                            Spacer(Modifier.height(28.dp))
+                        }
+                    }
+
+                    item(key = "category-all") {
+                        Text(
+                            text = "All ${selectedCategory?.replaceFirstChar { it.uppercase() }} Apps (${categoryApps.size})",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 12.dp)
+                        )
+                    }
+
+                    items(categoryApps, key = { "cat-page-${selectedCategory}-${it.name}" }) { app ->
+                        SearchResultRow(
+                            app = app,
+                            onClick = { onMarketplaceApplicationClicked(app) },
+                            modifier = Modifier.padding(horizontal = 20.dp)
+                        )
                     }
                 }
             }
         }
-    }
+    )
 }
 
 @Composable
 private fun SectionHeader(title: String) {
     Text(
         text = title,
-        style = MaterialTheme.typography.headlineSmall,
-        fontWeight = FontWeight.ExtraBold,
-        modifier = Modifier.padding(start = 20.dp)
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .padding(start = 20.dp)
+            .semantics { heading() }
     )
 }
 
@@ -407,8 +386,9 @@ private fun SectionHeaderWithAction(title: String, onShowMoreClick: () -> Unit) 
     ) {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() }
         )
         TextButton(onClick = onShowMoreClick) {
             Text("Show More")
@@ -428,20 +408,20 @@ fun ShowMoreGridItem(onClick: () -> Unit) {
             modifier = Modifier
                 .size(60.dp)
                 .clip(RoundedCornerShape((60 * 0.22f).dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .background(MaterialTheme.colorScheme.surfaceVariant),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForward,
                 contentDescription = "Show More",
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Spacer(Modifier.height(6.dp))
         Text(
             text = "See All",
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth()
         )
@@ -516,17 +496,18 @@ fun HeroCarouselCard(
 ) {
     val screenshot = app.screenshots?.firstOrNull()
     val hasScreenshot = !screenshot.isNullOrBlank()
-    val contentColor = if (hasScreenshot) Color.White else MaterialTheme.colorScheme.onSecondaryContainer
+    val contentColor = if (hasScreenshot) Color.White else MaterialTheme.colorScheme.onSurface
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .height(210.dp)
             .clickable { onClick() },
-        shape = RoundedCornerShape(28.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -566,9 +547,9 @@ fun HeroCarouselCard(
                     .align(Alignment.TopEnd)
                     .padding(12.dp),
                 colors = SuggestionChipDefaults.suggestionChipColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer,
-                    labelColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    iconContentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 ),
                 border = null
             )
@@ -719,7 +700,7 @@ fun SearchResultRow(
                 Text(
                     text = app.categories.joinToString(" · ") { it.replaceFirstChar { c -> c.uppercase() } },
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )

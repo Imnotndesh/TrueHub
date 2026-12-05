@@ -3,12 +3,10 @@ import com.imnotndesh.truehub.ui.components.ErrorState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Cancel
@@ -35,7 +31,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -44,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,15 +49,13 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.JobRepository
-import com.imnotndesh.truehub.ui.components.MinimalBackHeader
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.services.apps.AppsScreenViewModel
 import com.imnotndesh.truehub.ui.services.apps.details.marketplace.SchemaGroupSection
 import kotlinx.coroutines.delay
@@ -152,181 +144,158 @@ fun AppConfigScreen(
     DisposableEffect(Unit) {
         onDispose { viewModel.clearCatalogAppDetails() }
     }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.fillMaxSize(),
-        bottomBar = {
-            if (formReady) {
-                Surface(
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surface
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    Box(modifier = Modifier.fillMaxSize()) {
+        CollapsingScreen(
+            title = "App Configuration",
+            subtitle = appValues.appName,
+            onBack = onNavigateBack,
+            error = configState.error,
+            onDismissError = { viewModel.clearAppConfigError() },
+            bottomBar = {
+                if (formReady) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.surface
                     ) {
-                        OutlinedButton(
-                            onClick = {
-                                AppConfigEditCache.clear(editCacheKey)
-                                val details = uiState.catalogAppDetails
-                                val versionKey = details?.versions?.keys?.firstOrNull()
-                                val versionData = details?.versions?.get(versionKey)
-                                formState.clear()
-                                flattenDefaults(versionData?.values ?: emptyMap(), formState)
-                                flattenDefaults(configState.config ?: emptyMap(), formState)
-                                onNavigateBack()
-                            },
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            enabled = !configState.isSaving
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
-                            Icon(
-                                Icons.Default.Cancel,
-                                contentDescription = null,
-                                modifier = Modifier.size(20.dp)
+                            OutlinedButton(
+                                onClick = {
+                                    AppConfigEditCache.clear(editCacheKey)
+                                    val details = uiState.catalogAppDetails
+                                    val versionKey = details?.versions?.keys?.firstOrNull()
+                                    val versionData = details?.versions?.get(versionKey)
+                                    formState.clear()
+                                    flattenDefaults(versionData?.values ?: emptyMap(), formState)
+                                    flattenDefaults(configState.config ?: emptyMap(), formState)
+                                    onNavigateBack()
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(56.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                enabled = !configState.isSaving
+                            ) {
+                                Icon(
+                                    Icons.Default.Cancel,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Discard")
+                            }
+
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        viewModel.updateAppConfig(context, appValues.appName, unflattenMap(formState))
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(56.dp),
+                                shape = RoundedCornerShape(20.dp),
+                                enabled = !configState.isSaving && configState.config != null && configState.error == null,
+                                colors = when {
+                                    configState.saveSuccess -> ButtonDefaults.buttonColors(
+                                        containerColor = MaterialTheme.colorScheme.primary
+                                    )
+
+                                    configState.saveFailed -> ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                                    else -> ButtonDefaults.buttonColors()
+                                }
+                            ) {
+                                when {
+                                    configState.isSaving -> CircularProgressIndicator(
+                                        modifier = Modifier.size(
+                                            20.dp
+                                        ),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+
+                                    configState.saveSuccess -> {
+                                        Icon(
+                                            Icons.Default.Check,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Saved!")
+                                    }
+
+                                    configState.saveFailed -> {
+                                        Icon(
+                                            Icons.Default.Error,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Failed — Retry")
+                                    }
+
+                                    else -> {
+                                        Icon(
+                                            Icons.Default.Save,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text("Save Changes")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            lazyContent = {
+                val schema = uiState.catalogAppDetails?.versions
+                    ?.get(uiState.catalogAppDetails?.versions?.keys?.firstOrNull())?.schema
+
+                when {
+                    configState.isLoading || uiState.isLoadingCatalogDetails || !formReady -> {
+                        item(key = "loading") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 120.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                    }
+
+                    configState.config == null && configState.error == null -> {
+                        item(key = "empty") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 120.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text("No configuration available")
+                            }
+                        }
+                    }
+
+                    configState.config == null && configState.error != null -> {
+                        item(key = "error") {
+                            ErrorState(
+                                message = configState.error ?: "Failed to load configuration",
+                                onRetry = {
+                                    viewModel.clearAppConfigError()
+                                    viewModel.loadAppConfig(appValues.appName)
+                                }
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Discard")
-                        }
-
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    viewModel.updateAppConfig(context, appValues.appName, unflattenMap(formState))
-                                }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            enabled = !configState.isSaving && configState.config != null && configState.error == null,
-                            colors = when {
-                                configState.saveSuccess -> ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary
-                                )
-
-                                configState.saveFailed -> ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                                else -> ButtonDefaults.buttonColors()
-                            }
-                        ) {
-                            when {
-                                configState.isSaving -> CircularProgressIndicator(
-                                    modifier = Modifier.size(
-                                        20.dp
-                                    ),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-
-                                configState.saveSuccess -> {
-                                    Icon(
-                                        Icons.Default.Check,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Saved!")
-                                }
-
-                                configState.saveFailed -> {
-                                    Icon(
-                                        Icons.Default.Error,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Failed — Retry")
-                                }
-
-                                else -> {
-                                    Icon(
-                                        Icons.Default.Save,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(20.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text("Save Changes")
-                                }
-                            }
                         }
                     }
-                }
-            }
-        }
-    ) { innerPadding ->
-        val listState = rememberLazyListState()
-        val density = LocalDensity.current
-        val collapseThreshold = remember(density) { with(density) { 32.dp.roundToPx() } }
-        val collapsed by remember {
-            derivedStateOf {
-                listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > collapseThreshold
-            }
-        }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(bottom = innerPadding.calculateBottomPadding())
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
-            AnimatedContent(targetState = collapsed, label = "configHeader") { isCollapsed ->
-                if (isCollapsed) {
-                    MinimalBackHeader(
-                        onBackPressed = onNavigateBack,
-                        error = configState.error,
-                        onDismissError = { viewModel.clearAppConfigError() },
-                        modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 8.dp)
-                    )
-                } else {
-                    UnifiedScreenHeader(
-                        title = "App Configuration",
-                        subtitle = appValues.appName,
-                        isLoading = configState.isLoading,
-                        isRefreshing = false,
-                        error = configState.error,
-                        onDismissError = { viewModel.clearAppConfigError() },
-                        manager = manager,
-                        onBackPressed = onNavigateBack
-                    )
-                }
-            }
-            Box(modifier = Modifier.weight(1f)) {
-            when {
-                configState.isLoading || uiState.isLoadingCatalogDetails || !formReady -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
 
-                configState.config == null && configState.error == null -> {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("No configuration available")
-                    }
-                }
-
-                configState.config == null && configState.error != null -> {
-                    ErrorState(
-                        message = configState.error ?: "Failed to load configuration",
-                        onRetry = {
-                            viewModel.clearAppConfigError()
-                            viewModel.loadAppConfig(appValues.appName)
-                        }
-                    )
-                }
-
-                else -> {
-                    val schema = uiState.catalogAppDetails?.versions
-                        ?.get(uiState.catalogAppDetails?.versions?.keys?.firstOrNull())?.schema
-
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
+                    else -> {
                         if (schema?.groups != null && schema.questions != null) {
                             schema.groups.forEach { group ->
                                 val groupQuestions =
@@ -335,10 +304,10 @@ fun AppConfigScreen(
                                     item(key = group.name) {
                                         SchemaGroupSection(
                                             group = group,
-                                             questions = groupQuestions,
-                                             formState = formState,
-                                             manager = manager,
-                                             modifier = Modifier.padding(horizontal = 0.dp)
+                                            questions = groupQuestions,
+                                            formState = formState,
+                                            manager = manager,
+                                            modifier = Modifier.padding(horizontal = 20.dp)
                                         )
                                     }
                                 }
@@ -347,86 +316,86 @@ fun AppConfigScreen(
                     }
                 }
             }
-            }
-            }
-            if (configState.isSaving || configState.saveFailed || configState.saveJobId != null) {
-                Box(
+        )
+
+        if (configState.isSaving || configState.saveFailed || configState.saveJobId != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f))
+            ) {
+                Column(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.97f))
+                        .padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        if (configState.saveFailed) {
-                            Icon(
-                                imageVector = Icons.Default.Error,
-                                contentDescription = "Error",
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(64.dp)
-                            )
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text(
-                                text = "Update Failed",
-                                style = MaterialTheme.typography.titleLarge
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = configState.saveError ?: "Unknown error occurred.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                            Spacer(modifier = Modifier.height(24.dp))
-                            Button(
-                                onClick = { viewModel.clearAppConfigError() },
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Text("Dismiss")
-                            }
-                        } else {
-                            val progressValue = (trackedJob?.progress ?: 0) / 100f
-                            val progressPercent = trackedJob?.progress ?: 0
-                            val stepDescription =
-                                trackedJob?.description ?: "Applying configuration changes..."
-
-                            CircularProgressIndicator(
-                                progress = { progressValue },
-                                modifier = Modifier.size(84.dp),
-                                strokeWidth = 8.dp,
-                                trackColor = MaterialTheme.colorScheme.primaryContainer
-                            )
-                            Spacer(modifier = Modifier.height(24.dp))
-                            Text(
-                                text = "Updating Application",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            Text(
-                                text = "$progressPercent%",
-                                style = MaterialTheme.typography.headlineMedium,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Black
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = stepDescription,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.padding(horizontal = 16.dp)
-                            )
+                    if (configState.saveFailed) {
+                        Icon(
+                            imageVector = Icons.Default.Error,
+                            contentDescription = "Error",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(64.dp)
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Text(
+                            text = "Update Failed",
+                            style = MaterialTheme.typography.titleLarge
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = configState.saveError ?: "Unknown error occurred.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(
+                            onClick = { viewModel.clearAppConfigError() },
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text("Dismiss")
                         }
+                    } else {
+                        val progressValue = (trackedJob?.progress ?: 0) / 100f
+                        val progressPercent = trackedJob?.progress ?: 0
+                        val stepDescription =
+                            trackedJob?.description ?: "Applying configuration changes..."
+
+                        CircularProgressIndicator(
+                            progress = { progressValue },
+                            modifier = Modifier.size(84.dp),
+                            strokeWidth = 8.dp,
+                            trackColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Text(
+                            text = "Updating Application",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Text(
+                            text = "$progressPercent%",
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Black
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stepDescription,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
                     }
                 }
             }
         }
     }
 }
+
 @Composable
 private fun ConfigEditorRow(
     key: String,

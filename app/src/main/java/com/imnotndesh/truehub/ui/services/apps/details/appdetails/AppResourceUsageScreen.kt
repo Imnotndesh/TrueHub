@@ -5,12 +5,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 
 import android.graphics.drawable.GradientDrawable
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.MonitorHeart
@@ -47,7 +40,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -57,7 +49,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -73,9 +64,7 @@ import com.github.mikephil.charting.data.LineDataSet
 import com.github.mikephil.charting.formatter.ValueFormatter
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.AppStats
-import com.imnotndesh.truehub.ui.components.MinimalBackHeader
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.haptics.VibrationFeedback
 import com.imnotndesh.truehub.ui.haptics.VibratorMode
 import java.util.Locale
@@ -93,10 +82,6 @@ fun AppResourceUsageScreen(
     val context = LocalContext.current
     val haptics = remember(context) { VibrationFeedback(context) }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val scrollState = rememberScrollState()
-    val density = LocalDensity.current
-    val collapseThreshold = remember(density) { with(density) { 32.dp.roundToPx() } }
-    val collapsed by remember { derivedStateOf { scrollState.value > collapseThreshold } }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -113,23 +98,15 @@ fun AppResourceUsageScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        PullToRefreshContent(
-            isRefreshing = state.isLoading,
-            onRefresh = { viewModel.retry() },
-            modifier = Modifier.fillMaxSize()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(scrollState)
-                    .padding(start = 16.dp, end = 16.dp, top = 96.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+    CollapsingScreen(
+        title = "App Resource Usage",
+        subtitle = appId,
+        onBack = onNavigateBack,
+        onRefresh = { viewModel.retry() },
+        refreshing = state.isLoading,
+        error = state.error,
+        onDismissError = { viewModel.dismissError() },
+        content = {
             when {
                 state.isLoading && state.current == null ->
                     AppResourceUsageSkeleton(Modifier.fillMaxWidth())
@@ -137,7 +114,7 @@ fun AppResourceUsageScreen(
                     EmptyUsage(
                         appId = appId,
                         onRetry = { viewModel.retry() },
-                        modifier = Modifier.fillMaxWidth().padding(top = 120.dp)
+                        modifier = Modifier.fillMaxWidth().padding(top = 40.dp)
                     )
                 else -> UsageContent(
                     state = state,
@@ -147,43 +124,8 @@ fun AppResourceUsageScreen(
                     }
                 )
             }
-            }
         }
-
-        AnimatedVisibility(
-            visible = !collapsed,
-            enter = fadeIn(tween(220)) + slideInVertically(tween(260)) { -it / 2 },
-            exit = fadeOut(tween(140)) + slideOutVertically(tween(200)) { -it },
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .fillMaxWidth()
-        ) {
-            UnifiedScreenHeader(
-                title = "App Resource Usage",
-                subtitle = appId,
-                isLoading = false,
-                isRefreshing = state.isLoading,
-                error = state.error,
-                onDismissError = { viewModel.dismissError() },
-                onBackPressed = onNavigateBack
-            )
-        }
-
-        AnimatedVisibility(
-            visible = collapsed,
-            enter = fadeIn(tween(220)) + slideInVertically(tween(260)) { -it },
-            exit = fadeOut(tween(140)) + slideOutVertically(tween(200)) { -it },
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 16.dp, top = 16.dp)
-        ) {
-            MinimalBackHeader(
-                onBackPressed = onNavigateBack,
-                error = state.error,
-                onDismissError = { viewModel.dismissError() }
-            )
-        }
-    }
+    )
 }
 
 @Composable
@@ -252,8 +194,10 @@ private fun OverviewCard(stats: AppStats) {
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.4f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(modifier = Modifier.fillMaxWidth()) {
@@ -306,13 +250,13 @@ private fun MetricCell(
                 modifier = Modifier
                     .size(26.dp)
                     .clip(RoundedCornerShape(8.dp))
-                    .background(colors.primaryContainer),
+                    .background(colors.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = colors.onPrimaryContainer,
+                    tint = colors.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
             }
@@ -370,8 +314,10 @@ private fun UsageChartCard(
         modifier = modifier.semantics {
             contentDescription = "$title chart. Current value $currentLabel"
         },
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh)
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = colors.surface),
+        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = 0.4f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(20.dp)) {
             Row(
