@@ -37,6 +37,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -84,8 +85,6 @@ import androidx.compose.material3.FloatingActionButtonMenu
 import androidx.compose.material3.FloatingActionButtonMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -124,10 +123,12 @@ import com.imnotndesh.truehub.data.models.Apps
 import com.imnotndesh.truehub.data.models.canRollbackNow
 import com.imnotndesh.truehub.data.models.canUpgradeNow
 import com.imnotndesh.truehub.data.models.isAsleep
-import com.imnotndesh.truehub.ui.components.ServiceListSkeleton
+import com.imnotndesh.truehub.ui.alerts.AlertsBellButton
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
+import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
+import com.imnotndesh.truehub.ui.components.SkeletonBox
+import com.imnotndesh.truehub.ui.components.SkeletonHost
 import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveFilterBar
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButton
@@ -356,235 +357,278 @@ fun AppsScreen(
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
+    val columnCount = AdaptiveLayoutHelper.getColumnCount(compact = 1, medium = 2, expanded = 3)
+    val contentPadding = AdaptiveLayoutHelper.getContentPadding()
+    val horizontalSpacing = AdaptiveLayoutHelper.getHorizontalSpacing()
+    val appRows = remember(filteredApps, columnCount) { filteredApps.chunked(columnCount) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        CollapsingScreen(
             title = "Applications",
             subtitle = if (isSelectionMode) "${selectedAppIds.size} Selected" else "${filteredApps.size} Applications",
-            isLoading = uiState.isLoading,
-            isRefreshing = uiState.isRefreshing,
+            onBack = {},
+            showBack = false,
             error = uiState.error,
             onDismissError = { appsScreenViewModel.clearError() },
-            manager = manager,
-            trailingActions = {
-                IconButton(
+            onRefresh = { appsScreenViewModel.refresh() },
+            refreshing = uiState.isRefreshing,
+            headerTrailing = {
+                AlertsBellButton(manager)
+                ExpressiveIconButton(
                     onClick = { onNavigateToMarketplace() },
-                    colors = IconButtonDefaults.iconButtonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Storefront,
-                        contentDescription = "Open App Marketplace"
-                    )
+                    icon = Icons.Default.Storefront,
+                    contentDescription = "Open App Marketplace"
+                )
+            },
+            lazyContent = {
+                item(key = "filter-bar") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        ExpressiveFilterBar(
+                            items = AppCategory.entries,
+                            selected = uiState.selectedCategory,
+                            label = { it.label },
+                            onSelect = { appsScreenViewModel.updateCategory(it) },
+                            modifier = Modifier
+                                .widthIn(max = 840.dp)
+                                .padding(bottom = 8.dp)
+                        )
+                    }
+                }
+
+                when {
+                    uiState.apps.isEmpty() && uiState.isLoading && !uiState.isRefreshing -> {
+                        item(key = "skeleton") {
+                            AppsGridSkeleton(
+                                rows = 5,
+                                columnCount = columnCount,
+                                contentPadding = contentPadding,
+                                horizontalSpacing = horizontalSpacing
+                            )
+                        }
+                    }
+                    uiState.apps.isEmpty() && !uiState.isLoading -> {
+                        item(key = "empty") {
+                            Box(modifier = Modifier.fillParentMaxSize()) {
+                                EmptyContent(onBrowse = onNavigateToMarketplace)
+                            }
+                        }
+                    }
+                    filteredApps.isEmpty() && !uiState.isLoading && uiState.apps.isNotEmpty() -> {
+                        item(key = "filtered-empty") {
+                            Box(modifier = Modifier.fillParentMaxSize()) {
+                                Column(
+                                    modifier = Modifier.fillMaxSize(),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.FilterList,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(48.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                    Text(
+                                        text = "No apps in this category",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        items(
+                            count = appRows.size,
+                            key = { index -> appRows[index].first().id }
+                        ) { index ->
+                            val rowApps = appRows[index]
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = contentPadding.dp)
+                                    .padding(bottom = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(horizontalSpacing.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                rowApps.forEach { app ->
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        ServiceCard(
+                                            app = app,
+                                            isLoadingSummary = app.name == uiState.isLoadingUpgradeSummaryForApp,
+                                            onStartApp = { appName -> appsScreenViewModel.startApp(appName) },
+                                            onStopApp = { appName -> appsScreenViewModel.stopApp(appName) },
+                                            onShowUpgradeSummary = { appName -> onNavigateToUpgrade(appName) },
+                                            onRollbackClick = { onNavigateToRollback(it) },
+                                            onAppInfoClick = { app -> onNavigateToAppInfo(app) },
+                                            isSelectionMode = isSelectionMode,
+                                            isChecked = selectedAppIds.contains(app.id),
+                                            onToggleSelection = {
+                                                selectedAppIds = if (selectedAppIds.contains(app.id)) {
+                                                    selectedAppIds - app.id
+                                                } else {
+                                                    selectedAppIds + app.id
+                                                }
+                                            },
+                                            onLongPress = {
+                                                if (!isSelectionMode) {
+                                                    isSelectionMode = true
+                                                    selectedAppIds = setOf(app.id)
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                                repeat(columnCount - rowApps.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                        item(key = "bottom-clearance") {
+                            Spacer(modifier = Modifier.height(floatingNavBottomClearance()))
+                        }
+                    }
                 }
             }
         )
 
-        ExpressiveFilterBar(
-            items = AppCategory.entries,
-            selected = uiState.selectedCategory,
-            label = { it.label },
-            onSelect = { appsScreenViewModel.updateCategory(it) },
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        PullToRefreshContent(
-            isRefreshing = uiState.isRefreshing,
-            onRefresh = { appsScreenViewModel.refresh() },
-            modifier = Modifier.weight(1f)
-        ) {
-            when {
-                uiState.apps.isEmpty() && uiState.isLoading && !uiState.isRefreshing -> {
-                    ServiceListSkeleton()
-                }
-                uiState.apps.isEmpty() && !uiState.isLoading -> {
-                    EmptyContent(onBrowse = onNavigateToMarketplace)
-                }
-                filteredApps.isEmpty() && !uiState.isLoading && uiState.apps.isNotEmpty() -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.FilterList,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "No apps in this category",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+        if (isSelectionMode) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = floatingNavBottomClearance())
+            ) {
+                FloatingActionButtonMenu(
+                    expanded = fabMenuExpanded,
+                    button = {
+                        ToggleFloatingActionButton(
+                            checked = fabMenuExpanded,
+                            onCheckedChange = { isChecked -> fabMenuExpanded = isChecked }
+                        ) {
+                            Icon(
+                                imageVector = if (fabMenuExpanded) Icons.Default.Close else Icons.Default.Settings,
+                                contentDescription = if (fabMenuExpanded) "Close menu" else "Selection Menu"
+                            )
+                        }
                     }
-                }
-                else -> {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        AppsContent(
-                            apps = filteredApps,
-                            onStartApp = { appName -> appsScreenViewModel.startApp(appName) },
-                            onStopApp = { appName -> appsScreenViewModel.stopApp(appName) },
-                            onShowUpgradeSummary = { appName -> onNavigateToUpgrade(appName) },
-                            onRollbackClick = { onNavigateToRollback(it) },
-                            onAppInfoClick = { app -> onNavigateToAppInfo(app) },
-                            selectedApp = null,
-                            loadingSummaryForApp = uiState.isLoadingUpgradeSummaryForApp,
-                            isSelectionMode = isSelectionMode,
-                            selectedAppIds = selectedAppIds,
-                            onToggleSelection = { appId ->
-                                selectedAppIds = if (selectedAppIds.contains(appId)) {
-                                    selectedAppIds - appId
-                                } else {
-                                    selectedAppIds + appId
+                ) {
+                    if (selectedAppsForUpdate.isNotEmpty()) {
+                        FloatingActionButtonMenuItem(
+                            onClick = {
+                                fabMenuExpanded = false
+                                selectedAppsForUpdate.forEach { app ->
+                                    appsScreenViewModel.upgradeApp(app.name, context, "latest", true)
+                                }
+                                coroutineScope.launch {
+                                    delay(500.milliseconds)
+                                    isSelectionMode = false
+                                    selectedAppIds = emptySet()
                                 }
                             },
-                            onLongPress = { appId ->
-                                if (!isSelectionMode) {
-                                    isSelectionMode = true
-                                    selectedAppIds = setOf(appId)
-                                }
-                            }
+                            icon = { Icon(Icons.Default.SystemUpdate, contentDescription = null) },
+                            text = { Text("Update (${selectedAppsForUpdate.size})") }
                         )
+                    }
 
-                        if (isSelectionMode) {
-                            Box(
-                                modifier = Modifier
-                                    .align(Alignment.BottomEnd)
-                                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = floatingNavBottomClearance())
+                    if (selectedAppsForDeletion.isNotEmpty()) {
+                        FloatingActionButtonMenuItem(
+                            onClick = {
+                                fabMenuExpanded = false
+                                showDeleteSelectedDialog = true
+                            },
+                            icon = { Icon(Icons.Default.Delete, contentDescription = null) },
+                            text = { Text("Delete (${selectedAppsForDeletion.size})") }
+                        )
+                    }
+
+                    if (selectedAppIds.size < filteredApps.size) {
+                        FloatingActionButtonMenuItem(
+                            onClick = {
+                                fabMenuExpanded = false
+                                selectedAppIds = filteredApps.map { it.id }.toSet()
+                            },
+                            icon = { Icon(Icons.Default.DoneAll, contentDescription = null) },
+                            text = { Text("Select All") }
+                        )
+                    }
+
+                    if (selectedAppIds.isNotEmpty()) {
+                        FloatingActionButtonMenuItem(
+                            onClick = {
+                                fabMenuExpanded = false
+                                selectedAppIds = emptySet()
+                            },
+                            icon = { Icon(Icons.Default.ClearAll, contentDescription = null) },
+                            text = { Text("Clear Selection") }
+                        )
+                    }
+
+                    FloatingActionButtonMenuItem(
+                        onClick = {
+                            fabMenuExpanded = false
+                            isSelectionMode = false
+                            selectedAppIds = emptySet()
+                        },
+                        icon = { Icon(Icons.Default.Close, contentDescription = null) },
+                        text = { Text("Cancel") }
+                    )
+                }
+            }
+        } else {
+            if (isUpdatingAll) {
+                FloatingActionButton(
+                    onClick = { },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = floatingNavBottomClearance()),
+                    containerColor = MaterialTheme.colorScheme.primary
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                }
+            } else if (upgradableAppsCount > 0) {
+                var updateFabExpanded by remember { mutableStateOf(true) }
+                LaunchedEffect(upgradableAppsCount) {
+                    updateFabExpanded = true
+                    delay(4.seconds)
+                    updateFabExpanded = false
+                }
+                ExtendedFloatingActionButton(
+                    onClick = { showUpdateAllDialog = true },
+                    expanded = updateFabExpanded,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = floatingNavBottomClearance()),
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                    icon = {
+                        Box {
+                            Icon(
+                                imageVector = Icons.Default.CloudDownload,
+                                contentDescription = null
+                            )
+                            Badge(
+                                containerColor = MaterialTheme.colorScheme.error,
+                                contentColor = MaterialTheme.colorScheme.onError,
+                                modifier = Modifier.align(Alignment.TopEnd)
                             ) {
-                                FloatingActionButtonMenu(
-                                    expanded = fabMenuExpanded,
-                                    button = {
-                                        ToggleFloatingActionButton(
-                                            checked = fabMenuExpanded,
-                                            onCheckedChange = { isChecked -> fabMenuExpanded = isChecked }
-                                        ) {
-                                            Icon(
-                                                imageVector = if (fabMenuExpanded) Icons.Default.Close else Icons.Default.Settings,
-                                                contentDescription = if (fabMenuExpanded) "Close menu" else "Selection Menu"
-                                            )
-                                        }
-                                    }
-                                ) {
-                                    if (selectedAppsForUpdate.isNotEmpty()) {
-                                        FloatingActionButtonMenuItem(
-                                            onClick = {
-                                                fabMenuExpanded = false
-                                                selectedAppsForUpdate.forEach { app ->
-                                                    appsScreenViewModel.upgradeApp(app.name, context, "latest", true)
-                                                }
-                                                coroutineScope.launch {
-                                                    delay(500.milliseconds)
-                                                    isSelectionMode = false
-                                                    selectedAppIds = emptySet()
-                                                }
-                                            },
-                                            icon = { Icon(Icons.Default.SystemUpdate, contentDescription = null) },
-                                            text = { Text("Update (${selectedAppsForUpdate.size})") }
-                                        )
-                                    }
-
-                                    if (selectedAppsForDeletion.isNotEmpty()) {
-                                        FloatingActionButtonMenuItem(
-                                            onClick = {
-                                                fabMenuExpanded = false
-                                                showDeleteSelectedDialog = true
-                                            },
-                                            icon = { Icon(Icons.Default.Delete, contentDescription = null) },
-                                            text = { Text("Delete (${selectedAppsForDeletion.size})") }
-                                        )
-                                    }
-
-                                    if (selectedAppIds.size < filteredApps.size) {
-                                        FloatingActionButtonMenuItem(
-                                            onClick = {
-                                                fabMenuExpanded = false
-                                                selectedAppIds = filteredApps.map { it.id }.toSet()
-                                            },
-                                            icon = { Icon(Icons.Default.DoneAll, contentDescription = null) },
-                                            text = { Text("Select All") }
-                                        )
-                                    }
-
-                                    if (selectedAppIds.isNotEmpty()) {
-                                        FloatingActionButtonMenuItem(
-                                            onClick = {
-                                                fabMenuExpanded = false
-                                                selectedAppIds = emptySet()
-                                            },
-                                            icon = { Icon(Icons.Default.ClearAll, contentDescription = null) },
-                                            text = { Text("Clear Selection") }
-                                        )
-                                    }
-
-                                    FloatingActionButtonMenuItem(
-                                        onClick = {
-                                            fabMenuExpanded = false
-                                            isSelectionMode = false
-                                            selectedAppIds = emptySet()
-                                        },
-                                        icon = { Icon(Icons.Default.Close, contentDescription = null) },
-                                        text = { Text("Cancel") }
-                                    )
-                                }
-                            }
-                        } else {
-                            if (isUpdatingAll) {
-                                FloatingActionButton(
-                                    onClick = { },
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = floatingNavBottomClearance()),
-                                    containerColor = MaterialTheme.colorScheme.primary
-                                ) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(24.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                }
-                            } else if (upgradableAppsCount > 0) {
-                                var updateFabExpanded by remember { mutableStateOf(true) }
-                                LaunchedEffect(upgradableAppsCount) {
-                                    updateFabExpanded = true
-                                    delay(4.seconds)
-                                    updateFabExpanded = false
-                                }
-                                ExtendedFloatingActionButton(
-                                    onClick = { showUpdateAllDialog = true },
-                                    expanded = updateFabExpanded,
-                                    modifier = Modifier
-                                        .align(Alignment.BottomEnd)
-                                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = floatingNavBottomClearance()),
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    icon = {
-                                        Box {
-                                            Icon(
-                                                imageVector = Icons.Default.CloudDownload,
-                                                contentDescription = null
-                                            )
-                                            Badge(
-                                                containerColor = MaterialTheme.colorScheme.error,
-                                                contentColor = MaterialTheme.colorScheme.onError,
-                                                modifier = Modifier.align(Alignment.TopEnd)
-                                            ) {
-                                                Text(
-                                                    text = if (upgradableAppsCount > 99) "99+" else upgradableAppsCount.toString(),
-                                                    fontSize = 10.sp
-                                                )
-                                            }
-                                        }
-                                    },
-                                    text = { Text("Updates") }
+                                Text(
+                                    text = if (upgradableAppsCount > 99) "99+" else upgradableAppsCount.toString(),
+                                    fontSize = 10.sp
                                 )
                             }
                         }
-                    }
-                }
+                    },
+                    text = { Text("Updates") }
+                )
             }
         }
     }
@@ -1304,5 +1348,35 @@ private fun serviceStatusTone(state: String): StatusTone {
         "error", "failed" -> StatusTone.NEGATIVE
         "paused" -> StatusTone.WARNING
         else -> StatusTone.OUTLINE
+    }
+}
+@Composable
+private fun AppsGridSkeleton(
+    rows: Int,
+    columnCount: Int,
+    contentPadding: Int,
+    horizontalSpacing: Int
+) {
+    SkeletonHost {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = contentPadding.dp)
+                .padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            repeat(rows) {
+                Row(horizontalArrangement = Arrangement.spacedBy(horizontalSpacing.dp)) {
+                    repeat(columnCount) {
+                        SkeletonBox(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(220.dp),
+                            shape = RoundedCornerShape(28.dp)
+                        )
+                    }
+                }
+            }
+        }
     }
 }
