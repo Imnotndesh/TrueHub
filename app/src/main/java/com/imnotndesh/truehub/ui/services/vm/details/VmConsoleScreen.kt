@@ -20,7 +20,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,7 +40,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 
 private data class SslChallenge(
     val handler: SslErrorHandler,
@@ -65,117 +64,113 @@ fun VmConsoleScreen(
     val notReady = state.notReadyReason
     val canStart = notReady?.contains("Start the VM", ignoreCase = true) == true
 
-    Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = state.vm?.name ?: "VM console",
-                subtitle = "Console",
-                isLoading = state.isLoading,
-                isRefreshing = false,
-                error = state.error,
-                onDismissError = viewModel::clearError,
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding()
-        ) {
-            when {
-                state.isLoading -> LoadingScreen("Connecting to console")
-                notReady != null -> ConsoleMessage(
-                    message = notReady,
-                    actionLabel = if (canStart) "Start VM" else "Retry",
-                    onAction = { if (canStart) viewModel.startVm() else viewModel.load() }
-                )
-                pageError != null -> ConsoleMessage(
-                    message = pageError!!,
-                    actionLabel = "Retry",
-                    onAction = {
-                        pageError = null
-                        webView?.reload()
-                    }
-                )
-                state.uri == null -> ConsoleMessage(
-                    message = state.error ?: "Console is unavailable",
-                    actionLabel = "Retry",
-                    onAction = viewModel::load
-                )
-                else -> Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .semantics {
-                            contentDescription = "VM console"
-                            liveRegion = LiveRegionMode.Polite
-                        }
-                ) {
-                    AndroidView(
-                        factory = { context ->
-                            WebView(context).apply {
-                                settings.javaScriptEnabled = true
-                                settings.domStorageEnabled = true
-                                settings.loadWithOverviewMode = true
-                                settings.useWideViewPort = true
-                                webViewClient = object : WebViewClient() {
-                                    override fun onPageStarted(
-                                        view: WebView?,
-                                        url: String?,
-                                        favicon: android.graphics.Bitmap?
-                                    ) {
-                                        pageLoading = true
-                                        pageError = null
-                                    }
-
-                                    override fun onPageFinished(view: WebView?, url: String?) {
-                                        pageLoading = false
-                                    }
-
-                                    override fun onReceivedError(
-                                        view: WebView?,
-                                        request: WebResourceRequest?,
-                                        error: WebResourceError?
-                                    ) {
-                                        if (request?.isForMainFrame != true) return
-                                        pageLoading = false
-                                        pageError = error?.description?.toString()
-                                            ?.takeIf { it.isNotBlank() }
-                                            ?: "The console failed to load"
-                                    }
-
-                                    override fun onReceivedSslError(
-                                        view: WebView?,
-                                        handler: SslErrorHandler?,
-                                        error: SslError?
-                                    ) {
-                                        if (handler == null) return
-                                        sslChallenge = SslChallenge(handler, error)
-                                    }
-                                }
-                                loadUrl(state.uri!!)
-                            }.also { webView = it }
-                        },
-                        onRelease = { view ->
-                            view.stopLoading()
-                            view.destroy()
-                            webView = null
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
-                    if (pageLoading) {
-                        LinearProgressIndicator(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .align(Alignment.TopCenter)
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        CollapsingScreen(
+            title = state.vm?.name ?: "VM console",
+            subtitle = "Console",
+            onBack = onNavigateBack,
+            error = state.error,
+            onDismissError = viewModel::clearError,
+            lazyContent = {
+                item(key = "console") {
+                    Box(modifier = Modifier.fillParentMaxSize()) {
+                    when {
+                        state.isLoading -> LoadingScreen("Connecting to console")
+                        notReady != null -> ConsoleMessage(
+                            message = notReady,
+                            actionLabel = if (canStart) "Start VM" else "Retry",
+                            onAction = { if (canStart) viewModel.startVm() else viewModel.load() }
                         )
+                        pageError != null -> ConsoleMessage(
+                            message = pageError!!,
+                            actionLabel = "Retry",
+                            onAction = {
+                                pageError = null
+                                webView?.reload()
+                            }
+                        )
+                        state.uri == null -> ConsoleMessage(
+                            message = state.error ?: "Console is unavailable",
+                            actionLabel = "Retry",
+                            onAction = viewModel::load
+                        )
+                        else -> Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .semantics {
+                                    contentDescription = "VM console"
+                                    liveRegion = LiveRegionMode.Polite
+                                }
+                        ) {
+                            AndroidView(
+                                factory = { context ->
+                                    WebView(context).apply {
+                                        settings.javaScriptEnabled = true
+                                        settings.domStorageEnabled = true
+                                        settings.loadWithOverviewMode = true
+                                        settings.useWideViewPort = true
+                                        webViewClient = object : WebViewClient() {
+                                            override fun onPageStarted(
+                                                view: WebView?,
+                                                url: String?,
+                                                favicon: android.graphics.Bitmap?
+                                            ) {
+                                                pageLoading = true
+                                                pageError = null
+                                            }
+
+                                            override fun onPageFinished(view: WebView?, url: String?) {
+                                                pageLoading = false
+                                            }
+
+                                            override fun onReceivedError(
+                                                view: WebView?,
+                                                request: WebResourceRequest?,
+                                                error: WebResourceError?
+                                            ) {
+                                                if (request?.isForMainFrame != true) return
+                                                pageLoading = false
+                                                pageError = error?.description?.toString()
+                                                    ?.takeIf { it.isNotBlank() }
+                                                    ?: "The console failed to load"
+                                            }
+
+                                            override fun onReceivedSslError(
+                                                view: WebView?,
+                                                handler: SslErrorHandler?,
+                                                error: SslError?
+                                            ) {
+                                                if (handler == null) return
+                                                sslChallenge = SslChallenge(handler, error)
+                                            }
+                                        }
+                                        loadUrl(state.uri!!)
+                                    }.also { webView = it }
+                                },
+                                onRelease = { view ->
+                                    view.stopLoading()
+                                    view.destroy()
+                                    webView = null
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            if (pageLoading) {
+                                LinearProgressIndicator(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .align(Alignment.TopCenter)
+                                )
+                            }
+                    }
+                }
                     }
                 }
             }
-        }
+        )
     }
 
     sslChallenge?.let { challenge ->

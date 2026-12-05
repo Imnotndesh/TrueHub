@@ -1,25 +1,20 @@
 package com.imnotndesh.truehub.ui.services.vm.devices
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -28,8 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,20 +33,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceSheet
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveFilterBar
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveToggleRow
 import com.imnotndesh.truehub.ui.homepage.dataset.ServerPathPickerConfig
@@ -155,26 +145,20 @@ fun VmDeviceAddScreen(
         VmDeviceType.Usb -> usbController.isNotBlank() && usbDevice.isNotBlank()
     }
 
-    Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = if (state.editingDeviceId == null) "Add device" else "Edit device",
-                subtitle = type.label,
-                isLoading = state.isLoading,
-                isRefreshing = false,
-                error = state.error,
-                onDismissError = viewModel::clearError,
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
-        bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        CollapsingScreen(
+            title = if (state.editingDeviceId == null) "Add device" else "Edit device",
+            subtitle = type.label,
+            onBack = onNavigateBack,
+            error = state.error,
+            onDismissError = viewModel::clearError,
+            bottomBar = {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedButton(
@@ -211,232 +195,191 @@ fun VmDeviceAddScreen(
                         }
                     }
                 }
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding()
-        ) {
-            if (state.isLoading) {
-                LoadingScreen("Loading device options")
-            } else {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .fillMaxHeight()
-                        .widthIn(max = 640.dp)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    ExpressiveFilterBar(
-                        items = VmDeviceType.entries,
-                        selected = type,
-                        label = { it.label },
-                        enabled = state.editingDeviceId == null,
-                        onSelect = { type = it }
-                    )
+            },
+            content = {
+                if (state.isLoading) {
+                    LoadingScreen("Loading device options")
+                } else {
+                    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                        ExpressiveFilterBar(
+                            items = VmDeviceType.entries,
+                            selected = type,
+                            label = { it.label },
+                            enabled = state.editingDeviceId == null,
+                            onSelect = { type = it }
+                        )
 
-                    ExpressiveSection(title = "Configuration", icon = Icons.Default.Info) {
-                        ExpressiveInfoCard {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                when (type) {
-                                    VmDeviceType.Disk -> {
-                                        ExpressiveToggleRow(
-                                            title = "Create new ZFS volume",
-                                            description = "Off to attach an existing zvol",
-                                            checked = createZvol,
-                                            onCheckedChange = { createZvol = it }
-                                        )
-                                        if (createZvol) {
-                                            ExpressiveTextField(
-                                                value = zvolName,
-                                                onValueChange = { zvolName = it },
-                                                label = "ZFS volume name"
-                                            )
-                                            ExpressiveTextField(
-                                                value = zvolSizeGb,
-                                                onValueChange = { zvolSizeGb = it },
-                                                label = "Size (GB)",
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                                            )
-                                        } else {
-                                            ExpressiveChoiceField(
-                                                label = "Existing ZFS volume",
-                                                value = zvolPath.ifBlank { "Select zvol" },
-                                                placeholder = "Select zvol",
-                                                onClick = { picker = VmDevicePicker.Zvol }
-                                            )
-                                        }
-                                        ExpressiveChoiceField(
-                                            label = "Disk I/O type",
-                                            value = iotype.ifBlank { "Default" },
-                                            placeholder = "Select I/O type",
-                                            onClick = { picker = VmDevicePicker.Iotype }
-                                        )
-                                    }
-                                    VmDeviceType.Cdrom -> {
-                                        PathField(
-                                            label = "ISO path",
-                                            value = isoPath,
-                                            onValueChange = { isoPath = it },
-                                            onBrowse = { picker = VmDevicePicker.File }
-                                        )
-                                    }
-                                    VmDeviceType.Raw -> {
-                                        PathField(
-                                            label = "Raw file path",
-                                            value = rawPath,
-                                            onValueChange = { rawPath = it },
-                                            onBrowse = { picker = VmDevicePicker.File }
-                                        )
-                                        ExpressiveChoiceField(
-                                            label = "Disk I/O type",
-                                            value = iotype.ifBlank { "Default" },
-                                            placeholder = "Select I/O type",
-                                            onClick = { picker = VmDevicePicker.Iotype }
-                                        )
-                                        if (rawPath.isNotBlank()) {
-                                            OutlinedButton(
-                                                onClick = {
-                                                    scope.launch {
-                                                        viewModel.virtualSize(rawPath)?.let { rawSizeHint = it }
-                                                    }
-                                                },
-                                                modifier = Modifier.fillMaxWidth(),
-                                                shape = MaterialTheme.shapes.large
-                                            ) { Text("Calculate virtual size") }
-                                        }
-                                        rawSizeHint?.let {
-                                            Text(
-                                                text = "Virtual size: ${it / (1024 * 1024 * 1024)} GB",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                                            )
-                                        }
-                                    }
-                                    VmDeviceType.Nic -> {
-                                        ExpressiveChoiceField(
-                                            label = "Attach to",
-                                            value = nicAttach.ifBlank { "Select network" },
-                                            placeholder = "Select network",
-                                            onClick = { picker = VmDevicePicker.NicAttach }
+                        FormSection(title = "Configuration") {
+                            when (type) {
+                                VmDeviceType.Disk -> {
+                                    ExpressiveToggleRow(
+                                        title = "Create new ZFS volume",
+                                        description = "Off to attach an existing zvol",
+                                        checked = createZvol,
+                                        onCheckedChange = { createZvol = it }
+                                    )
+                                    if (createZvol) {
+                                        ExpressiveTextField(
+                                            value = zvolName,
+                                            onValueChange = { zvolName = it },
+                                            label = "ZFS volume name"
                                         )
                                         ExpressiveTextField(
-                                            value = nicType,
-                                            onValueChange = { nicType = it },
-                                            label = "NIC type",
-                                            supportingText = { Text("E1000 or VirtIO") }
+                                            value = zvolSizeGb,
+                                            onValueChange = { zvolSizeGb = it },
+                                            label = "Size (GB)",
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                                         )
-                                        ExpressiveTextField(
-                                            value = mac,
-                                            onValueChange = { mac = it },
-                                            label = "MAC address",
-                                            trailingIcon = {
-                                                IconButton(onClick = {
-                                                    scope.launch {
-                                                        viewModel.randomMac()?.let { mac = it }
-                                                    }
-                                                }) { Icon(Icons.Default.Refresh, contentDescription = "Generate MAC") }
-                                            }
+                                    } else {
+                                        ExpressiveChoiceField(
+                                            label = "Existing ZFS volume",
+                                            value = zvolPath.ifBlank { "Select zvol" },
+                                            placeholder = "Select zvol",
+                                            onClick = { picker = VmDevicePicker.Zvol }
                                         )
                                     }
-                                    VmDeviceType.Display -> {
-                                        ExpressiveChoiceField(
-                                            label = "Resolution",
-                                            value = resolution.ifBlank { "Select resolution" },
-                                            placeholder = "Select resolution",
-                                            onClick = { picker = VmDevicePicker.Resolution }
-                                        )
-                                        ExpressiveTextField(
-                                            value = displayPort,
-                                            onValueChange = { displayPort = it },
-                                            label = "Port",
-                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                            supportingText = state.portWizard["port"]?.let { p -> { Text("Suggested: $p") } }
-                                        )
-                                        ExpressiveChoiceField(
-                                            label = "Bind",
-                                            value = bind,
-                                            placeholder = "Select bind address",
-                                            onClick = { picker = VmDevicePicker.Bind }
-                                        )
-                                        ExpressiveTextField(
-                                            value = vncPassword,
-                                            onValueChange = { vncPassword = it },
-                                            label = "Password",
-                                            placeholder = "Optional"
-                                        )
+                                    ExpressiveChoiceField(
+                                        label = "Disk I/O type",
+                                        value = iotype.ifBlank { "Default" },
+                                        placeholder = "Select I/O type",
+                                        onClick = { picker = VmDevicePicker.Iotype }
+                                    )
+                                }
+                                VmDeviceType.Cdrom -> {
+                                    PathField(
+                                        label = "ISO path",
+                                        value = isoPath,
+                                        onValueChange = { isoPath = it },
+                                        onBrowse = { picker = VmDevicePicker.File }
+                                    )
+                                }
+                                VmDeviceType.Raw -> {
+                                    PathField(
+                                        label = "Raw file path",
+                                        value = rawPath,
+                                        onValueChange = { rawPath = it },
+                                        onBrowse = { picker = VmDevicePicker.File }
+                                    )
+                                    ExpressiveChoiceField(
+                                        label = "Disk I/O type",
+                                        value = iotype.ifBlank { "Default" },
+                                        placeholder = "Select I/O type",
+                                        onClick = { picker = VmDevicePicker.Iotype }
+                                    )
+                                    if (rawPath.isNotBlank()) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                scope.launch {
+                                                    viewModel.virtualSize(rawPath)?.let { rawSizeHint = it }
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                            shape = MaterialTheme.shapes.large
+                                        ) { Text("Calculate virtual size") }
                                     }
-                                    VmDeviceType.Pci -> {
-                                        if (state.iommuEnabled == false) {
-                                            Text(
-                                                "IOMMU is not enabled on this system; PCI passthrough may not work.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.error
-                                            )
-                                        }
-                                        ExpressiveChoiceField(
-                                            label = "PCI device",
-                                            value = pptdev.ifBlank { "Select device" },
-                                            placeholder = "Select device",
-                                            onClick = { picker = VmDevicePicker.Passthrough }
-                                        )
-                                    }
-                                    VmDeviceType.Usb -> {
-                                        ExpressiveChoiceField(
-                                            label = "Controller",
-                                            value = usbController.ifBlank { "Select controller" },
-                                            placeholder = "Select controller",
-                                            onClick = { picker = VmDevicePicker.UsbController }
-                                        )
-                                        ExpressiveChoiceField(
-                                            label = "USB device",
-                                            value = usbDevice.ifBlank { "Select device" },
-                                            placeholder = "Select device",
-                                            onClick = { picker = VmDevicePicker.UsbDevice }
+                                    rawSizeHint?.let {
+                                        Text(
+                                            text = "Virtual size: ${it / (1024 * 1024 * 1024)} GB",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
                                         )
                                     }
                                 }
-                                ExpressiveTextField(
-                                    value = order,
-                                    onValueChange = { order = it },
-                                    label = "Boot order",
-                                    placeholder = "Optional"
-                                )
+                                VmDeviceType.Nic -> {
+                                    ExpressiveChoiceField(
+                                        label = "Attach to",
+                                        value = nicAttach.ifBlank { "Select network" },
+                                        placeholder = "Select network",
+                                        onClick = { picker = VmDevicePicker.NicAttach }
+                                    )
+                                    ExpressiveTextField(
+                                        value = nicType,
+                                        onValueChange = { nicType = it },
+                                        label = "NIC type",
+                                        supportingText = { Text("E1000 or VirtIO") }
+                                    )
+                                    ExpressiveTextField(
+                                        value = mac,
+                                        onValueChange = { mac = it },
+                                        label = "MAC address",
+                                        trailingIcon = {
+                                            IconButton(onClick = {
+                                                scope.launch {
+                                                    viewModel.randomMac()?.let { mac = it }
+                                                }
+                                            }) { Icon(Icons.Default.Refresh, contentDescription = "Generate MAC") }
+                                        }
+                                    )
+                                }
+                                VmDeviceType.Display -> {
+                                    ExpressiveChoiceField(
+                                        label = "Resolution",
+                                        value = resolution.ifBlank { "Select resolution" },
+                                        placeholder = "Select resolution",
+                                        onClick = { picker = VmDevicePicker.Resolution }
+                                    )
+                                    ExpressiveTextField(
+                                        value = displayPort,
+                                        onValueChange = { displayPort = it },
+                                        label = "Port",
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        supportingText = state.portWizard["port"]?.let { p -> { Text("Suggested: $p") } }
+                                    )
+                                    ExpressiveChoiceField(
+                                        label = "Bind",
+                                        value = bind,
+                                        placeholder = "Select bind address",
+                                        onClick = { picker = VmDevicePicker.Bind }
+                                    )
+                                    ExpressiveTextField(
+                                        value = vncPassword,
+                                        onValueChange = { vncPassword = it },
+                                        label = "Password",
+                                        placeholder = "Optional"
+                                    )
+                                }
+                                VmDeviceType.Pci -> {
+                                    if (state.iommuEnabled == false) {
+                                        Text(
+                                            "IOMMU is not enabled on this system; PCI passthrough may not work.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                    ExpressiveChoiceField(
+                                        label = "PCI device",
+                                        value = pptdev.ifBlank { "Select device" },
+                                        placeholder = "Select device",
+                                        onClick = { picker = VmDevicePicker.Passthrough }
+                                    )
+                                }
+                                VmDeviceType.Usb -> {
+                                    ExpressiveChoiceField(
+                                        label = "Controller",
+                                        value = usbController.ifBlank { "Select controller" },
+                                        placeholder = "Select controller",
+                                        onClick = { picker = VmDevicePicker.UsbController }
+                                    )
+                                    ExpressiveChoiceField(
+                                        label = "USB device",
+                                        value = usbDevice.ifBlank { "Select device" },
+                                        placeholder = "Select device",
+                                        onClick = { picker = VmDevicePicker.UsbDevice }
+                                    )
+                                }
                             }
+                            ExpressiveTextField(
+                                value = order,
+                                onValueChange = { order = it },
+                                label = "Boot order",
+                                placeholder = "Optional"
+                            )
                         }
                     }
-
-                    Spacer(modifier = Modifier.height(8.dp))
                 }
             }
-        }
+        )
     }
-
-    ChoicePickerSheet(
-        picker = picker,
-        state = state,
-        onDismiss = { picker = VmDevicePicker.None },
-        onSelect = { value ->
-            when (picker) {
-                VmDevicePicker.Zvol -> zvolPath = value
-                VmDevicePicker.Iotype -> iotype = value
-                VmDevicePicker.NicAttach -> nicAttach = value
-                VmDevicePicker.Bind -> bind = value
-                VmDevicePicker.Resolution -> resolution = value
-                VmDevicePicker.UsbController -> usbController = value
-                VmDevicePicker.UsbDevice -> usbDevice = value
-                VmDevicePicker.Passthrough -> pptdev = value
-                else -> Unit
-            }
-            picker = VmDevicePicker.None
-        }
-    )
 
     if (picker == VmDevicePicker.File) {
         ServerPathPickerSheet(
@@ -566,5 +509,24 @@ private fun buildAttributes(
             usbController.takeIf { it.isNotBlank() }?.let { put("controller_type", it) }
             usbDevice.takeIf { it.isNotBlank() }?.let { put("device", it) }
         }
+    }
+}
+
+@Composable
+private fun FormSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content
+        )
     }
 }

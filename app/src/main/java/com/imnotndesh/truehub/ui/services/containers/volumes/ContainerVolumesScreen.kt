@@ -1,18 +1,16 @@
 package com.imnotndesh.truehub.ui.services.containers.volumes
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -22,17 +20,12 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -45,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -54,13 +46,11 @@ import com.imnotndesh.truehub.data.models.Virt
 import com.imnotndesh.truehub.data.models.sizeInMb
 import com.imnotndesh.truehub.ui.components.ExpressiveActionFab
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceSheet
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveEntryCard
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.components.expressive.JobProgressView
 import com.imnotndesh.truehub.ui.services.containers.MIN_VOLUME_SIZE_MB
@@ -77,96 +67,97 @@ fun ContainerVolumesScreen(
     var showImportSheet by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<Virt.VolumeEntry?>(null) }
 
-    Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Container volumes",
-                subtitle = "Virtual disks and importable media",
-                isLoading = state.isLoading,
-                isRefreshing = state.isRefreshing,
-                error = state.error,
-                onDismissError = viewModel::load,
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            if (state.isSaving && state.importJob != null) {
-                JobProgressView(
-                    title = "Importing ISO",
-                    description = state.importJob?.progress?.description?.takeIf { it.isNotBlank() }
-                        ?: "Copying the ISO into a new volume",
-                    progress = state.importJob?.progress?.percent ?: 0,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                )
-            } else {
-                PullToRefreshContent(
-                    isRefreshing = state.isRefreshing,
-                    onRefresh = viewModel::refresh,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    when {
-                        state.isLoading && state.volumes.isEmpty() -> LoadingScreen("Loading volumes")
-                        else -> {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
+    Box(modifier = Modifier.fillMaxSize()) {
+        CollapsingScreen(
+            title = "Container volumes",
+            subtitle = "Virtual disks and importable media",
+            onBack = onNavigateBack,
+            error = state.error,
+            onDismissError = viewModel::load,
+            onRefresh = viewModel::refresh,
+            refreshing = state.isRefreshing,
+            lazyContent = {
+                if (state.isLoading && state.volumes.isEmpty()) {
+                    item(key = "loading") {
+                        Box(modifier = Modifier.fillParentMaxSize()) {
+                            LoadingScreen("Loading volumes")
+                        }
+                    }
+                } else {
+                    item(key = "import") {
+                        PageItem {
+                            ExpressiveEntryCard(
+                                icon = Icons.Default.Upload,
+                                title = "Import ISO image",
+                                onClick = { showImportSheet = true }
+                            )
+                        }
+                    }
+                    if (state.volumes.isEmpty()) {
+                        item(key = "empty") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 48.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                item(key = "import") {
-                                    ExpressiveEntryCard(
-                                        icon = Icons.Default.Upload,
-                                        title = "Import ISO image",
-                                        onClick = { showImportSheet = true }
-                                    )
-                                }
-                                if (state.volumes.isEmpty()) {
-                                    item(key = "empty") {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 48.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            Icon(Icons.Default.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                            Text("No virtual volumes", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-                                            Text(
-                                                "Create a volume or import an ISO/ZVOL.",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(top = 6.dp)
-                                            )
-                                        }
-                                    }
-                                } else {
-                                    items(state.volumes, key = { it.id ?: it.hashCode() }) { volume ->
-                                        VolumeRow(
-                                            volume = volume,
-                                            onEdit = { viewModel.beginEdit(volume) },
-                                            onDelete = { pendingDelete = volume }
-                                        )
-                                    }
-                                }
+                                Icon(
+                                    Icons.Default.Storage,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "No virtual volumes",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(top = 12.dp)
+                                )
+                                Text(
+                                    "Create a volume or import an ISO/ZVOL.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
+                            }
+                        }
+                    } else {
+                        items(
+                            count = state.volumes.size,
+                            key = { index -> state.volumes[index].id ?: state.volumes[index].hashCode() }
+                        ) { index ->
+                            val volume = state.volumes[index]
+                            PageItem {
+                                VolumeRow(
+                                    volume = volume,
+                                    onEdit = { viewModel.beginEdit(volume) },
+                                    onDelete = { pendingDelete = volume }
+                                )
                             }
                         }
                     }
+                    item(key = "bottom-clearance") {
+                        Spacer(modifier = Modifier.height(96.dp))
+                    }
                 }
-                ExpressiveActionFab(
-                    icon = Icons.Default.Add,
-                    label = "Create volume",
-                    onClick = { showCreateSheet = true },
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(innerPadding)
-                        .padding(16.dp)
-                )
             }
+        )
+
+        if (state.isSaving && state.importJob != null) {
+            JobProgressView(
+                title = "Importing ISO",
+                description = state.importJob?.progress?.description?.takeIf { it.isNotBlank() }
+                    ?: "Copying the ISO into a new volume",
+                progress = state.importJob?.progress?.percent ?: 0,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            ExpressiveActionFab(
+                icon = Icons.Default.Add,
+                label = "Create volume",
+                onClick = { showCreateSheet = true },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(16.dp)
+            )
         }
     }
 
@@ -220,7 +211,6 @@ fun ContainerVolumesScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun VolumeRow(
     volume: Virt.VolumeEntry,
@@ -228,68 +218,55 @@ private fun VolumeRow(
     onDelete: () -> Unit
 ) {
     val sizeLabel = volume.sizeInMb()?.let { "$it MB" }
-    Card(
-        shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        Icon(
+            imageVector = Icons.Default.Storage,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(28.dp)
+        )
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .weight(1f)
+                .padding(horizontal = 14.dp)
         ) {
-            ExpressiveShapeBox(
-                shape = MaterialShapes.Cookie7Sided,
-                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                modifier = Modifier.size(48.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Storage,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 14.dp)
-            ) {
+            Text(
+                text = volume.name ?: "Not configured",
+                style = MaterialTheme.typography.titleMedium
+            )
+            Text(
+                text = listOfNotNull(volume.storagePool, volume.contentType, sizeLabel).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (volume.usedBy.isNotEmpty()) {
                 Text(
-                    text = volume.name ?: "Not configured",
-                    style = MaterialTheme.typography.titleMedium
-                )
-                Text(
-                    text = listOfNotNull(volume.storagePool, volume.contentType, sizeLabel).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                if (volume.usedBy.isNotEmpty()) {
-                    Text(
-                        text = "In use",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-            IconButton(onClick = onEdit, enabled = volume.usedBy.isEmpty()) {
-                Icon(
-                    imageVector = Icons.Default.Edit,
-                    contentDescription = "Edit ${volume.name ?: "volume"}",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = "In use",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = onDelete, enabled = volume.usedBy.isEmpty()) {
-                Icon(
-                    imageVector = Icons.Default.Delete,
-                    contentDescription = "Delete ${volume.name ?: "volume"}",
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
+        }
+        IconButton(onClick = onEdit, enabled = volume.usedBy.isEmpty()) {
+            Icon(
+                imageVector = Icons.Default.Edit,
+                contentDescription = "Edit ${volume.name ?: "volume"}",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        IconButton(onClick = onDelete, enabled = volume.usedBy.isEmpty()) {
+            Icon(
+                imageVector = Icons.Default.Delete,
+                contentDescription = "Delete ${volume.name ?: "volume"}",
+                tint = MaterialTheme.colorScheme.error
+            )
         }
     }
 }
@@ -542,5 +519,19 @@ private fun ImportIsoSheet(
             },
             onDismiss = { showFilePicker = false }
         )
+    }
+}
+
+@Composable
+private fun PageItem(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 840.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 5.dp)
+        ) {
+            content()
+        }
     }
 }

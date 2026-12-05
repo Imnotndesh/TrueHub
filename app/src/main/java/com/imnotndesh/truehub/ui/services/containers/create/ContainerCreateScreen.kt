@@ -9,25 +9,17 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -37,20 +29,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Virt
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceSheet
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveToggleRow
 import com.imnotndesh.truehub.ui.components.expressive.JobProgressView
@@ -108,25 +96,22 @@ fun ContainerCreateScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Create container",
-                subtitle = "New virtualized container",
-                isLoading = state.isLoadingChoices || state.isSaving,
-                isRefreshing = state.isRefreshing,
-                error = state.error,
-                onDismissError = viewModel::dismissError,
-                manager = manager,
-                onBackPressed = { requestExit() }
-            )
-        },
-        bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        CollapsingScreen(
+            title = "Create container",
+            subtitle = "New virtualized container",
+            onBack = { requestExit() },
+            onRefresh = viewModel::refreshChoices,
+            refreshing = state.isRefreshing,
+            error = state.error,
+            onDismissError = viewModel::dismissError,
+            bottomBar = {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedButton(
@@ -149,135 +134,102 @@ fun ContainerCreateScreen(
                         Text("Create")
                     }
                 }
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding()
-        ) {
-            when {
-                state.isSaving -> {
-                    val job = state.creationJob
-                    val failed = job?.state == "FAILED" || job?.state == "ABORTED"
-                    JobProgressView(
-                        title = if (failed) "Container Creation Failed" else "Creating ${name.ifBlank { "container" }}",
-                        description = if (failed) {
-                            "Something went wrong while creating the container"
-                        } else {
-                            job?.progress?.description?.takeIf { it.isNotBlank() }
-                        },
-                        progress = job?.progress?.percent ?: 0,
-                        isFailed = failed,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                state.isLoadingChoices && state.imageChoices.isEmpty() && state.poolChoices.isEmpty() -> {
-                    LoadingScreen("Loading container options")
-                }
-                else -> {
-                    PullToRefreshContent(
-                        isRefreshing = state.isRefreshing,
-                        onRefresh = viewModel::refreshChoices,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(24.dp)
-                        ) {
-                            ExpressiveSection(title = "Identity", icon = Icons.Default.Info) {
-                                ExpressiveInfoCard {
-                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        ExpressiveTextField(
-                                            value = name,
-                                            onValueChange = { name = it },
-                                            label = "Container name"
-                                        )
-                                        ExpressiveChoiceField(
-                                            label = "Image",
-                                            value = selectedImage?.second?.label.orEmpty(),
-                                            placeholder = "Select from server choices",
-                                            onClick = { showImagePicker = true }
-                                        )
-                                    }
+            },
+            content = {
+                when {
+                    state.isSaving -> {
+                        val job = state.creationJob
+                        val failed = job?.state == "FAILED" || job?.state == "ABORTED"
+                        JobProgressView(
+                            title = if (failed) "Container Creation Failed" else "Creating ${name.ifBlank { "container" }}",
+                            description = if (failed) {
+                                "Something went wrong while creating the container"
+                            } else {
+                                job?.progress?.description?.takeIf { it.isNotBlank() }
+                            },
+                            progress = job?.progress?.percent ?: 0,
+                            isFailed = failed,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    state.isLoadingChoices && state.imageChoices.isEmpty() && state.poolChoices.isEmpty() -> {
+                        LoadingScreen("Loading container options")
+                    }
+                    else -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                            FormSection(title = "Identity") {
+                                ExpressiveTextField(
+                                    value = name,
+                                    onValueChange = { name = it },
+                                    label = "Container name"
+                                )
+                                ExpressiveChoiceField(
+                                    label = "Image",
+                                    value = selectedImage?.second?.label.orEmpty(),
+                                    placeholder = "Select from server choices",
+                                    onClick = { showImagePicker = true }
+                                )
+                            }
+
+                            FormSection(title = "Resources") {
+                                ExpressiveChoiceField(
+                                    label = "Storage pool",
+                                    value = state.poolChoices[selectedPool] ?: selectedPool,
+                                    placeholder = "Select a pool",
+                                    onClick = { showPoolPicker = true }
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    ExpressiveTextField(
+                                        value = cpu,
+                                        onValueChange = { cpu = it },
+                                        label = "CPU",
+                                        placeholder = "Optional",
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    ExpressiveTextField(
+                                        value = memory,
+                                        onValueChange = { memory = it },
+                                        label = "Memory MB",
+                                        placeholder = "Optional",
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    ExpressiveTextField(
+                                        value = rootDiskSize,
+                                        onValueChange = { rootDiskSize = it },
+                                        label = "Root disk GB",
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    ExpressiveChoiceField(
+                                        label = "I/O bus",
+                                        value = rootDiskIoBus?.name.orEmpty(),
+                                        placeholder = "Select",
+                                        onClick = { showIoBusPicker = true },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
                             }
 
-                            ExpressiveSection(title = "Resources", icon = Icons.Default.Memory) {
-                                ExpressiveInfoCard {
-                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        ExpressiveChoiceField(
-                                            label = "Storage pool",
-                                            value = state.poolChoices[selectedPool] ?: selectedPool,
-                                            placeholder = "Select a pool",
-                                            onClick = { showPoolPicker = true }
-                                        )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            ExpressiveTextField(
-                                                value = cpu,
-                                                onValueChange = { cpu = it },
-                                                label = "CPU",
-                                                placeholder = "Optional",
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ExpressiveTextField(
-                                                value = memory,
-                                                onValueChange = { memory = it },
-                                                label = "Memory MB",
-                                                placeholder = "Optional",
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            ExpressiveTextField(
-                                                value = rootDiskSize,
-                                                onValueChange = { rootDiskSize = it },
-                                                label = "Root disk GB",
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ExpressiveChoiceField(
-                                                label = "I/O bus",
-                                                value = rootDiskIoBus?.name.orEmpty(),
-                                                placeholder = "Select",
-                                                onClick = { showIoBusPicker = true },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                    }
-                                }
+                            FormSection(title = "Behaviour") {
+                                ExpressiveToggleRow(
+                                    title = "Autostart",
+                                    description = "Start the container when TrueNAS starts",
+                                    checked = autostart,
+                                    onCheckedChange = { autostart = it }
+                                )
+                                ExpressiveToggleRow(
+                                    title = "Privileged",
+                                    description = "Allow elevated host access for this container",
+                                    checked = privileged,
+                                    onCheckedChange = { privileged = it }
+                                )
                             }
-
-                            ExpressiveSection(title = "Behaviour", icon = Icons.Default.Settings) {
-                                ExpressiveInfoCard {
-                                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                                        ExpressiveToggleRow(
-                                            title = "Autostart",
-                                            description = "Start the container when TrueNAS starts",
-                                            checked = autostart,
-                                            onCheckedChange = { autostart = it }
-                                        )
-                                        ExpressiveToggleRow(
-                                            title = "Privileged",
-                                            description = "Allow elevated host access for this container",
-                                            checked = privileged,
-                                            onCheckedChange = { privileged = it }
-                                        )
-                                    }
-                                }
-                            }
-
-                            Spacer(modifier = Modifier.height(8.dp))
                         }
                     }
                 }
             }
-        }
+        )
     }
 
     if (showImagePicker) {
@@ -345,6 +297,25 @@ fun ContainerCreateScreen(
             dismissButton = {
                 TextButton(onClick = { showDiscardDialog = false }) { Text("Keep editing") }
             }
+        )
+    }
+}
+
+@Composable
+private fun FormSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content
         )
     }
 }

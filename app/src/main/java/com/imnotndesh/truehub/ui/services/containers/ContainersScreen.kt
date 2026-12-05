@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -80,11 +81,12 @@ import com.imnotndesh.truehub.data.helpers.VirtualizationJobTracker
 import com.imnotndesh.truehub.data.helpers.VirtualizationOperation
 import com.imnotndesh.truehub.data.helpers.virtualizationOperationLabel
 import com.imnotndesh.truehub.data.models.Virt
+import com.imnotndesh.truehub.ui.alerts.AlertsBellButton
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveActionFab
-import com.imnotndesh.truehub.ui.components.ServiceListSkeleton
+import com.imnotndesh.truehub.ui.components.SkeletonBox
+import com.imnotndesh.truehub.ui.components.SkeletonHost
 import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveFilterBar
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButton
@@ -191,75 +193,136 @@ fun ContainersScreen(
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
+    val columnCount = AdaptiveLayoutHelper.getColumnCount(compact = 1, medium = 2, expanded = 3)
+    val contentPadding = AdaptiveLayoutHelper.getContentPadding()
+    val horizontalSpacing = AdaptiveLayoutHelper.getHorizontalSpacing()
+    val containerRows = remember(filteredContainers, columnCount) { filteredContainers.chunked(columnCount) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        CollapsingScreen(
             title = "Containers",
             subtitle = if (isSelectionMode) {
                 "${selectedContainerIds.size} Selected"
             } else {
                 "${filteredContainers.size} containers"
             },
-            isLoading = uiState.isLoading,
-            isRefreshing = uiState.isRefreshing,
+            onBack = {},
+            showBack = false,
+            headerTrailing = { AlertsBellButton(manager) },
             error = uiState.error,
             onDismissError = { viewModel.clearError() },
-            manager = manager,
-        )
-
-        ExpressiveFilterBar(
-            items = ContainerFilterCategory.entries,
-            selected = selectedCategory,
-            label = { it.label },
-            onSelect = { selectedCategory = it },
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-
-        Box(modifier = Modifier.weight(1f)) {
-            PullToRefreshContent(
-                isRefreshing = uiState.isRefreshing,
-                onRefresh = { viewModel.loadContainers() },
-                modifier = Modifier.fillMaxSize()
-            ) {
-                when {
-                    uiState.isLoading -> {
-                        ServiceListSkeleton()
-                    }
-                    uiState.containers.isEmpty() && !uiState.isLoading -> {
-                        EmptyContainerContent()
-                    }
-                    filteredContainers.isEmpty() && !uiState.isLoading && uiState.containers.isNotEmpty() -> {
-                        EmptyFilterContent()
-                    }
-                    else -> {
-                        ContainersContent(
-                            containers = filteredContainers,
-                            isRefreshing = uiState.isRefreshing,
-                            onStartContainer = { id -> viewModel.startContainer(id) },
-                            onStopContainer = { id -> viewModel.stopContainer(id) },
-                            onRestartContainer = { id -> viewModel.restartContainer(id) },
-                            operations = operations,
-                            onContainerInfoClick = { container -> onNavigateToContainerInfo(container) },
-                            selectedContainer = null,
-                            isSelectionMode = isSelectionMode,
-                            selectedContainerIds = selectedContainerIds,
-                            onToggleSelection = ::toggleSelection,
-                            onLongPress = { id ->
-                                if (!isSelectionMode) {
-                                    isSelectionMode = true
-                                    selectedContainerIds = setOf(id)
-                                }
-                            }
+            onRefresh = { viewModel.loadContainers() },
+            refreshing = uiState.isRefreshing,
+            lazyContent = {
+                item(key = "filter-bar") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        ExpressiveFilterBar(
+                            items = ContainerFilterCategory.entries,
+                            selected = selectedCategory,
+                            label = { it.label },
+                            onSelect = { selectedCategory = it },
+                            modifier = Modifier
+                                .widthIn(max = 840.dp)
+                                .padding(bottom = 8.dp)
                         )
                     }
                 }
-            }
 
-            if (isSelectionMode) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = floatingNavBottomClearance())
-                ) {
+                when {
+                    uiState.isLoading -> {
+                        item(key = "skeleton") {
+                            SkeletonHost {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = contentPadding.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    repeat(3) {
+                                        SkeletonBox(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(160.dp)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    uiState.containers.isEmpty() -> {
+                        item(key = "empty") {
+                            Box(modifier = Modifier.fillParentMaxSize()) {
+                                EmptyContainerContent()
+                            }
+                        }
+                    }
+                    filteredContainers.isEmpty() -> {
+                        item(key = "filtered-empty") {
+                            Box(modifier = Modifier.fillParentMaxSize()) {
+                                EmptyFilterContent()
+                            }
+                        }
+                    }
+                    else -> {
+                        items(
+                            count = containerRows.size,
+                            key = { index -> containerRows[index].first().id }
+                        ) { index ->
+                            val rowContainers = containerRows[index]
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = contentPadding.dp)
+                                    .padding(bottom = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(horizontalSpacing.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                rowContainers.forEach { container ->
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        ContainerCard(
+                                            container = container,
+                                            onStartContainer = { viewModel.startContainer(container.id) },
+                                            onStopContainer = { viewModel.stopContainer(container.id) },
+                                            onRestartContainer = { viewModel.restartContainer(container.id) },
+                                            operation = operations[container.id],
+                                            onContainerInfoClicked = { onNavigateToContainerInfo(container) },
+                                            isSelected = false,
+                                            isSelectionMode = isSelectionMode,
+                                            isChecked = selectedContainerIds.contains(container.id),
+                                            onToggleSelection = { toggleSelection(container.id) },
+                                            onLongPress = {
+                                                if (!isSelectionMode) {
+                                                    isSelectionMode = true
+                                                    selectedContainerIds = setOf(container.id)
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                                repeat(columnCount - rowContainers.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                        item(key = "bottom-clearance") {
+                            Spacer(modifier = Modifier.height(floatingNavBottomClearance()))
+                        }
+                    }
+                }
+            }
+        )
+
+        if (isSelectionMode) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = floatingNavBottomClearance())
+            ) {
                     FloatingActionButtonMenu(
                         expanded = fabMenuExpanded,
                         button = {
@@ -344,7 +407,6 @@ fun ContainersScreen(
                 )
             }
         }
-    }
 }
 
 @Composable

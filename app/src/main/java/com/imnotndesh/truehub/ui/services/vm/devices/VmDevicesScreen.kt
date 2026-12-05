@@ -5,14 +5,13 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -28,7 +27,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -48,8 +46,7 @@ import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Vm
 import com.imnotndesh.truehub.ui.components.ExpressiveActionFab
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveEntryCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.homepage.dataset.ServerPathPickerConfig
@@ -75,79 +72,74 @@ fun VmDevicesScreen(
         onPauseOrDispose { }
     }
 
-    Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = "VM devices",
-                subtitle = "Disks, NICs, display and passthrough",
-                isLoading = state.isLoading,
-                isRefreshing = state.isRefreshing,
-                error = state.error,
-                onDismissError = viewModel::clearError,
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize()) {
-            PullToRefreshContent(
-                isRefreshing = state.isRefreshing,
-                onRefresh = viewModel::refresh,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        CollapsingScreen(
+            title = "VM devices",
+            subtitle = "Disks, NICs, display and passthrough",
+            onBack = onNavigateBack,
+            error = state.error,
+            onDismissError = viewModel::clearError,
+            onRefresh = viewModel::refresh,
+            refreshing = state.isRefreshing,
+            lazyContent = {
                 if (state.isLoading && state.devices.isEmpty()) {
-                    LoadingScreen("Loading devices")
+                    item(key = "loading") {
+                        Box(modifier = Modifier.fillParentMaxSize()) {
+                            LoadingScreen("Loading devices")
+                        }
+                    }
                 } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 96.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        item(key = "import") {
+                    item(key = "import") {
+                        PageItem {
                             ExpressiveEntryCard(
                                 icon = Icons.Default.Download,
                                 title = "Import disk image",
                                 onClick = { showImportSheet = true }
                             )
                         }
-                        item(key = "convert") {
+                    }
+                    item(key = "convert") {
+                        PageItem {
                             ExpressiveEntryCard(
                                 icon = Icons.Default.SwapHoriz,
                                 title = "Convert image / ZFS volume",
                                 onClick = { showConvertSheet = true }
                             )
                         }
-                        if (state.devices.isEmpty()) {
-                            item(key = "empty") {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 48.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Icon(
-                                        Icons.Default.Memory,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        "No devices attached",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        modifier = Modifier.padding(top = 12.dp)
-                                    )
-                                    Text(
-                                        "Add a disk, NIC, display, or passthrough device.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.padding(top = 6.dp)
-                                    )
-                                }
+                    }
+                    if (state.devices.isEmpty()) {
+                        item(key = "empty") {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 48.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally
+                            ) {
+                                Icon(
+                                    Icons.Default.Memory,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    "No devices attached",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    modifier = Modifier.padding(top = 12.dp)
+                                )
+                                Text(
+                                    "Add a disk, NIC, display, or passthrough device.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(top = 6.dp)
+                                )
                             }
-                        } else {
-                            items(state.devices, key = { it.id ?: it.hashCode() }) { device ->
+                        }
+                    } else {
+                        items(
+                            count = state.devices.size,
+                            key = { index -> state.devices[index].id ?: state.devices[index].hashCode() }
+                        ) { index ->
+                            val device = state.devices[index]
+                            PageItem {
                                 VmDeviceRow(
                                     device = device,
                                     isDeleting = state.deletingDeviceId == device.id,
@@ -157,26 +149,29 @@ fun VmDevicesScreen(
                             }
                         }
                     }
+                    item(key = "bottom-clearance") {
+                        Spacer(modifier = Modifier.height(96.dp))
+                    }
                 }
             }
-            ExpressiveActionFab(
-                icon = Icons.Default.Add,
-                label = "Add device",
-                onClick = { if (!state.isImporting) onAddDevice() },
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(innerPadding)
-                    .padding(16.dp)
+        )
+
+        ExpressiveActionFab(
+            icon = Icons.Default.Add,
+            label = "Add device",
+            onClick = { if (!state.isImporting) onAddDevice() },
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(16.dp)
+        )
+        if (state.isImporting) {
+            JobProgressView(
+                title = "Importing disk image",
+                description = "Preparing the import",
+                progress = 0,
+                indeterminate = true,
+                modifier = Modifier.fillMaxSize()
             )
-            if (state.isImporting) {
-                JobProgressView(
-                    title = "Importing disk image",
-                    description = "Preparing the import",
-                    progress = 0,
-                    indeterminate = true,
-                    modifier = Modifier.fillMaxSize()
-                )
-            }
         }
     }
 
@@ -389,6 +384,20 @@ private fun ConvertVmDiskImageSheet(
                     shape = MaterialTheme.shapes.large
                 ) { Text("Convert") }
             }
+        }
+    }
+}
+
+@Composable
+private fun PageItem(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            modifier = Modifier
+                .widthIn(max = 840.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 5.dp)
+        ) {
+            content()
         }
     }
 }

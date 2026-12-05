@@ -1,19 +1,18 @@
 package com.imnotndesh.truehub.ui.services.containers.devices
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.layout.imePadding
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -21,8 +20,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,19 +29,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceSheet
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveFilterBar
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveToggleRow
 import com.imnotndesh.truehub.ui.components.expressive.JobProgressView
@@ -134,26 +128,20 @@ fun ContainerDeviceAddScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = if (state.editingDeviceName == null) "Add device" else "Edit device",
-                subtitle = type.name,
-                isLoading = state.isLoadingChoices || state.isSaving,
-                isRefreshing = false,
-                error = state.error,
-                onDismissError = { viewModel.loadChoices() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
-        bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        CollapsingScreen(
+            title = if (state.editingDeviceName == null) "Add device" else "Edit device",
+            subtitle = type.name,
+            onBack = onNavigateBack,
+            error = state.error,
+            onDismissError = { viewModel.loadChoices() },
+            bottomBar = {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedButton(
@@ -176,179 +164,161 @@ fun ContainerDeviceAddScreen(
                         Text(if (state.editingDeviceName == null) "Add device" else "Save")
                     }
                 }
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .imePadding()
-        ) {
-            when {
-                state.isSaving -> JobProgressView(
-                    title = if (state.editingDeviceName == null) "Adding device" else "Saving device",
-                    description = null,
-                    progress = 0,
-                    indeterminate = true,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                )
-                state.isLoadingChoices -> LoadingScreen("Loading device choices")
-                else -> {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(20.dp)
-                ) {
-                    ExpressiveFilterBar(
-                        items = ContainerDeviceType.entries,
-                        selected = type,
-                        label = { it.label },
-                        onSelect = {
-                            type = it
-                            if (it != ContainerDeviceType.Gpu) gpu = ""
-                            if (it != ContainerDeviceType.Usb) usb = ""
-                            if (it != ContainerDeviceType.Pci) pci = ""
-                        }
+            },
+            content = {
+                when {
+                    state.isSaving -> JobProgressView(
+                        title = if (state.editingDeviceName == null) "Adding device" else "Saving device",
+                        description = null,
+                        progress = 0,
+                        indeterminate = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
+                    state.isLoadingChoices -> LoadingScreen("Loading device choices")
+                    else -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                            ExpressiveFilterBar(
+                                items = ContainerDeviceType.entries,
+                                selected = type,
+                                label = { it.label },
+                                onSelect = {
+                                    type = it
+                                    if (it != ContainerDeviceType.Gpu) gpu = ""
+                                    if (it != ContainerDeviceType.Usb) usb = ""
+                                    if (it != ContainerDeviceType.Pci) pci = ""
+                                }
+                            )
 
-                    ExpressiveSection(title = "Configuration", icon = Icons.Default.Devices) {
-                        ExpressiveInfoCard {
-                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                when (type) {
-                                    ContainerDeviceType.Disk -> {
-                                        ExpressiveChoiceField(
-                                            label = "Disk source",
-                                            value = diskSource,
-                                            placeholder = "Select disk",
-                                            onClick = { choicePicker = DeviceChoicePicker.Disk }
-                                        )
-                                        ExpressiveTextField(
-                                            value = destination,
-                                            onValueChange = { destination = it },
-                                            label = "Destination path"
-                                        )
-                                        ExpressiveToggleRow(
-                                            title = "Read-only",
-                                            description = "Mount the disk without write access",
-                                            checked = readOnly,
-                                            onCheckedChange = { readOnly = it }
-                                        )
-                                    }
-                                    ContainerDeviceType.Nic -> {
-                                        ExpressiveChoiceField(
-                                            label = "NIC type",
-                                            value = state.nicType,
-                                            placeholder = if (state.isLoadingNicChoices) "Loading types" else "Select type",
-                                            onClick = { nicTypePicker = true }
-                                        )
-                                        ExpressiveChoiceField(
-                                            label = "Network",
-                                            value = network,
-                                            placeholder = if (state.isLoadingNicChoices) "Loading networks" else "Select network",
-                                            onClick = { choicePicker = DeviceChoicePicker.Nic }
-                                        )
-                                    }
-                                    ContainerDeviceType.Gpu -> {
-                                        ExpressiveChoiceField(
-                                            label = "GPU type",
-                                            value = state.gpuType,
-                                            placeholder = "Select type",
-                                            onClick = { gpuTypePicker = true }
-                                        )
-                                        ExpressiveChoiceField(
-                                            label = "GPU",
-                                            value = gpu,
-                                            placeholder = if (state.isLoadingGpuChoices) "Loading GPUs" else "Select GPU",
-                                            onClick = { choicePicker = DeviceChoicePicker.Gpu }
-                                        )
-                                    }
-                                    ContainerDeviceType.Usb -> ExpressiveChoiceField(
-                                        label = "USB device",
-                                        value = usb,
-                                        placeholder = "Select USB device",
-                                        onClick = { choicePicker = DeviceChoicePicker.Usb }
+                            FormSection(title = "Configuration") {
+                            when (type) {
+                                ContainerDeviceType.Disk -> {
+                                    ExpressiveChoiceField(
+                                        label = "Disk source",
+                                        value = diskSource,
+                                        placeholder = "Select disk",
+                                        onClick = { choicePicker = DeviceChoicePicker.Disk }
                                     )
-                                    ContainerDeviceType.Pci -> ExpressiveChoiceField(
-                                        label = "PCI device",
-                                        value = pci,
-                                        placeholder = "Select PCI device",
-                                        onClick = { choicePicker = DeviceChoicePicker.Pci }
+                                    ExpressiveTextField(
+                                        value = destination,
+                                        onValueChange = { destination = it },
+                                        label = "Destination path"
                                     )
-                                    ContainerDeviceType.Cdrom -> {
-                                        ExpressiveTextField(
-                                            value = cdromSource,
-                                            onValueChange = { cdromSource = it },
-                                            label = "ISO path",
-                                            supportingText = { Text("Path to the ISO file on the server") },
-                                            trailingIcon = {
-                                                IconButton(onClick = { showCdromPicker = true }) {
-                                                    Icon(Icons.Default.FolderOpen, contentDescription = "Browse server files")
-                                                }
+                                    ExpressiveToggleRow(
+                                        title = "Read-only",
+                                        description = "Mount the disk without write access",
+                                        checked = readOnly,
+                                        onCheckedChange = { readOnly = it }
+                                    )
+                                }
+                                ContainerDeviceType.Nic -> {
+                                    ExpressiveChoiceField(
+                                        label = "NIC type",
+                                        value = state.nicType,
+                                        placeholder = if (state.isLoadingNicChoices) "Loading types" else "Select type",
+                                        onClick = { nicTypePicker = true }
+                                    )
+                                    ExpressiveChoiceField(
+                                        label = "Network",
+                                        value = network,
+                                        placeholder = if (state.isLoadingNicChoices) "Loading networks" else "Select network",
+                                        onClick = { choicePicker = DeviceChoicePicker.Nic }
+                                    )
+                                }
+                                ContainerDeviceType.Gpu -> {
+                                    ExpressiveChoiceField(
+                                        label = "GPU type",
+                                        value = state.gpuType,
+                                        placeholder = "Select type",
+                                        onClick = { gpuTypePicker = true }
+                                    )
+                                    ExpressiveChoiceField(
+                                        label = "GPU",
+                                        value = gpu,
+                                        placeholder = if (state.isLoadingGpuChoices) "Loading GPUs" else "Select GPU",
+                                        onClick = { choicePicker = DeviceChoicePicker.Gpu }
+                                    )
+                                }
+                                ContainerDeviceType.Usb -> ExpressiveChoiceField(
+                                    label = "USB device",
+                                    value = usb,
+                                    placeholder = "Select USB device",
+                                    onClick = { choicePicker = DeviceChoicePicker.Usb }
+                                )
+                                ContainerDeviceType.Pci -> ExpressiveChoiceField(
+                                    label = "PCI device",
+                                    value = pci,
+                                    placeholder = "Select PCI device",
+                                    onClick = { choicePicker = DeviceChoicePicker.Pci }
+                                )
+                                ContainerDeviceType.Cdrom -> {
+                                    ExpressiveTextField(
+                                        value = cdromSource,
+                                        onValueChange = { cdromSource = it },
+                                        label = "ISO path",
+                                        supportingText = { Text("Path to the ISO file on the server") },
+                                        trailingIcon = {
+                                            IconButton(onClick = { showCdromPicker = true }) {
+                                                Icon(Icons.Default.FolderOpen, contentDescription = "Browse server files")
                                             }
+                                        }
+                                    )
+                                    ExpressiveTextField(
+                                        value = bootPriority,
+                                        onValueChange = { bootPriority = it },
+                                        label = "Boot priority",
+                                        placeholder = "Optional"
+                                    )
+                                    ExpressiveToggleRow(
+                                        title = "Read-only",
+                                        description = "Mount the ISO without write access",
+                                        checked = readOnly,
+                                        onCheckedChange = { readOnly = it }
+                                    )
+                                }
+                                ContainerDeviceType.Tpm -> ExpressiveTextField(
+                                    value = tpmPath,
+                                    onValueChange = { tpmPath = it },
+                                    label = "TPM device path"
+                                )
+                                ContainerDeviceType.Proxy -> {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        ExpressiveTextField(
+                                            value = sourceProtocol,
+                                            onValueChange = { sourceProtocol = it },
+                                            label = "Source protocol",
+                                            modifier = Modifier.weight(1f)
                                         )
                                         ExpressiveTextField(
-                                            value = bootPriority,
-                                            onValueChange = { bootPriority = it },
-                                            label = "Boot priority",
-                                            placeholder = "Optional"
-                                        )
-                                        ExpressiveToggleRow(
-                                            title = "Read-only",
-                                            description = "Mount the ISO without write access",
-                                            checked = readOnly,
-                                            onCheckedChange = { readOnly = it }
+                                            value = sourcePort,
+                                            onValueChange = { sourcePort = it },
+                                            label = "Source port",
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            modifier = Modifier.weight(1f)
                                         )
                                     }
-                                    ContainerDeviceType.Tpm -> ExpressiveTextField(
-                                        value = tpmPath,
-                                        onValueChange = { tpmPath = it },
-                                        label = "TPM device path"
-                                    )
-                                    ContainerDeviceType.Proxy -> {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            ExpressiveTextField(
-                                                value = sourceProtocol,
-                                                onValueChange = { sourceProtocol = it },
-                                                label = "Source protocol",
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ExpressiveTextField(
-                                                value = sourcePort,
-                                                onValueChange = { sourcePort = it },
-                                                label = "Source port",
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            ExpressiveTextField(
-                                                value = destinationProtocol,
-                                                onValueChange = { destinationProtocol = it },
-                                                label = "Dest protocol",
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ExpressiveTextField(
-                                                value = destinationPort,
-                                                onValueChange = { destinationPort = it },
-                                                label = "Dest port",
-                                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        ExpressiveTextField(
+                                            value = destinationProtocol,
+                                            onValueChange = { destinationProtocol = it },
+                                            label = "Dest protocol",
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        ExpressiveTextField(
+                                            value = destinationPort,
+                                            onValueChange = { destinationPort = it },
+                                            label = "Dest port",
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            modifier = Modifier.weight(1f)
+                                        )
                                     }
                                 }
+                            }
                             }
                         }
                     }
                 }
             }
-            }
-        }
+        )
     }
 
     if (showCdromPicker) {
@@ -455,4 +425,23 @@ private enum class DeviceChoicePicker(val title: String) {
     Nic("Choose network"),
     Usb("Choose USB device"),
     Pci("Choose PCI device")
+}
+
+@Composable
+private fun FormSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content
+        )
+    }
 }
