@@ -2,7 +2,6 @@ package com.imnotndesh.truehub.ui.homepage.instancesettings.general
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -38,7 +36,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -58,8 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -117,16 +114,16 @@ fun GeneralSystemSettingsEditScreen(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) { data -> Snackbar(snackbarData = data) } },
-        bottomBar = {
-            if (config != null) {
-                Surface(
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surface
-                ) {
+    ) { _ ->
+        CollapsingScreen(
+            title = "Edit General Settings",
+            subtitle = "Modify system general configuration",
+            onBack = onNavigateBack,
+            modifier = Modifier.fillMaxSize(),
+            bottomBar = if (config != null) {
+                {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         OutlinedButton(
@@ -136,7 +133,7 @@ fun GeneralSystemSettingsEditScreen(
                             enabled = !uiState.isSaving
                         ) {
                             Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text("Discard", fontWeight = FontWeight.SemiBold)
                         }
                         Button(
@@ -169,211 +166,173 @@ fun GeneralSystemSettingsEditScreen(
                                 )
                             } else {
                                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text("Save Changes")
                             }
                         }
                     }
                 }
-            }
-        }
-    ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
-            UnifiedScreenHeader(
-                title = "Edit General Settings",
-                subtitle = "Modify system general configuration",
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = null,
-                onDismissError = {},
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-            when {
-                uiState.isLoading -> LoadingScreen("Loading settings...")
-                config != null -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                    ) {
+            } else {
+                null
+            },
+            content = {
+                when {
+                    uiState.isLoading -> {
+                        Column(Modifier.fillMaxWidth().height(320.dp)) {
+                            LoadingScreen("Loading settings...")
+                        }
+                    }
+                    config != null -> {
                         if (uiState.checkinWaiting != null) {
-                            item { RollbackInfoBanner(seconds = uiState.checkinWaiting!!, onCheckIn = { vm.doCheckin() }) }
-                        }
-
-                        item {
-                            ExpressiveSection(title = "Web Interface", icon = Icons.Default.Visibility) {
-                                ExpressiveInfoCard {
-                                    OutlinedTextField(
-                                        value = uiPort,
-                                        onValueChange = { uiPort = it },
-                                        label = { Text("HTTP Port") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    OutlinedTextField(
-                                        value = uiHttpsPort,
-                                        onValueChange = { uiHttpsPort = it },
-                                        label = { Text("HTTPS Port") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow(
-                                        label = "HTTPS Redirect",
-                                        description = "Redirect HTTP traffic to HTTPS",
-                                        checked = uiHttpsRedirect,
-                                        onCheckedChange = { uiHttpsRedirect = it }
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    OutlinedTextField(
-                                        value = selectedHttpsProtocols,
-                                        onValueChange = { selectedHttpsProtocols = it },
-                                        label = { Text("HTTPS Protocols") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
-                                        supportingText = { Text("e.g. TLSv1.2, TLSv1.3") }
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow(
-                                        label = "Console Messages",
-                                        description = "Show console messages on the UI",
-                                        checked = uiConsoleMsg,
-                                        onCheckedChange = { uiConsoleMsg = it }
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    OutlinedTextField(
-                                        value = uiXFrameOptions,
-                                        onValueChange = { uiXFrameOptions = it },
-                                        label = { Text("X-Frame-Options") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
-                                        supportingText = { Text("SAMEORIGIN, DENY, or ALLOWALL") }
-                                    )
-                                }
+                            ExpressiveSection(title = "Rollback Pending", icon = Icons.Default.Info) {
+                                RollbackInfoBanner(seconds = uiState.checkinWaiting!!, onCheckIn = { vm.doCheckin() })
                             }
                         }
 
-                        item {
-                            ExpressiveSection(title = "Network Addresses", icon = Icons.Default.SettingsEthernet) {
-                                ExpressiveInfoCard {
-                                    OutlinedTextField(
-                                        value = uiAddressText,
-                                        onValueChange = { uiAddressText = it },
-                                        label = { Text("IPv4 Addresses") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
-                                        supportingText = { Text("Comma separated. Leave empty for all (0.0.0.0)") }
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    OutlinedTextField(
-                                        value = uiV6AddressText,
-                                        onValueChange = { uiV6AddressText = it },
-                                        label = { Text("IPv6 Addresses") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
-                                        supportingText = { Text("Comma separated. Leave empty for all (::)") }
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    OutlinedTextField(
-                                        value = uiAllowlistText,
-                                        onValueChange = { uiAllowlistText = it },
-                                        label = { Text("Allow List") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
-                                        supportingText = { Text("IPs allowed to access the web interface") }
-                                    )
-                                }
-                            }
+                        ExpressiveSection(title = "Web Interface", icon = Icons.Default.Visibility) {
+                            OutlinedTextField(
+                                value = uiPort,
+                                onValueChange = { uiPort = it },
+                                label = { Text("HTTP Port") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = uiHttpsPort,
+                                onValueChange = { uiHttpsPort = it },
+                                label = { Text("HTTPS Port") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow(
+                                label = "HTTPS Redirect",
+                                description = "Redirect HTTP traffic to HTTPS",
+                                checked = uiHttpsRedirect,
+                                onCheckedChange = { uiHttpsRedirect = it }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = selectedHttpsProtocols,
+                                onValueChange = { selectedHttpsProtocols = it },
+                                label = { Text("HTTPS Protocols") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                supportingText = { Text("e.g. TLSv1.2, TLSv1.3") }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow(
+                                label = "Console Messages",
+                                description = "Show console messages on the UI",
+                                checked = uiConsoleMsg,
+                                onCheckedChange = { uiConsoleMsg = it }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = uiXFrameOptions,
+                                onValueChange = { uiXFrameOptions = it },
+                                label = { Text("X-Frame-Options") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                supportingText = { Text("SAMEORIGIN, DENY, or ALLOWALL") }
+                            )
                         }
 
-                        item {
-                            ExpressiveSection(title = "Localization", icon = Icons.Default.Language) {
-                                ExpressiveInfoCard {
-                                    SearchableDropdown(
-                                        label = "Timezone",
-                                        selectedKey = selectedTimezone,
-                                        choices = uiState.timezoneChoices,
-                                        isLoading = uiState.timezoneChoices.isEmpty() && uiState.isLoading,
-                                        onSelected = { selectedTimezone = it }
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    SearchableDropdown(
-                                        label = "Keyboard Map",
-                                        selectedKey = selectedKbdMap,
-                                        choices = uiState.kbdmapChoices,
-                                        isLoading = uiState.kbdmapChoices.isEmpty() && uiState.isLoading,
-                                        onSelected = { selectedKbdMap = it }
-                                    )
-                                }
-                            }
+                        ExpressiveSection(title = "Network Addresses", icon = Icons.Default.SettingsEthernet) {
+                            OutlinedTextField(
+                                value = uiAddressText,
+                                onValueChange = { uiAddressText = it },
+                                label = { Text("IPv4 Addresses") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                supportingText = { Text("Comma separated. Leave empty for all (0.0.0.0)") }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = uiV6AddressText,
+                                onValueChange = { uiV6AddressText = it },
+                                label = { Text("IPv6 Addresses") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                supportingText = { Text("Comma separated. Leave empty for all (::)") }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = uiAllowlistText,
+                                onValueChange = { uiAllowlistText = it },
+                                label = { Text("Allow List") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                supportingText = { Text("IPs allowed to access the web interface") }
+                            )
                         }
 
-                        item {
-                            ExpressiveSection(title = "Other", icon = Icons.Default.Security) {
-                                ExpressiveInfoCard {
-                                    ToggleRow(
-                                        label = "DS Auth",
-                                        description = "Directory services authentication",
-                                        checked = dsAuth,
-                                        onCheckedChange = { dsAuth = it }
-                                    )
-                                }
-                            }
+                        ExpressiveSection(title = "Localization", icon = Icons.Default.Language) {
+                            SearchableDropdown(
+                                label = "Timezone",
+                                selectedKey = selectedTimezone,
+                                choices = uiState.timezoneChoices,
+                                isLoading = uiState.timezoneChoices.isEmpty() && uiState.isLoading,
+                                onSelected = { selectedTimezone = it }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            SearchableDropdown(
+                                label = "Keyboard Map",
+                                selectedKey = selectedKbdMap,
+                                choices = uiState.kbdmapChoices,
+                                isLoading = uiState.kbdmapChoices.isEmpty() && uiState.isLoading,
+                                onSelected = { selectedKbdMap = it }
+                            )
                         }
 
-                        item { Spacer(modifier = Modifier.height(8.dp)) }
+                        ExpressiveSection(title = "Other", icon = Icons.Default.Security) {
+                            ToggleRow(
+                                label = "DS Auth",
+                                description = "Directory services authentication",
+                                checked = dsAuth,
+                                onCheckedChange = { dsAuth = it }
+                            )
+                        }
                     }
                 }
             }
-        }
+        )
     }
 }
 
 @Composable
 private fun RollbackInfoBanner(seconds: Int, onCheckIn: () -> Unit) {
-    ExpressiveSection(title = "Rollback Pending", icon = Icons.Default.Info) {
-        androidx.compose.material3.Card(
-            colors = androidx.compose.material3.CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
-            ),
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "UI changes require a restart",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                    Text(
-                        "Automatic rollback in ${seconds}s if unreachable.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = onCheckIn, shape = RoundedCornerShape(12.dp)) {
-                    Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Check in", style = MaterialTheme.typography.labelSmall)
-                }
-            }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                "UI changes require a restart",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                "Automatic rollback in ${seconds}s if unreachable.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        OutlinedButton(onClick = onCheckIn, shape = RoundedCornerShape(12.dp)) {
+            Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text("Check in", style = MaterialTheme.typography.labelSmall)
         }
     }
 }

@@ -1,24 +1,17 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.globalvirt
-import com.imnotndesh.truehub.ui.adaptive.InfoCardGrid
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -35,23 +28,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Virt
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceSheet
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
-import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 import com.imnotndesh.truehub.ui.components.expressive.JobProgressView
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerSheet
@@ -69,135 +56,107 @@ fun GlobalVirtSettingsScreen(
     var showEditor by remember { mutableStateOf(false) }
 
     Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Global Virt settings",
-                subtitle = "Virtualization storage and networking",
-                isLoading = state.isLoading,
-                isRefreshing = state.isRefreshing,
-                error = state.error,
-                onDismissError = viewModel::clearError,
-                manager = manager,
-                onBackPressed = onNavigateBack,
-                trailingActions = {
-                    ExpressiveIconButton(
-                        onClick = { showEditor = true },
-                        icon = Icons.Default.Edit,
-                        contentDescription = "Edit global Virt settings",
-                        enabled = state.config != null && !state.isSaving,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                }
-            )
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            val config = state.config
-            when {
-                state.isSaving -> {
-                    JobProgressView(
-                        title = "Updating global settings",
-                        description = state.saveJob?.progress?.description?.takeIf { it.isNotBlank() }
-                            ?: "Applying virtualization configuration",
-                        progress = state.saveJob?.progress?.percent ?: 0,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                state.isLoading && config == null -> LoadingScreen("Loading Virt settings")
-                config == null -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = state.error ?: "Global Virt settings are unavailable",
-                            color = MaterialTheme.colorScheme.error
+        containerColor = MaterialTheme.colorScheme.background,
+    ) { _ ->
+        CollapsingScreen(
+            title = "Global Virt settings",
+            subtitle = "Virtualization storage and networking",
+            onBack = onNavigateBack,
+            error = state.error,
+            onDismissError = viewModel::clearError,
+            onRefresh = viewModel::refresh,
+            refreshing = state.isRefreshing,
+            modifier = Modifier.fillMaxSize(),
+            headerTrailing = {
+                ExpressiveIconButton(
+                    onClick = { showEditor = true },
+                    icon = Icons.Default.Edit,
+                    contentDescription = "Edit global Virt settings",
+                    enabled = state.config != null && !state.isSaving
+                )
+            },
+            content = {
+                val config = state.config
+                when {
+                    state.isSaving -> {
+                        JobProgressView(
+                            title = "Updating global settings",
+                            description = state.saveJob?.progress?.description?.takeIf { it.isNotBlank() }
+                                ?: "Applying virtualization configuration",
+                            progress = state.saveJob?.progress?.percent ?: 0,
+                            modifier = Modifier.fillMaxWidth().height(320.dp)
                         )
-                        Button(onClick = viewModel::load, modifier = Modifier.padding(top = 16.dp)) {
-                            Text("Retry")
+                    }
+                    state.isLoading && config == null -> {
+                        Column(Modifier.fillMaxWidth().height(320.dp)) {
+                            LoadingScreen("Loading Virt settings")
                         }
                     }
-                }
-                else -> {
-                    PullToRefreshContent(
-                        isRefreshing = state.isRefreshing,
-                        onRefresh = viewModel::refresh,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        InfoCardGrid(modifier = Modifier.fillMaxSize()) {
-                            item {
-                            ExpressiveSection(title = "Storage", icon = Icons.Default.Storage) {
-                                ExpressiveInfoCard {
-                                    InfoRow(label = "Default pool", value = config.pool ?: "None")
-                                    ExpressiveDivider()
-                                    InfoRow(label = "Dataset", value = config.dataset ?: "Not configured")
-                                    ExpressiveDivider()
-                                    InfoRow(
-                                        label = "Storage pools",
-                                        value = config.storagePools?.joinToString(", ")?.ifBlank { null } ?: "None"
-                                    )
-                                    ExpressiveDivider()
-                                    InfoRow(label = "State", value = config.state ?: "Unknown")
-                                }
-                            }
-                            }
-
-                            item {
-                            ExpressiveSection(title = "Networking", icon = Icons.Default.Cloud) {
-                                ExpressiveInfoCard {
-                                    InfoRow(label = "Bridge", value = config.bridge ?: "Automatic")
-                                    ExpressiveDivider()
-                                    InfoRow(label = "IPv4 network", value = config.v4Network ?: "Default")
-                                    ExpressiveDivider()
-                                    InfoRow(label = "IPv6 network", value = config.v6Network ?: "Default")
-                                    state.bridgeNetwork?.let { network ->
-                                        network.ipv4Address?.let {
-                                            ExpressiveDivider()
-                                            InfoRow(label = "Bridge IPv4", value = it)
-                                        }
-                                        network.ipv4Nat?.let {
-                                            ExpressiveDivider()
-                                            InfoRow(label = "IPv4 NAT", value = if (it) "Enabled" else "Disabled")
-                                        }
-                                        network.ipv6Address?.let {
-                                            ExpressiveDivider()
-                                            InfoRow(label = "Bridge IPv6", value = it)
-                                        }
-                                        network.ipv6Nat?.let {
-                                            ExpressiveDivider()
-                                            InfoRow(label = "IPv6 NAT", value = if (it) "Enabled" else "Disabled")
-                                        }
-                                    }
-                                }
-                            }
-                            }
-
-                            item {
-                            ExpressiveSection(title = "About", icon = Icons.Default.Info) {
-                                ExpressiveInfoCard {
-                                    Text(
-                                        text = "These settings control where container and VM data is stored " +
-                                            "and which network bridge they use. A null pool disables the " +
-                                            "virtualization service; an automatic bridge is created when needed.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
+                    config == null -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                text = state.error ?: "Global Virt settings are unavailable",
+                                color = MaterialTheme.colorScheme.error
+                            )
+                            Button(onClick = viewModel::load) {
+                                Text("Retry")
                             }
                         }
+                    }
+                    else -> {
+                        SectionLabel("Storage")
+                        InfoRow(label = "Default pool", value = config.pool ?: "None")
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        InfoRow(label = "Dataset", value = config.dataset ?: "Not configured")
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        InfoRow(
+                            label = "Storage pools",
+                            value = config.storagePools?.joinToString(", ")?.ifBlank { null } ?: "None"
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        InfoRow(label = "State", value = config.state ?: "Unknown")
+
+                        SectionLabel("Networking")
+                        InfoRow(label = "Bridge", value = config.bridge ?: "Automatic")
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        InfoRow(label = "IPv4 network", value = config.v4Network ?: "Default")
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        InfoRow(label = "IPv6 network", value = config.v6Network ?: "Default")
+                        state.bridgeNetwork?.let { network ->
+                            network.ipv4Address?.let {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                InfoRow(label = "Bridge IPv4", value = it)
+                            }
+                            network.ipv4Nat?.let {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                InfoRow(label = "IPv4 NAT", value = if (it) "Enabled" else "Disabled")
+                            }
+                            network.ipv6Address?.let {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                InfoRow(label = "Bridge IPv6", value = it)
+                            }
+                            network.ipv6Nat?.let {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                                InfoRow(label = "IPv6 NAT", value = if (it) "Enabled" else "Disabled")
+                            }
+                        }
+
+                        SectionLabel("About")
+                        Text(
+                            text = "These settings control where container and VM data is stored " +
+                                "and which network bridge they use. A null pool disables the " +
+                                "virtualization service; an automatic bridge is created when needed.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
-        }
+        )
     }
 
     if (showEditor && state.config != null) {
@@ -214,6 +173,38 @@ fun GlobalVirtSettingsScreen(
                 showEditor = false
                 viewModel.update(pool, bridge, pools, v4, v6)
             }
+        )
+    }
+}
+
+@Composable
+private fun SectionLabel(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+    )
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.Top
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.4f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(0.6f)
         )
     }
 }

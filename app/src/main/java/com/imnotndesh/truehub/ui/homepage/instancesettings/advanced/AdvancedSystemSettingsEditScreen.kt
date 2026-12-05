@@ -2,7 +2,6 @@ package com.imnotndesh.truehub.ui.homepage.instancesettings.advanced
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -43,7 +41,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -62,8 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -136,16 +133,16 @@ fun AdvancedSystemSettingsEditScreen(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) { data -> Snackbar(snackbarData = data) } },
-        bottomBar = {
-            if (config != null) {
-                Surface(
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surface
-                ) {
+    ) { _ ->
+        CollapsingScreen(
+            title = "Edit Advanced Settings",
+            subtitle = "Modify system advanced configuration",
+            onBack = onNavigateBack,
+            modifier = Modifier.fillMaxSize(),
+            bottomBar = if (config != null) {
+                {
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         OutlinedButton(
@@ -155,7 +152,7 @@ fun AdvancedSystemSettingsEditScreen(
                             enabled = !uiState.isSaving
                         ) {
                             Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
+                            Spacer(Modifier.width(8.dp))
                             Text("Discard", fontWeight = FontWeight.SemiBold)
                         }
                         Button(
@@ -198,224 +195,182 @@ fun AdvancedSystemSettingsEditScreen(
                                 )
                             } else {
                                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text("Save Changes")
                             }
                         }
                     }
                 }
-            }
-        }
-    ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
-            UnifiedScreenHeader(
-                title = "Edit Advanced Settings",
-                subtitle = "Modify system advanced configuration",
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = null,
-                onDismissError = {},
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-            when {
-                uiState.isLoading -> LoadingScreen("Loading advanced settings...")
-                config != null -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                    ) {
-                        item {
-                            ExpressiveSection(title = "Console & Serial", icon = Icons.Default.Menu) {
-                                ExpressiveInfoCard {
-                                    ToggleRow("Console Menu", "Show console menu on boot", consolemenu) { consolemenu = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow("Console Messages", "Show console messages on display", consolemsg) { consolemsg = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow("Serial Console", "Enable serial console access", serialconsole) { serialconsole = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    SearchableDropdown(
-                                        label = "Serial Port",
-                                        selectedKey = selectedSerialPort,
-                                        choices = uiState.serialPortChoices,
-                                        isLoading = uiState.serialPortChoices.isEmpty() && uiState.isLoading,
-                                        onSelected = { selectedSerialPort = it }
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    SearchableDropdown(
-                                        label = "Serial Speed",
-                                        selectedKey = selectedSerialSpeed,
-                                        choices = serialSpeedOptions,
-                                        isLoading = false,
-                                        onSelected = { selectedSerialSpeed = it }
-                                    )
-                                }
-                            }
+            } else {
+                null
+            },
+            content = {
+                when {
+                    uiState.isLoading -> {
+                        Column(Modifier.fillMaxWidth().height(320.dp)) {
+                            LoadingScreen("Loading advanced settings...")
+                        }
+                    }
+                    config != null -> {
+                        ExpressiveSection(title = "Console & Serial", icon = Icons.Default.Menu) {
+                            ToggleRow("Console Menu", "Show console menu on boot", consolemenu) { consolemenu = it }
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow("Console Messages", "Show console messages on display", consolemsg) { consolemsg = it }
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow("Serial Console", "Enable serial console access", serialconsole) { serialconsole = it }
+                            Spacer(Modifier.height(12.dp))
+                            SearchableDropdown(
+                                label = "Serial Port",
+                                selectedKey = selectedSerialPort,
+                                choices = uiState.serialPortChoices,
+                                isLoading = uiState.serialPortChoices.isEmpty() && uiState.isLoading,
+                                onSelected = { selectedSerialPort = it }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            SearchableDropdown(
+                                label = "Serial Speed",
+                                selectedKey = selectedSerialSpeed,
+                                choices = serialSpeedOptions,
+                                isLoading = false,
+                                onSelected = { selectedSerialSpeed = it }
+                            )
                         }
 
-                        item {
-                            ExpressiveSection(title = "Kernel & Debug", icon = Icons.Default.BugReport) {
-                                ExpressiveInfoCard {
-                                    ToggleRow("Debug Kernel", "Enable debug kernel settings", debugkernel) { debugkernel = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow("Kdump", "Enable kernel crash dumps", kdumpEnabled) { kdumpEnabled = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow("Autotune", "Automatically tune system settings", autotune) { autotune = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow("Advanced Mode", "Show advanced options in UI", advancedmode) { advancedmode = it }
-                                    Spacer(Modifier.height(12.dp))
+                        ExpressiveSection(title = "Kernel & Debug", icon = Icons.Default.BugReport) {
+                            ToggleRow("Debug Kernel", "Enable debug kernel settings", debugkernel) { debugkernel = it }
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow("Kdump", "Enable kernel crash dumps", kdumpEnabled) { kdumpEnabled = it }
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow("Autotune", "Automatically tune system settings", autotune) { autotune = it }
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow("Advanced Mode", "Show advanced options in UI", advancedmode) { advancedmode = it }
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = kernelExtraOptions,
+                                onValueChange = { kernelExtraOptions = it },
+                                label = { Text("Extra Kernel Options") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = false,
+                                minLines = 2,
+                                shape = RoundedCornerShape(12.dp)
+                            )
+                        }
+
+                        ExpressiveSection(title = "Syslog", icon = Icons.Default.Dns) {
+                            ToggleRow("FQDN in Syslog", "Include fully-qualified domain name", fqdnSyslog) { fqdnSyslog = it }
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow("Syslog Audit", "Enable audit logging to syslog", syslogAudit) { syslogAudit = it }
+                            Spacer(Modifier.height(12.dp))
+                            SearchableDropdown(
+                                label = "Syslog Level",
+                                selectedKey = selectedSyslogLevel,
+                                choices = syslogLevelOptions,
+                                isLoading = false,
+                                onSelected = { selectedSyslogLevel = it }
+                            )
+                            Spacer(Modifier.height(16.dp))
+                            Text(
+                                "Syslog Servers",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            syslogServers.forEachIndexed { index, server ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
                                     OutlinedTextField(
-                                        value = kernelExtraOptions,
-                                        onValueChange = { kernelExtraOptions = it },
-                                        label = { Text("Extra Kernel Options") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = false,
-                                        minLines = 2,
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        item {
-                            ExpressiveSection(title = "Syslog", icon = Icons.Default.Dns) {
-                                ExpressiveInfoCard {
-                                    ToggleRow("FQDN in Syslog", "Include fully-qualified domain name", fqdnSyslog) { fqdnSyslog = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow("Syslog Audit", "Enable audit logging to syslog", syslogAudit) { syslogAudit = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    SearchableDropdown(
-                                        label = "Syslog Level",
-                                        selectedKey = selectedSyslogLevel,
-                                        choices = syslogLevelOptions,
-                                        isLoading = false,
-                                        onSelected = { selectedSyslogLevel = it }
-                                    )
-                                    Spacer(Modifier.height(16.dp))
-                                    Text(
-                                        "Syslog Servers",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Spacer(Modifier.height(8.dp))
-                                    syslogServers.forEachIndexed { index, server ->
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            OutlinedTextField(
-                                                value = server.host,
-                                                onValueChange = { newHost -> syslogServers[index] = server.copy(host = newHost) },
-                                                label = { Text("Host:Port") },
-                                                modifier = Modifier.weight(1f),
-                                                singleLine = true,
-                                                shape = RoundedCornerShape(12.dp),
-                                                placeholder = { Text("syslog.example.com:514") }
-                                            )
-                                            IconButton(
-                                                onClick = { syslogServers.removeAt(index) },
-                                                enabled = syslogServers.size > 1
-                                            ) {
-                                                Icon(Icons.Default.Close, "Remove", tint = MaterialTheme.colorScheme.error)
-                                            }
-                                        }
-                                    }
-                                    OutlinedButton(
-                                        onClick = { syslogServers.add(System.SyslogServer(host = "", transport = "UDP")) },
+                                        value = server.host,
+                                        onValueChange = { newHost -> syslogServers[index] = server.copy(host = newHost) },
+                                        label = { Text("Host:Port") },
+                                        modifier = Modifier.weight(1f),
+                                        singleLine = true,
                                         shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.fillMaxWidth()
+                                        placeholder = { Text("syslog.example.com:514") }
+                                    )
+                                    IconButton(
+                                        onClick = { syslogServers.removeAt(index) },
+                                        enabled = syslogServers.size > 1
                                     ) {
-                                        Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("Add Server")
+                                        Icon(Icons.Default.Close, "Remove", tint = MaterialTheme.colorScheme.error)
                                     }
                                 }
                             }
-                        }
-
-                        item {
-                            ExpressiveSection(title = "Messaging", icon = Icons.Default.Mail) {
-                                ExpressiveInfoCard {
-                                    OutlinedTextField(
-                                        value = loginBanner,
-                                        onValueChange = { loginBanner = it },
-                                        label = { Text("Login Banner") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = false,
-                                        minLines = 2,
-                                        shape = RoundedCornerShape(12.dp),
-                                        supportingText = { Text("Shown before login") }
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    OutlinedTextField(
-                                        value = motd,
-                                        onValueChange = { motd = it },
-                                        label = { Text("Message of the Day") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = false,
-                                        minLines = 2,
-                                        shape = RoundedCornerShape(12.dp),
-                                        supportingText = { Text("Shown after login") }
-                                    )
-                                }
+                            OutlinedButton(
+                                onClick = { syslogServers.add(System.SyslogServer(host = "", transport = "UDP")) },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Add Server")
                             }
                         }
 
-                        item {
-                            ExpressiveSection(title = "Crash Reporting", icon = Icons.Default.Report) {
-                                ExpressiveInfoCard {
-                                    ToggleRow("Traceback", "Show traceback on errors", traceback) { traceback = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow("Upload Crashes", "Automatically upload crash reports", uploadcrash) { uploadcrash = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    ToggleRow("Anonymous Stats", "Collect anonymous usage statistics", anonstats) { anonstats = it }
-                                }
-                            }
+                        ExpressiveSection(title = "Messaging", icon = Icons.Default.Mail) {
+                            OutlinedTextField(
+                                value = loginBanner,
+                                onValueChange = { loginBanner = it },
+                                label = { Text("Login Banner") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = false,
+                                minLines = 2,
+                                shape = RoundedCornerShape(12.dp),
+                                supportingText = { Text("Shown before login") }
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = motd,
+                                onValueChange = { motd = it },
+                                label = { Text("Message of the Day") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = false,
+                                minLines = 2,
+                                shape = RoundedCornerShape(12.dp),
+                                supportingText = { Text("Shown after login") }
+                            )
                         }
 
-                        item {
-                            ExpressiveSection(title = "Power", icon = Icons.Default.PowerSettingsNew) {
-                                ExpressiveInfoCard {
-                                    ToggleRow("Power Daemon", "Enable power management daemon", powerdaemon) { powerdaemon = it }
-                                    Spacer(Modifier.height(12.dp))
-                                    OutlinedTextField(
-                                        value = bootScrub,
-                                        onValueChange = { bootScrub = it },
-                                        label = { Text("Boot Scrub Interval (days)") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        shape = RoundedCornerShape(12.dp)
-                                    )
-                                }
-                            }
+                        ExpressiveSection(title = "Crash Reporting", icon = Icons.Default.Report) {
+                            ToggleRow("Traceback", "Show traceback on errors", traceback) { traceback = it }
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow("Upload Crashes", "Automatically upload crash reports", uploadcrash) { uploadcrash = it }
+                            Spacer(Modifier.height(12.dp))
+                            ToggleRow("Anonymous Stats", "Collect anonymous usage statistics", anonstats) { anonstats = it }
                         }
 
-                        item {
-                            ExpressiveSection(title = "Storage", icon = Icons.Default.SdStorage) {
-                                ExpressiveInfoCard {
-                                    OutlinedTextField(
-                                        value = overprovision,
-                                        onValueChange = { overprovision = it },
-                                        label = { Text("Overprovision (GB)") },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                        shape = RoundedCornerShape(12.dp),
-                                        supportingText = { Text("Leave empty for default") }
-                                    )
-                                }
-                            }
+                        ExpressiveSection(title = "Power", icon = Icons.Default.PowerSettingsNew) {
+                            ToggleRow("Power Daemon", "Enable power management daemon", powerdaemon) { powerdaemon = it }
+                            Spacer(Modifier.height(12.dp))
+                            OutlinedTextField(
+                                value = bootScrub,
+                                onValueChange = { bootScrub = it },
+                                label = { Text("Boot Scrub Interval (days)") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(12.dp)
+                            )
                         }
 
-                        item { Spacer(modifier = Modifier.height(8.dp)) }
+                        ExpressiveSection(title = "Storage", icon = Icons.Default.SdStorage) {
+                            OutlinedTextField(
+                                value = overprovision,
+                                onValueChange = { overprovision = it },
+                                label = { Text("Overprovision (GB)") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true,
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                shape = RoundedCornerShape(12.dp),
+                                supportingText = { Text("Leave empty for default") }
+                            )
+                        }
                     }
                 }
             }
-        }
+        )
     }
 }
 

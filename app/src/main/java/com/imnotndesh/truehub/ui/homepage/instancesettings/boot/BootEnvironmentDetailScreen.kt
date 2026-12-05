@@ -1,7 +1,4 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.boot
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
-import com.imnotndesh.truehub.ui.adaptive.InfoCardGrid
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -14,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -50,9 +46,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.InfoRow
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
 
@@ -83,114 +78,68 @@ fun BootEnvironmentDetailScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Boot Environment",
-                subtitle = environmentId,
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = uiState.error,
-                onDismissError = { vm.clearError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        }
-    ) { innerPadding ->
-        when {
-            uiState.isLoading && environment == null ->
-                LoadingScreen("Loading environment...")
-            environment != null ->
-                PullToRefreshContent(
-                    isRefreshing = uiState.isRefreshing,
-                    onRefresh = { vm.refresh() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
-                ) {
-                    InfoCardGrid(modifier = Modifier.fillMaxSize()) {
-                    item {
-                        val isActive = environment.active == true
-                        DetailHeroCard(
-                            title = environment.id ?: "",
-                            leading = {
-                                DetailHeroIcon(
-                                    icon = Icons.Default.PowerSettingsNew,
-                                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    ) { _ ->
+        CollapsingScreen(
+            title = "Boot Environment",
+            subtitle = environmentId,
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { vm.clearError() },
+            onRefresh = { vm.refresh() },
+            refreshing = uiState.isRefreshing,
+            modifier = Modifier.fillMaxSize(),
+            content = {
+                when {
+                    uiState.isLoading && environment == null -> {
+                        Column(Modifier.fillMaxWidth().height(320.dp)) {
+                            LoadingScreen("Loading environment...")
+                        }
+                    }
+                    environment != null -> {
+                        ExpressiveSection(title = "Details", icon = Icons.Default.Storage) {
+                            InfoRow("ID", environment.id ?: "—")
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Dataset", environment.dataset ?: "—")
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Created", environment.created ?: "—")
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Used", environment.used ?: "—")
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Used Bytes", formatBytes(environment.usedBytes))
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Activated for next boot", booleanLabel(environment.activated))
+                        }
+
+                        ExpressiveSection(title = "State", icon = Icons.Default.PowerSettingsNew) {
+                            InfoRow("Active", booleanLabel(environment.active))
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Can Activate", booleanLabel(environment.canActivate))
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .toggleable(
+                                        value = environment.keep == true,
+                                        enabled = !uiState.isActing,
+                                        role = Role.Switch,
+                                        onValueChange = { value -> vm.keep(environmentId, value) }
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Keep (protect from deletion)",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Switch(
+                                    checked = environment.keep == true,
+                                    enabled = !uiState.isActing,
+                                    onCheckedChange = null
                                 )
                             }
-                        )
-                    }
-
-                    item {
-                        ExpressiveSection(title = "Details", icon = Icons.Default.Storage) {
-                            androidx.compose.material3.Card(
-                                shape = RoundedCornerShape(24.dp),
-                                colors = androidx.compose.material3.CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(20.dp)) {
-                                    InfoRow("ID", environment.id ?: "—")
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Dataset", environment.dataset ?: "—")
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Created", environment.created ?: "—")
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Used", environment.used ?: "—")
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Used Bytes", formatBytes(environment.usedBytes))
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Activated for next boot", booleanLabel(environment.activated))
-                                }
-                            }
                         }
-                    }
 
-                    item {
-                        ExpressiveSection(title = "State", icon = Icons.Default.PowerSettingsNew) {
-                            androidx.compose.material3.Card(
-                                shape = RoundedCornerShape(24.dp),
-                                colors = androidx.compose.material3.CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                                ),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Column(modifier = Modifier.padding(20.dp)) {
-                                    InfoRow("Active", booleanLabel(environment.active))
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Can Activate", booleanLabel(environment.canActivate))
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .toggleable(
-                                                value = environment.keep == true,
-                                                enabled = !uiState.isActing,
-                                                role = Role.Switch,
-                                                onValueChange = { value -> vm.keep(environmentId, value) }
-                                            ),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            "Keep (protect from deletion)",
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        Switch(
-                                            checked = environment.keep == true,
-                                            enabled = !uiState.isActing,
-                                            onCheckedChange = null
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    item {
                         ExpressiveSection(title = "Actions", icon = Icons.Default.Refresh) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 OutlinedButton(
@@ -229,26 +178,26 @@ fun BootEnvironmentDetailScreen(
                             }
                         }
                     }
-                }
+                    else -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            Text(
+                                if (uiState.error != null) "Couldn't load this boot environment. ${uiState.error}"
+                                else "Environment \"$environmentId\" not found.",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            OutlinedButton(onClick = { vm.refresh() }) {
+                                Text("Retry")
+                            }
+                        }
                     }
-            else ->
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(innerPadding).padding(24.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        if (uiState.error != null) "Couldn't load this boot environment. ${uiState.error}"
-                        else "Environment \"$environmentId\" not found.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.height(16.dp))
-                    OutlinedButton(onClick = { vm.refresh() }) {
-                        Text("Retry")
-                    }
                 }
-        }
+            }
+        )
     }
 
     if (showCloneDialog) {

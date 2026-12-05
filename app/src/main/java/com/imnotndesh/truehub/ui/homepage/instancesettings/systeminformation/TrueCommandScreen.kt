@@ -1,5 +1,4 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.systeminformation
-import com.imnotndesh.truehub.ui.adaptive.InfoCardGrid
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,14 +11,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -44,9 +41,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
 
 @Composable
@@ -77,87 +73,70 @@ fun TrueCommandScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            UnifiedScreenHeader(
-                title = "TrueCommand",
-                subtitle = "Centralized instance management",
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = uiState.error,
-                onDismissError = { vm.clearError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        }
-    ) { innerPadding ->
-        when {
-            uiState.isLoading && uiState.config == null ->
-                LoadingScreen("Loading TrueCommand...")
-            else ->
-                PullToRefreshContent(
-                    isRefreshing = uiState.isRefreshing,
-                    onRefresh = { vm.refresh() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
-                ) {
-                    InfoCardGrid(modifier = Modifier.fillMaxSize()) {
-                        val config = uiState.config
-                        if (config != null) {
-                            item {
-                                ExpressiveSection(title = "Connection", icon = Icons.Default.Dns) {
-                                    InfoCard {
-                                        InfoRow("Status", config.status)
-                                        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                        InfoRow("Status Reason", config.statusReason ?: "—")
-                                        if (config.remoteUrl != null) {
-                                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                            InfoRow("Remote URL", config.remoteUrl)
-                                        }
-                                        if (config.remoteIpAddress != null) {
-                                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                            InfoRow("Remote IP", config.remoteIpAddress)
-                                        }
-                                    }
-                                }
+    ) { _ ->
+        CollapsingScreen(
+            title = "TrueCommand",
+            subtitle = "Centralized instance management",
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { vm.clearError() },
+            onRefresh = { vm.refresh() },
+            refreshing = uiState.isRefreshing,
+            modifier = Modifier.fillMaxSize(),
+            content = {
+                if (uiState.isLoading && uiState.config == null) {
+                    Column(Modifier.fillMaxWidth().height(320.dp)) {
+                        LoadingScreen("Loading TrueCommand...")
+                    }
+                } else {
+                    val config = uiState.config
+                    if (config != null) {
+                        ExpressiveSection(title = "Connection", icon = Icons.Default.Dns) {
+                            InfoRow("Status", config.status)
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Status Reason", config.statusReason ?: "—")
+                            if (config.remoteUrl != null) {
+                                HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                                InfoRow("Remote URL", config.remoteUrl)
                             }
-                        }
-
-                        item {
-                            ExpressiveSection(title = "Configuration", icon = Icons.Default.Key) {
-                                InfoCard {
-                                    ToggleRow(
-                                        label = "Enable TrueCommand",
-                                        description = "Enable the TrueCommand integration.",
-                                        checked = enabled,
-                                        onCheckedChange = { enabled = it }
-                                    )
-                                    Spacer(Modifier.height(16.dp))
-                                    OutlinedTextField(
-                                        value = apiKey,
-                                        onValueChange = { if (it.length <= 16) apiKey = it },
-                                        label = { Text("API Key (16 characters)") },
-                                        singleLine = true,
-                                        shape = RoundedCornerShape(12.dp),
-                                        modifier = Modifier.fillMaxWidth()
-                                    )
-                                    Spacer(Modifier.height(16.dp))
-                                    Button(
-                                        onClick = { vm.updateConfig(enabled, apiKey.ifBlank { null }) },
-                                        enabled = !uiState.isActing,
-                                        modifier = Modifier.fillMaxWidth().height(52.dp),
-                                        shape = RoundedCornerShape(16.dp)
-                                    ) {
-                                        Icon(Icons.Default.Save, null, modifier = Modifier.size(18.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text("Save Configuration", fontWeight = FontWeight.SemiBold)
-                                    }
-                                }
+                            if (config.remoteIpAddress != null) {
+                                HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                                InfoRow("Remote IP", config.remoteIpAddress)
                             }
                         }
                     }
+
+                    ExpressiveSection(title = "Configuration", icon = Icons.Default.Key) {
+                        ToggleRow(
+                            label = "Enable TrueCommand",
+                            description = "Enable the TrueCommand integration.",
+                            checked = enabled,
+                            onCheckedChange = { enabled = it }
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        OutlinedTextField(
+                            value = apiKey,
+                            onValueChange = { if (it.length <= 16) apiKey = it },
+                            label = { Text("API Key (16 characters)") },
+                            singleLine = true,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(Modifier.height(16.dp))
+                        Button(
+                            onClick = { vm.updateConfig(enabled, apiKey.ifBlank { null }) },
+                            enabled = !uiState.isActing,
+                            modifier = Modifier.fillMaxWidth().height(52.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(Icons.Default.Save, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Save Configuration", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
-        }
+            }
+        )
     }
 }
 
@@ -187,19 +166,6 @@ private fun ToggleRow(label: String, description: String, checked: Boolean, onCh
             )
         }
         Switch(checked = checked, onCheckedChange = null)
-    }
-}
-
-@Composable
-private fun InfoCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) { content() }
     }
 }
 

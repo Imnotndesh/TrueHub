@@ -1,5 +1,4 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.boot
-import com.imnotndesh.truehub.ui.adaptive.InfoCardGrid
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -47,11 +45,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
-import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
-import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,152 +76,128 @@ fun BootPoolScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Boot Pool",
-                subtitle = "State and disks",
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = uiState.error,
-                onDismissError = { vm.clearError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        }
-    ) { innerPadding ->
-        when {
-            uiState.isLoading && uiState.bootState == null ->
-                LoadingScreen("Loading boot pool...")
-            else ->
-                PullToRefreshContent(
-                    isRefreshing = uiState.isRefreshing,
-                    onRefresh = { vm.refresh() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
-                ) {
-                    InfoCardGrid(modifier = Modifier.fillMaxSize()) {
-                    item {
-                        uiState.bootState?.let { PoolHealthCard(it) }
+    ) { _ ->
+        CollapsingScreen(
+            title = "Boot Pool",
+            subtitle = "State and disks",
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { vm.clearError() },
+            onRefresh = { vm.refresh() },
+            refreshing = uiState.isRefreshing,
+            modifier = Modifier.fillMaxSize(),
+            content = {
+                if (uiState.isLoading && uiState.bootState == null) {
+                    Column(Modifier.fillMaxWidth().height(320.dp)) {
+                        LoadingScreen("Loading boot pool...")
                     }
-
-                    item {
-                        ExpressiveSection(title = "Pool Details", icon = Icons.Default.Storage) {
-                            ExpressiveInfoCard {
-                                val state = uiState.bootState
-                                state?.let {
-                                    InfoRow("Pool Name", it.name)
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Status", it.status)
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Path", it.path)
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Health", if (it.healthy) "Healthy" else "Degraded")
-                                    if (it.size != null) {
-                                        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                        InfoRow("Size", formatBytes(it.size))
-                                    }
-                                    if (it.allocated != null) {
-                                        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                        InfoRow("Allocated", formatBytes(it.allocated))
-                                    }
-                                    if (it.free != null) {
-                                        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                        InfoRow("Free", formatBytes(it.free))
-                                    }
-                                    HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                    InfoRow("Is Upgraded", if (it.isUpgraded) "Yes" else "No")
-                                    if (!it.fragmentation.isNullOrBlank()) {
-                                        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                        InfoRow("Fragmentation", it.fragmentation)
-                                    }
-                                } ?: Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Text(
-                                        "Boot pool state unavailable.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    OutlinedButton(onClick = { vm.loadAll(forceRefresh = true) }) { Text("Retry") }
-                                }
+                } else {
+                    ExpressiveSection(title = "Pool Details", icon = Icons.Default.Storage) {
+                        val state = uiState.bootState
+                        if (state != null) {
+                            InfoRow("Pool Name", state.name)
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Status", state.status)
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Path", state.path)
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Health", if (state.healthy) "Healthy" else "Degraded")
+                            if (state.size != null) {
+                                HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                                InfoRow("Size", formatBytes(state.size))
+                            }
+                            if (state.allocated != null) {
+                                HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                                InfoRow("Allocated", formatBytes(state.allocated))
+                            }
+                            if (state.free != null) {
+                                HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                                InfoRow("Free", formatBytes(state.free))
+                            }
+                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                            InfoRow("Is Upgraded", if (state.isUpgraded) "Yes" else "No")
+                            if (!state.fragmentation.isNullOrBlank()) {
+                                HorizontalDivider(Modifier.padding(vertical = 12.dp))
+                                InfoRow("Fragmentation", state.fragmentation)
+                            }
+                        } else {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    "Boot pool state unavailable.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                OutlinedButton(onClick = { vm.loadAll(forceRefresh = true) }) { Text("Retry") }
                             }
                         }
                     }
 
-                    item {
-                        ExpressiveSection(title = "Attached Disks", icon = Icons.Default.Storage) {
-                            if (uiState.disks.isEmpty()) {
-                                ExpressiveInfoCard {
-                                    Text(
-                                        "No disks reported for the boot pool.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            } else {
-                                uiState.disks.forEachIndexed { index, disk ->
-                                    DiskCard(disk = disk, onDetach = {
-                                        detachTarget = disk
-                                    })
-                                    if (index < uiState.disks.size - 1) {
-                                        Spacer(Modifier.height(8.dp))
-                                    }
-                                }
+                    ExpressiveSection(title = "Attached Disks", icon = Icons.Default.Storage) {
+                        if (uiState.disks.isEmpty()) {
+                            Text(
+                                "No disks reported for the boot pool.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 12.dp)
+                            )
+                        } else {
+                            uiState.disks.forEach { disk ->
+                                DiskRow(disk = disk, onDetach = { detachTarget = disk })
                             }
                         }
                     }
 
-                    item {
-                        ExpressiveSection(title = "Actions", icon = Icons.Default.Refresh) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                ActionButton(
-                                    modifier = Modifier.weight(1f),
-                                    label = "Attach",
-                                    icon = Icons.Default.Add,
-                                    enabled = !uiState.isActing,
-                                    onClick = { showAttachDialog = true }
-                                )
-                                ActionButton(
-                                    modifier = Modifier.weight(1f),
-                                    label = "Replace",
-                                    icon = Icons.Default.SwapVert,
-                                    enabled = !uiState.isActing && uiState.disks.isNotEmpty(),
-                                    onClick = { showReplaceDialog = true }
-                                )
-                            }
-                            Spacer(Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                ActionButton(
-                                    modifier = Modifier.weight(1f),
-                                    label = "Scrub",
-                                    icon = Icons.Default.Upload,
-                                    enabled = !uiState.isActing,
-                                    loading = uiState.isActing,
-                                    onClick = { vm.scrubBootPool() }
-                                )
-                                ActionButton(
-                                    modifier = Modifier.weight(1f),
-                                    label = "Refresh",
-                                    icon = Icons.Default.Refresh,
-                                    enabled = !uiState.isActing,
-                                    onClick = { vm.refresh() }
-                                )
-                            }
-                            Spacer(Modifier.height(12.dp))
+                    ExpressiveSection(title = "Actions", icon = Icons.Default.Refresh) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ActionButton(
-                                modifier = Modifier.fillMaxWidth(),
-                                label = "Set Scrub Interval",
-                                icon = Icons.Default.Refresh,
+                                modifier = Modifier.weight(1f),
+                                label = "Attach",
+                                icon = Icons.Default.Add,
                                 enabled = !uiState.isActing,
-                                onClick = { showScrubIntervalDialog = true }
+                                onClick = { showAttachDialog = true }
+                            )
+                            ActionButton(
+                                modifier = Modifier.weight(1f),
+                                label = "Replace",
+                                icon = Icons.Default.SwapVert,
+                                enabled = !uiState.isActing && uiState.disks.isNotEmpty(),
+                                onClick = { showReplaceDialog = true }
                             )
                         }
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ActionButton(
+                                modifier = Modifier.weight(1f),
+                                label = "Scrub",
+                                icon = Icons.Default.Upload,
+                                enabled = !uiState.isActing,
+                                loading = uiState.isActing,
+                                onClick = { vm.scrubBootPool() }
+                            )
+                            ActionButton(
+                                modifier = Modifier.weight(1f),
+                                label = "Refresh",
+                                icon = Icons.Default.Refresh,
+                                enabled = !uiState.isActing,
+                                onClick = { vm.refresh() }
+                            )
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        ActionButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            label = "Set Scrub Interval",
+                            icon = Icons.Default.Refresh,
+                            enabled = !uiState.isActing,
+                            onClick = { showScrubIntervalDialog = true }
+                        )
                     }
-
-                    item { Spacer(Modifier.height(8.dp)) }
                 }
-                    }
-        }
+            }
+        )
     }
 
     if (showAttachDialog) {
@@ -261,7 +232,7 @@ fun BootPoolScreen(
     }
 
     detachTarget?.let { disk ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { detachTarget = null },
             title = { Text("Detach disk?") },
             text = { Text("Detach \"$disk\" from the boot pool?") },
@@ -279,36 +250,29 @@ fun BootPoolScreen(
 }
 
 @Composable
-private fun DiskCard(disk: String, onDetach: () -> Unit) {
-    androidx.compose.material3.Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = androidx.compose.material3.CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = androidx.compose.material3.CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth()
+private fun DiskRow(disk: String, onDetach: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                Icons.Default.Storage,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = disk,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.weight(1f)
-            )
-            OutlinedButton(onClick = onDetach, shape = RoundedCornerShape(12.dp)) {
-                Text("Detach", style = MaterialTheme.typography.labelMedium)
-            }
+        Icon(
+            Icons.Default.Storage,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(28.dp)
+        )
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = disk,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        OutlinedButton(onClick = onDetach, shape = RoundedCornerShape(12.dp)) {
+            Text("Detach", style = MaterialTheme.typography.labelMedium)
         }
     }
 }
