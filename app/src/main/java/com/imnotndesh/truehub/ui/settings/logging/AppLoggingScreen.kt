@@ -7,32 +7,23 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.RadioButton
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,14 +37,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.imnotndesh.truehub.data.helpers.InternalLogger
 import com.imnotndesh.truehub.data.helpers.LogFormat
 import com.imnotndesh.truehub.data.helpers.LoggingPrefs
 import com.imnotndesh.truehub.data.helpers.TrueHubLogger
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -79,86 +72,58 @@ fun AppLoggingScreen(
         }
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        modifier = Modifier.padding(WindowInsets.systemBars.asPaddingValues()),
-        topBar = {
-            com.imnotndesh.truehub.ui.components.UnifiedScreenHeader(
-                title = "App Logging",
-                subtitle = if (enabled) "Capturing" else "Disabled",
-                isLoading = false,
-                isRefreshing = false,
-                error = null,
-                onDismissError = {},
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        }
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ToggleRow(
-                        title = "Enable Logging",
-                        subtitle = "Capture dispatched API calls and app logs",
-                        checked = enabled,
-                        onCheckedChange = {
-                            enabled = it
-                            TrueHubLogger.setLoggingEnabled(app, it)
-                        }
-                    )
-                    ToggleRow(
-                        title = "Log to Logcat",
-                        subtitle = "Print each line to Logcat (capture still works even when off)",
-                        checked = logcatSink,
-                        onCheckedChange = {
-                            logcatSink = it
-                            InternalLogger.setLogcatEnabled(app, it)
-                        }
-                    )
-                    ToggleRow(
-                        title = "Write to Local File",
-                        subtitle = "Also append to rotating files under files/logs/",
-                        checked = fileSink,
-                        onCheckedChange = {
-                            fileSink = it
-                            InternalLogger.setFileSinkEnabled(app, it)
-                        }
-                    )
+    CollapsingScreen(
+        title = "App Logging",
+        subtitle = if (enabled) "Capturing" else "Disabled",
+        onBack = onNavigateBack,
+        content = {
+            SectionLabel("Capture")
+            ToggleRow(
+                title = "Enable Logging",
+                subtitle = "Capture dispatched API calls and app logs",
+                checked = enabled,
+                onCheckedChange = {
+                    enabled = it
+                    TrueHubLogger.setLoggingEnabled(app, it)
                 }
-            }
+            )
+            ToggleRow(
+                title = "Log to Logcat",
+                subtitle = "Print each line to Logcat (capture still works even when off)",
+                checked = logcatSink,
+                onCheckedChange = {
+                    logcatSink = it
+                    InternalLogger.setLogcatEnabled(app, it)
+                }
+            )
+            ToggleRow(
+                title = "Write to Local File",
+                subtitle = "Also append to rotating files under files/logs/",
+                checked = fileSink,
+                onCheckedChange = {
+                    fileSink = it
+                    InternalLogger.setFileSinkEnabled(app, it)
+                }
+            )
 
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Export Format", style = MaterialTheme.typography.titleMedium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        LogFormat.entries.forEach { f ->
-                            Row(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(20.dp))
-                                    .clickable { format = f; LoggingPrefs.setFormat(app, f) },
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RadioButton(selected = format == f, onClick = { format = f; LoggingPrefs.setFormat(app, f) })
-                                Text(f.id.uppercase(), style = MaterialTheme.typography.bodyMedium)
-                            }
-                        }
+            Spacer(modifier = Modifier.height(12.dp))
+
+            SectionLabel("Export format")
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                LogFormat.entries.forEach { f ->
+                    Row(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable { format = f; LoggingPrefs.setFormat(app, f) },
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        RadioButton(selected = format == f, onClick = { format = f; LoggingPrefs.setFormat(app, f) })
+                        Text(f.id.uppercase(), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
+
+            Spacer(modifier = Modifier.height(12.dp))
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
@@ -193,24 +158,29 @@ fun AppLoggingScreen(
                 }
             }
 
-            Card(
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+            Spacer(modifier = Modifier.height(12.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Live Log (${entries.size})", style = MaterialTheme.typography.titleMedium)
-                        if (!enabled) Text("logging off", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    LogView(entries = entries)
-                }
+                SectionLabel("Live Log (${entries.size})")
+                if (!enabled) Text("logging off", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            LogView(entries = entries)
         }
-    }
+    )
+}
+
+@Composable
+private fun SectionLabel(title: String) {
+    Text(
+        text = title,
+        modifier = Modifier.semantics { heading() },
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
 }
 
 @Composable

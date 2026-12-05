@@ -1,25 +1,20 @@
 package com.imnotndesh.truehub.ui.settings.screens
-import androidx.compose.foundation.layout.navigationBarsPadding
 
 import android.app.Application
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material3.Button
@@ -46,7 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.imnotndesh.truehub.data.helpers.ApkInstaller
 import com.imnotndesh.truehub.data.models.DeviceAbi
 import com.imnotndesh.truehub.data.models.UpdateInfo
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
 private const val RELEASES_URL = "https://github.com/Imnotndesh/TrueHub/releases"
@@ -61,30 +56,13 @@ fun AppUpdateScreen(
     )
     val uiState by viewModel.uiState.collectAsState()
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-    ) {
-        UnifiedScreenHeader(
-            title = "App Updates",
-            subtitle = "Keep TrueHub up to date",
-            isLoading = uiState.isChecking,
-            isRefreshing = false,
-            error = uiState.error,
-            onDismissError = { viewModel.handleEvent(AppUpdateEvent.DismissError) },
-            onBackPressed = onNavigateBack
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    CollapsingScreen(
+        title = "App Updates",
+        subtitle = "Keep TrueHub up to date",
+        onBack = onNavigateBack,
+        error = uiState.error,
+        onDismissError = { viewModel.handleEvent(AppUpdateEvent.DismissError) },
+        content = {
             InstalledVersionCard(uiState)
 
             if (uiState.isPlayStoreBuild) {
@@ -128,7 +106,7 @@ fun AppUpdateScreen(
                 )
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -181,8 +159,9 @@ private fun UpdateAvailableCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
@@ -190,14 +169,14 @@ private fun UpdateAvailableCard(
                 Icon(
                     imageVector = Icons.Default.SystemUpdateAlt,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(24.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Text(
                     text = "Update available",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -206,7 +185,7 @@ private fun UpdateAvailableCard(
             Text(
                 text = info.versionName,
                 style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
+                color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = buildString {
@@ -215,17 +194,17 @@ private fun UpdateAvailableCard(
                     if (info.asset == null) append(" · no compatible build")
                 },
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             if (!info.notes.isNullOrBlank()) {
                 Spacer(modifier = Modifier.height(16.dp))
-                HorizontalDivider(color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.2f))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Spacer(modifier = Modifier.height(16.dp))
                 MarkdownText(
                     markdown = info.notes,
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                    color = MaterialTheme.colorScheme.onSurface
                 )
             }
 
@@ -335,7 +314,8 @@ private fun SettingsCard(content: @Composable androidx.compose.foundation.layout
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Column(modifier = Modifier.padding(20.dp), content = content)
     }
