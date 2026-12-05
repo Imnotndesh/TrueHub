@@ -4,9 +4,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.Role
 
@@ -24,12 +22,10 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,7 +34,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,7 +77,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.mutableStateOf
 import com.imnotndesh.truehub.data.helpers.JobRepository
-import com.imnotndesh.truehub.ui.components.MinimalBackHeader
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ServerRackAnimation
 import com.imnotndesh.truehub.ui.haptics.VibrationFeedback
 import com.imnotndesh.truehub.ui.haptics.VibratorMode
@@ -122,56 +118,41 @@ fun RollbackVersionScreen(
     var selectedVersion by remember { mutableStateOf<String?>(null) }
     var rollbackSnapshot by remember { mutableStateOf(true) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        AnimatedContent(
-            targetState = isRollingBack || isDone || isFailed,
-            transitionSpec = {
-                (fadeIn(tween(500)) + slideInVertically { it / 4 })
-                    .togetherWith(fadeOut(tween(300)) + slideOutVertically { -it / 4 })
-            },
-            label = "rollback_screen_state",
-            modifier = Modifier.fillMaxSize()
-        ) { showingProgress ->
-            if (showingProgress) {
-                RollingBackView(
-                    appName = appName,
-                    targetVersion = selectedVersion ?: "Unknown",
-                    progress = liveJob?.progress ?: 0,
-                    description = liveJob?.description,
-                    isDone = isDone,
-                    isFailed = isFailed,
-                    onNavigateBack = onNavigateBack,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                VersionSelectionView(
-                    modifier = Modifier.fillMaxSize(),
-                    appName = appName,
-                    versions = versions,
-                    isLoading = isLoadingVersions,
-                    error = fetchError,
-                    selectedVersion = selectedVersion,
-                    rollbackSnapshot = rollbackSnapshot,
-                    onVersionSelected = { selectedVersion = it },
-                    onRollbackSnapshotChange = { rollbackSnapshot = it },
-                    onConfirm = { selectedVersion?.let { onConfirmRollback(it, rollbackSnapshot) } },
-                    onNavigateBack = onNavigateBack,
-                )
-            }
+    AnimatedContent(
+        targetState = isRollingBack || isDone || isFailed,
+        transitionSpec = {
+            (fadeIn(tween(500)) + slideInVertically { it / 4 })
+                .togetherWith(fadeOut(tween(300)) + slideOutVertically { -it / 4 })
+        },
+        label = "rollback_screen_state",
+        modifier = Modifier.fillMaxSize()
+    ) { showingProgress ->
+        if (showingProgress) {
+            RollingBackView(
+                appName = appName,
+                targetVersion = selectedVersion ?: "Unknown",
+                progress = liveJob?.progress ?: 0,
+                description = liveJob?.description,
+                isDone = isDone,
+                isFailed = isFailed,
+                onNavigateBack = onNavigateBack,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            VersionSelectionView(
+                modifier = Modifier.fillMaxSize(),
+                appName = appName,
+                versions = versions,
+                isLoading = isLoadingVersions,
+                error = fetchError,
+                selectedVersion = selectedVersion,
+                rollbackSnapshot = rollbackSnapshot,
+                onVersionSelected = { selectedVersion = it },
+                onRollbackSnapshotChange = { rollbackSnapshot = it },
+                onConfirm = { selectedVersion?.let { onConfirmRollback(it, rollbackSnapshot) } },
+                onNavigateBack = onNavigateBack,
+            )
         }
-
-        MinimalBackHeader(
-            onBackPressed = onNavigateBack,
-            error = fetchError,
-            onDismissError = {},
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(16.dp)
-        )
     }
 }
 
@@ -190,58 +171,99 @@ private fun VersionSelectionView(
     onNavigateBack: () -> Unit,
 ) {
     var showConfirmDialog by remember { mutableStateOf(false) }
-    Column(modifier = modifier.padding(16.dp)) {
-        Spacer(modifier = Modifier.height(72.dp))
-
-        Column(modifier = Modifier.padding(bottom = 12.dp)) {
-            Text(
-                text = "Rollback $appName",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = "Select Previous Version",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        when {
-            isLoading -> {
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                }
-            }
-            error != null -> {
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Failed to load versions:\n$error",
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                        style = MaterialTheme.typography.bodyLarge
+    CollapsingScreen(
+        title = "Rollback $appName",
+        subtitle = "Select Previous Version",
+        onBack = onNavigateBack,
+        modifier = modifier,
+        error = error,
+        onDismissError = {},
+        bottomBar = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Button(
+                    onClick = onNavigateBack,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
                     )
-                }
-            }
-            versions.isEmpty() -> {
-                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "No previous versions available to rollback to.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                }
-            }
-            else -> {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Cancel")
+                }
+                Button(
+                    onClick = { showConfirmDialog = true },
+                    enabled = selectedVersion != null && !isLoading && error == null,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    Icon(Icons.Default.Restore, null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Rollback")
+                }
+            }
+        },
+        lazyContent = {
+            when {
+                isLoading -> item(key = "loading") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillParentMaxHeight(0.5f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                }
+                error != null -> item(key = "error") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillParentMaxHeight(0.5f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "Failed to load versions:\n$error",
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                }
+                versions.isEmpty() -> item(key = "empty") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillParentMaxHeight(0.5f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "No previous versions available to rollback to.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodyLarge
+                        )
+                    }
+                }
+                else -> {
                     items(versions) { version ->
                         val isSelected = version == selectedVersion
                         Card(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 20.dp)
                                 .selectable(
                                     selected = isSelected,
                                     role = Role.RadioButton,
@@ -286,114 +308,78 @@ private fun VersionSelectionView(
                             }
                         }
                     }
-                }
 
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Card(
-                    shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .toggleable(
-                                value = rollbackSnapshot,
-                                role = Role.Switch,
-                                onValueChange = onRollbackSnapshotChange
+                    item(key = "snapshot") {
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
                             ),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(vertical = 12.dp)
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(
-                                text = "Rollback Snapshot",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = "Restore the dataset snapshot taken at the time of upgrade",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 4.dp)
+                                    .toggleable(
+                                        value = rollbackSnapshot,
+                                        role = Role.Switch,
+                                        onValueChange = onRollbackSnapshotChange
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .padding(vertical = 12.dp)
+                                ) {
+                                    Text(
+                                        text = "Rollback Snapshot",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Restore the dataset snapshot taken at the time of upgrade",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Switch(
+                                    checked = rollbackSnapshot,
+                                    onCheckedChange = null
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Switch(
-                            checked = rollbackSnapshot,
-                            onCheckedChange = null
-                        )
                     }
                 }
             }
         }
+    )
 
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = onNavigateBack,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface
+    if (showConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showConfirmDialog = false },
+            title = { Text("Roll back to ${selectedVersion ?: "this version"}?") },
+            text = {
+                Text(
+                    "The app will be restored to this version. Changes made since then will be discarded."
                 )
-            ) {
-                Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Cancel")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showConfirmDialog = false
+                        onConfirm()
+                    }
+                ) { Text("Rollback") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmDialog = false }) { Text("Cancel") }
             }
-            Button(
-                onClick = { showConfirmDialog = true },
-                enabled = selectedVersion != null && !isLoading && error == null,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError
-                )
-            ) {
-                Icon(Icons.Default.Restore, null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Rollback")
-            }
-        }
-
-        if (showConfirmDialog) {
-            AlertDialog(
-                onDismissRequest = { showConfirmDialog = false },
-                title = { Text("Roll back to ${selectedVersion ?: "this version"}?") },
-                text = {
-                    Text(
-                        "The app will be restored to this version. Changes made since then will be discarded."
-                    )
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            showConfirmDialog = false
-                            onConfirm()
-                        }
-                    ) { Text("Rollback") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showConfirmDialog = false }) { Text("Cancel") }
-                }
-            )
-        }
+        )
     }
 }
 
@@ -418,109 +404,119 @@ private fun RollingBackView(
         label = "smoothProgress"
     )
 
-    Column(
-        modifier = modifier
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
-    ) {
-        ServerRackAnimation(
-            size = 240f,
-            modifier = Modifier
-        )
-
-        Spacer(modifier = Modifier.height(32.dp))
-
-        AnimatedContent(
-            targetState = when {
-                isDone -> "done"
-                isFailed -> "failed"
-                else -> "running"
-            },
-            transitionSpec = {
-                fadeIn(tween(400)) togetherWith fadeOut(tween(200))
-            },
-            label = "status_text"
-        ) { state ->
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.semantics {
-                    liveRegion = if (isFailed) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                }
+    CollapsingScreen(
+        title = "Rollback $appName",
+        onBack = onNavigateBack,
+        modifier = modifier,
+        content = {
+            CascadeItem(index = 0) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(280.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = when (state) {
-                        "done" -> "Rollback Complete"
-                        "failed" -> "Rollback Failed"
-                        else -> "Rolling back $appName"
-                    },
-                    style = MaterialTheme.typography.headlineSmall,
-                    textAlign = TextAlign.Center,
-                    color = when (state) {
-                        "failed" -> MaterialTheme.colorScheme.error
-                        else -> MaterialTheme.colorScheme.onSurface
-                    }
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = when (state) {
-                        "done" -> "Successfully restored to $targetVersion"
-                        "failed" -> "Something went wrong during the rollback."
-                        else -> description ?: "Restoring to $targetVersion..."
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center
-                )
+                ServerRackAnimation(size = 240f)
             }
-        }
+            }
 
-        Spacer(modifier = Modifier.height(40.dp))
-
-        AnimatedVisibility(
-            visible = !isDone && !isFailed,
-            enter = fadeIn(tween(400)),
-            exit = fadeOut(tween(300))
-        ) {
+            CascadeItem(index = 1) {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                LinearWavyProgressIndicator(
-                    progress = { animatedProgress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primaryContainer
-                )
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "$progress%",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
+                AnimatedContent(
+                    targetState = when {
+                        isDone -> "done"
+                        isFailed -> "failed"
+                        else -> "running"
+                    },
+                    transitionSpec = {
+                        fadeIn(tween(400)) togetherWith fadeOut(tween(200))
+                    },
+                    label = "status_text"
+                ) { state ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.semantics {
+                            liveRegion = if (isFailed) LiveRegionMode.Assertive else LiveRegionMode.Polite
+                        }
+                    ) {
+                        Text(
+                            text = when (state) {
+                                "done" -> "Rollback Complete"
+                                "failed" -> "Rollback Failed"
+                                else -> "Rolling back $appName"
+                            },
+                            style = MaterialTheme.typography.headlineSmall,
+                            textAlign = TextAlign.Center,
+                            color = when (state) {
+                                "failed" -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = when (state) {
+                                "done" -> "Successfully restored to $targetVersion"
+                                "failed" -> "Something went wrong during the rollback."
+                                else -> description ?: "Restoring to $targetVersion..."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
 
-        AnimatedVisibility(
-            visible = isFailed || isDone,
-            enter = fadeIn(tween(400)),
-            exit = fadeOut(tween(300))
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(modifier = Modifier.height(24.dp))
-                Button(
-                    onClick = onNavigateBack,
-                    shape = RoundedCornerShape(16.dp)
+                Spacer(modifier = Modifier.height(40.dp))
+
+                AnimatedVisibility(
+                    visible = !isDone && !isFailed,
+                    enter = fadeIn(tween(400)),
+                    exit = fadeOut(tween(300))
                 ) {
-                    Text(if (isDone) "Done" else "Go Back")
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        LinearWavyProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "$progress%",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = isFailed || isDone,
+                    enter = fadeIn(tween(400)),
+                    exit = fadeOut(tween(300))
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Spacer(modifier = Modifier.height(24.dp))
+                        Button(
+                            onClick = onNavigateBack,
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Text(if (isDone) "Done" else "Go Back")
+                        }
+                    }
                 }
             }
+            }
         }
-    }
+    )
 }
 
 @Composable

@@ -47,6 +47,7 @@ import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.homepage.instancesettings.service.ServiceDetailViewModel
 
@@ -89,7 +90,10 @@ fun ServiceDetailScreen(
             onBack = onNavigateBack,
             modifier = Modifier.fillMaxSize(),
             content = {
+                CascadeItem(index = 0) {
                 SectionLabel("Status")
+                }
+                CascadeItem(index = 1) {
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -107,8 +111,12 @@ fun ServiceDetailScreen(
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+                }
 
+                CascadeItem(index = 2) {
                 SectionLabel("Configuration")
+                }
+                CascadeItem(index = 3) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -148,9 +156,13 @@ fun ServiceDetailScreen(
                         )
                     }
                 }
+                }
 
+                CascadeItem(index = 4) {
                 SectionLabel("Actions")
+                }
 
+                CascadeItem(index = 5) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -179,7 +191,9 @@ fun ServiceDetailScreen(
                         Text("Stop")
                     }
                 }
+                }
 
+                CascadeItem(index = 6) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -205,8 +219,10 @@ fun ServiceDetailScreen(
                         Text("Reload")
                     }
                 }
+                }
 
                 if (uiState.isControlling) {
+                    CascadeItem(index = 7) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center,
@@ -219,6 +235,7 @@ fun ServiceDetailScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
                     }
                 }
             }

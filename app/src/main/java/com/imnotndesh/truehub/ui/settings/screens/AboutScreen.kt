@@ -53,6 +53,7 @@ import androidx.core.net.toUri
 import com.imnotndesh.truehub.R
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.LoggingPrefs
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -82,6 +83,7 @@ fun AboutScreen(
         title = "About",
         onBack = onNavigateBack,
         content = {
+            CascadeItem(index = 0) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -135,9 +137,11 @@ fun AboutScreen(
                     )
                 }
             }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            CascadeItem(index = 1) {
             if (showEasterEgg) {
                 AboutInfoSection(
                     title = "Secret Features",
@@ -184,7 +188,9 @@ fun AboutScreen(
                     )
                 }
             }
+            }
 
+            CascadeItem(index = 2) {
             AboutInfoSection(
                 title = "Developer",
                 icon = Icons.Default.Code
@@ -204,7 +210,9 @@ fun AboutScreen(
                     }
                 )
             }
+            }
 
+            CascadeItem(index = 3) {
             AboutInfoSection(
                 title = "Legal",
                 icon = Icons.Default.Gavel
@@ -225,7 +233,9 @@ fun AboutScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+            }
 
+            CascadeItem(index = 4) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
@@ -249,6 +259,7 @@ fun AboutScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
             }
         }
     )

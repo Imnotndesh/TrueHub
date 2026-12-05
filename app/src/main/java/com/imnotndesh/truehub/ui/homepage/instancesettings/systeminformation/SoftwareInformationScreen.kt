@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 
 @Composable
@@ -43,9 +44,21 @@ fun SoftwareInformationScreen(
         refreshing = uiState.isRefreshing,
         modifier = Modifier.fillMaxSize(),
         content = {
-            OperatingSystemSection(uiState)
-            FeaturesSection(uiState)
-            ReleaseNotesSection(uiState)
+            CascadeItem(index = 0) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OperatingSystemSection(uiState)
+                }
+            }
+            CascadeItem(index = 1) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FeaturesSection(uiState)
+                }
+            }
+            CascadeItem(index = 2) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    ReleaseNotesSection(uiState)
+                }
+            }
         }
     )
 }

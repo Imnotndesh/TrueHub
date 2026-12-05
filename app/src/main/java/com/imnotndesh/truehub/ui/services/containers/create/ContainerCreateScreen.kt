@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Virt
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
@@ -157,6 +158,7 @@ fun ContainerCreateScreen(
                     }
                     else -> {
                         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                            CascadeItem(index = 0) {
                             FormSection(title = "Identity") {
                                 ExpressiveTextField(
                                     value = name,
@@ -170,7 +172,9 @@ fun ContainerCreateScreen(
                                     onClick = { showImagePicker = true }
                                 )
                             }
+                            }
 
+                            CascadeItem(index = 1) {
                             FormSection(title = "Resources") {
                                 ExpressiveChoiceField(
                                     label = "Storage pool",
@@ -210,7 +214,9 @@ fun ContainerCreateScreen(
                                     )
                                 }
                             }
+                            }
 
+                            CascadeItem(index = 2) {
                             FormSection(title = "Behaviour") {
                                 ExpressiveToggleRow(
                                     title = "Autostart",
@@ -224,6 +230,7 @@ fun ContainerCreateScreen(
                                     checked = privileged,
                                     onCheckedChange = { privileged = it }
                                 )
+                            }
                             }
                         }
                     }

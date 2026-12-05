@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
@@ -91,6 +92,7 @@ fun TrueCommandScreen(
                 } else {
                     val config = uiState.config
                     if (config != null) {
+                        CascadeItem(index = 0) {
                         ExpressiveSection(title = "Connection", icon = Icons.Default.Dns) {
                             InfoRow("Status", config.status)
                             HorizontalDivider(Modifier.padding(vertical = 12.dp))
@@ -104,8 +106,10 @@ fun TrueCommandScreen(
                                 InfoRow("Remote IP", config.remoteIpAddress)
                             }
                         }
+                        }
                     }
 
+                    CascadeItem(index = 1) {
                     ExpressiveSection(title = "Configuration", icon = Icons.Default.Key) {
                         ToggleRow(
                             label = "Enable TrueCommand",
@@ -133,6 +137,7 @@ fun TrueCommandScreen(
                             Spacer(Modifier.width(6.dp))
                             Text("Save Configuration", fontWeight = FontWeight.SemiBold)
                         }
+                    }
                     }
                 }
             }

@@ -293,7 +293,7 @@ fun MainScreen(
         } else {
             Scaffold(
                 contentWindowInsets = WindowInsets.safeDrawing.only(
-                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal
+                    WindowInsetsSides.Horizontal
                 )
             ) { innerPadding ->
                 TrueHubNavGraph(

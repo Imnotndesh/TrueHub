@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.NavbarDestination
 import com.imnotndesh.truehub.data.helpers.PersonalizationManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.theme.AppTheme
 import com.imnotndesh.truehub.ui.theme.ForestDarkColors
@@ -77,13 +78,16 @@ fun ThemeScreen(
         subtitle = "Choose your color scheme",
         onBack = onNavigateBack,
         content = {
+            CascadeItem(index = 0) {
             Text(
                 text = "Color Scheme",
                 modifier = Modifier.semantics { heading() },
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            }
 
+            CascadeItem(index = 1) {
             Column(
                 modifier = Modifier.fillMaxWidth(),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -99,7 +103,9 @@ fun ThemeScreen(
                     )
                 }
             }
+            }
 
+            CascadeItem(index = 2) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -136,7 +142,9 @@ fun ThemeScreen(
                     )
                 }
             }
+            }
 
+            CascadeItem(index = 3) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -172,7 +180,9 @@ fun ThemeScreen(
                     )
                 }
             }
+            }
 
+            CascadeItem(index = 4) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
@@ -283,6 +293,7 @@ fun ThemeScreen(
                         )
                     }
                 }
+            }
             }
         }
     )

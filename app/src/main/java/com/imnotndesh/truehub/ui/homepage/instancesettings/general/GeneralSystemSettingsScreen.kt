@@ -45,6 +45,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.ExpressiveFAB
@@ -84,11 +85,14 @@ fun GeneralSystemSettingsScreen(
                         val config = uiState.config!!
 
                         uiState.checkinWaiting?.let { seconds ->
+                            CascadeItem(index = 0) {
                             ExpressiveSection(title = "Rollback Pending", icon = Icons.Default.Timer) {
                                 RollbackWaitingContent(seconds = seconds, onCheckIn = { vm.doCheckin() })
                             }
+                            }
                         }
 
+                        CascadeItem(index = 1) {
                         ExpressiveSection(title = "Web Interface", icon = Icons.Default.Visibility) {
                             InfoRow(label = "HTTP Port", value = config.uiPort.toString())
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -102,7 +106,9 @@ fun GeneralSystemSettingsScreen(
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "X-Frame-Options", value = config.uiXFrameOptions ?: "SAMEORIGIN")
                         }
+                        }
 
+                        CascadeItem(index = 2) {
                         ExpressiveSection(title = "Network Addresses", icon = Icons.Default.SettingsEthernet) {
                             InfoRow(label = "IPv4 Addresses", value = config.uiAddress?.joinToString(", ").orEmpty().ifEmpty { "All (0.0.0.0)" })
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -110,8 +116,10 @@ fun GeneralSystemSettingsScreen(
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "Allow List", value = config.uiAllowlist?.joinToString(", ").orEmpty().ifEmpty { "None" })
                         }
+                        }
 
                         uiState.localUrl?.let { url ->
+                            CascadeItem(index = 3) {
                             ExpressiveSection(title = "Local URL", icon = Icons.Default.Link) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
@@ -133,20 +141,25 @@ fun GeneralSystemSettingsScreen(
                                     )
                                 }
                             }
+                            }
                         }
 
+                        CascadeItem(index = 4) {
                         ExpressiveSection(title = "Localization", icon = Icons.Default.Language) {
                             InfoRow(label = "Timezone", value = config.timezone.orEmpty().ifEmpty { "Not Configured" })
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "Keyboard Map", value = config.kbdMap.orEmpty().ifEmpty { "Not Configured" })
                         }
+                        }
 
+                        CascadeItem(index = 5) {
                         ExpressiveSection(title = "Other", icon = Icons.Default.Security) {
                             InfoRow(label = "Wizard Shown", value = if (config.wizardShown == true) "Yes" else "No")
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "DS Auth", value = if (config.dsAuth == true) "Enabled" else "Disabled")
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "Usage Collection", value = if (config.usageCollectionIsSet == true) "Configured" else "Not configured")
+                        }
                         }
                     }
                 }

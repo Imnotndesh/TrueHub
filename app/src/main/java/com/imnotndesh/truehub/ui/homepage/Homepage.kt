@@ -1,17 +1,19 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.imnotndesh.truehub.ui.homepage
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,12 +23,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.FolderShared
 import androidx.compose.material.icons.filled.Info
@@ -42,14 +44,18 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -59,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -74,8 +81,10 @@ import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Shares
 import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.alerts.AlertsBellButton
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
@@ -255,6 +264,7 @@ private fun HomeContent(
             .padding(bottom = floatingNavBottomClearance()),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
+        CascadeItem(index = 0) {
         SystemOverview(
             isConnectedStatus = isConnectedStatus,
             systemInfo = state.systemInfo,
@@ -271,20 +281,27 @@ private fun HomeContent(
             onInstanceConfigClick = onInstanceConfigClick,
             onSystemInfoClick = onSystemInfoClick
         )
+        }
 
+        CascadeItem(index = 1) {
         StorageSection(pools = state.poolDetails, onPoolClick = onPoolClick)
+        }
 
+        CascadeItem(index = 2) {
         SmbSharesSection(
             smbShares = state.smbShares,
             onCreateShare = onCreateShare,
             onShareClick = { share -> onNavigateToShareInfo(ShareType.Smb(share)) }
         )
+        }
 
+        CascadeItem(index = 3) {
         NfsSharesSection(
             nfsShares = state.nfsShares,
             onCreateShare = onCreateShare,
             onShareClick = { share -> onNavigateToShareInfo(ShareType.Nfs(share)) }
         )
+        }
     }
 }
 
@@ -299,75 +316,130 @@ private fun SystemOverview(
     onInstanceConfigClick: () -> Unit = {},
     onSystemInfoClick: () -> Unit = {}
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                systemInfo.hostname,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                systemVersionShort ?: systemInfo.version,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                "Uptime: ${systemInfo.uptime.toShortUptime()}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            ExpressiveStatusText(
-                label = if (isConnectedStatus) "Connected" else "Disconnected",
-                tone = if (isConnectedStatus) StatusTone.POSITIVE else StatusTone.NEGATIVE
-            )
-        }
-
-        LazyRow(
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 0.dp)
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (systemUpdateVersions.isNotEmpty()) {
-                item {
-                    PillChip(
-                        onClick = onUpdateClick,
-                        icon = Icons.Filled.SystemUpdateAlt,
-                        label = "Update (${systemUpdateVersions.size})"
-                    )
-                }
-            }
-
-            item {
-                PillChip(
-                    onClick = onPerformanceClick,
-                    icon = Icons.Filled.Memory,
-                    label = "Performance"
+            ExpressiveShapeBox(
+                shape = MaterialShapes.Cookie4Sided,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.size(64.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Dns,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
-
-            item {
-                PillChip(
-                    onClick = onInstanceConfigClick,
-                    icon = Icons.Filled.Tune,
-                    label = "Instance Settings"
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    systemInfo.hostname,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
-            }
-
-            item {
-                PillChip(
-                    onClick = onSystemInfoClick,
-                    icon = Icons.Filled.Info,
-                    label = "System Information"
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = buildString {
+                        append(systemVersionShort ?: systemInfo.version)
+                        append("  \u00b7  Up ")
+                        append(systemInfo.uptime.toShortUptime())
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                ExpressiveStatusText(
+                    label = if (isConnectedStatus) "Connected" else "Disconnected",
+                    tone = if (isConnectedStatus) StatusTone.POSITIVE else StatusTone.NEGATIVE
                 )
             }
         }
+
+        val actions = listOf(
+            DashboardAction(
+                icon = Icons.Filled.SystemUpdateAlt,
+                label = if (systemUpdateVersions.isNotEmpty()) {
+                    "Update (${systemUpdateVersions.size})"
+                } else {
+                    "Updates"
+                },
+                onClick = onUpdateClick
+            ),
+            DashboardAction(Icons.Filled.Memory, "Performance", onPerformanceClick),
+            DashboardAction(Icons.Filled.Tune, "Instance", onInstanceConfigClick),
+            DashboardAction(Icons.Filled.Info, "System", onSystemInfoClick)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            actions.forEach { action ->
+                DashboardActionSegment(
+                    action = action,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+private data class DashboardAction(
+    val icon: ImageVector,
+    val label: String,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun DashboardActionSegment(
+    action: DashboardAction,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
+        label = "dashboardActionScale"
+    )
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = action.onClick
+            )
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = action.icon,
+            contentDescription = null,
+            modifier = Modifier
+                .size(20.dp)
+                .scale(scale),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = action.label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -389,6 +461,7 @@ fun String.toShortUptime(): String {
 private fun DashboardSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
+    count: Int? = null,
     trailing: (@Composable () -> Unit)? = null
 ) {
     Row(
@@ -400,24 +473,52 @@ private fun DashboardSectionHeader(
             modifier = Modifier
                 .weight(1f)
                 .semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        if (count != null) {
+            Text(
+                text = "$count",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
         trailing?.invoke()
     }
 }
 
 @Composable
 private fun StorageSection(pools: List<System.Pool>, onPoolClick: (System.Pool) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DashboardSectionHeader(title = "Storage")
         if (pools.isEmpty()) {
             EmptyStorageState()
         } else {
-            pools.forEach { pool ->
-                PoolRow(pool = pool, onClick = { onPoolClick(pool) })
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    pools.forEachIndexed { index, pool ->
+                        if (index > 0) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
+                        }
+                        PoolRow(pool = pool, onClick = { onPoolClick(pool) })
+                    }
+                }
             }
         }
     }
@@ -442,9 +543,8 @@ private fun PoolRow(pool: System.Pool, onClick: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+            .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -453,6 +553,7 @@ private fun PoolRow(pool: System.Pool, onClick: () -> Unit) {
             Text(
                 pool.name,
                 style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -464,26 +565,33 @@ private fun PoolRow(pool: System.Pool, onClick: () -> Unit) {
 
         if (size != null && allocated != null && size > 0) {
             val usedPercentage = (allocated.toFloat() / size.toFloat()).coerceIn(0f, 1f)
-            val animatedProgress by animateFloatAsState(
-                targetValue = usedPercentage,
-                animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing),
-                label = "storageProgress"
-            )
             val progressColor = if (usedPercentage > 0.9f) {
                 MaterialTheme.colorScheme.error
             } else {
-                MaterialTheme.colorScheme.secondary
+                MaterialTheme.colorScheme.primary
             }
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(RoundedCornerShape(4.dp)),
-                color = progressColor,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                strokeCap = ProgressIndicatorDefaults.LinearStrokeCap
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LinearProgressIndicator(
+                    progress = { usedPercentage },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    color = progressColor,
+                    trackColor = MaterialTheme.colorScheme.primaryContainer,
+                    strokeCap = ProgressIndicatorDefaults.LinearStrokeCap
+                )
+                Text(
+                    text = "${(usedPercentage * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         } else {
             Text(
                 "Storage details missing",
@@ -538,9 +646,10 @@ private fun SmbSharesSection(
     onCreateShare: () -> Unit,
     onShareClick: (Shares.SmbShare) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DashboardSectionHeader(
-            title = "SMB shares \u00b7 ${smbShares.size}",
+            title = "SMB shares",
+            count = smbShares.size,
             trailing = {
                 ExpressiveIconButton(
                     onClick = onCreateShare,
@@ -552,8 +661,11 @@ private fun SmbSharesSection(
         if (smbShares.isEmpty()) {
             EmptyShareState("No SMB shares")
         } else {
-            smbShares.take(5).forEach { share ->
-                SmbShareItem(share = share, onShareClick = onShareClick)
+            ShareListCard {
+                smbShares.take(5).forEachIndexed { index, share ->
+                    if (index > 0) ShareDivider()
+                    SmbShareItem(share = share, onShareClick = onShareClick)
+                }
             }
             if (smbShares.size > 5) {
                 Text(
@@ -567,14 +679,39 @@ private fun SmbSharesSection(
 }
 
 @Composable
+private fun ShareListCard(content: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ShareDivider() {
+    HorizontalDivider(
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    )
+}
+
+@Composable
 private fun NfsSharesSection(
     nfsShares: List<Shares.NfsShare>,
     onCreateShare: () -> Unit,
     onShareClick: (Shares.NfsShare) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         DashboardSectionHeader(
-            title = "NFS shares \u00b7 ${nfsShares.size}",
+            title = "NFS shares",
+            count = nfsShares.size,
             trailing = {
                 ExpressiveIconButton(
                     onClick = onCreateShare,
@@ -586,8 +723,11 @@ private fun NfsSharesSection(
         if (nfsShares.isEmpty()) {
             EmptyShareState("No NFS shares")
         } else {
-            nfsShares.take(5).forEach { share ->
-                NfsShareItem(share = share, onShareClick = onShareClick)
+            ShareListCard {
+                nfsShares.take(5).forEachIndexed { index, share ->
+                    if (index > 0) ShareDivider()
+                    NfsShareItem(share = share, onShareClick = onShareClick)
+                }
             }
             if (nfsShares.size > 5) {
                 Text(
@@ -628,9 +768,9 @@ private fun SmbShareItem(share: Shares.SmbShare, onShareClick: (Shares.SmbShare)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 64.dp)
             .clickable { onShareClick(share) }
-            .padding(vertical = 12.dp),
+            .padding(vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -664,9 +804,9 @@ private fun NfsShareItem(share: Shares.NfsShare, onShareClick: (Shares.NfsShare)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = 64.dp)
             .clickable { onShareClick(share) }
-            .padding(vertical = 12.dp),
+            .padding(vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

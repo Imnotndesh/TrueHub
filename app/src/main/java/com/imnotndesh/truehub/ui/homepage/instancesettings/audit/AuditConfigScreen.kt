@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
@@ -161,6 +162,7 @@ fun AuditConfigScreen(
                     uiState.config != null -> {
                         val space = uiState.config!!.space
                         if (space != null) {
+                            CascadeItem(index = 0) {
                             ExpressiveSection(title = "ZFS Dataset Space", icon = Icons.Default.SdStorage) {
                                 InfoRow("Used", formatBytes(space.used))
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -172,8 +174,10 @@ fun AuditConfigScreen(
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                                 InfoRow("Available", formatBytes(space.available))
                             }
+                            }
                         }
 
+                        CascadeItem(index = 1) {
                         ExpressiveSection(title = "Remote Logging", icon = Icons.Default.Cloud) {
                             val cfg = uiState.config!!
                             InfoRow("Remote logging enabled", if (cfg.remoteLoggingEnabled) "Yes" else "No")
@@ -181,7 +185,9 @@ fun AuditConfigScreen(
                             val svcCount = cfg.enabledServices.middleware.size + cfg.enabledServices.smb.size + cfg.enabledServices.sudo.size
                             InfoRow("Enabled services", "$svcCount configured")
                         }
+                        }
 
+                        CascadeItem(index = 2) {
                         ExpressiveSection(title = "Settings", icon = Icons.Default.Tune) {
                             EditableField(
                                 value = retention,
@@ -222,6 +228,7 @@ fun AuditConfigScreen(
                                 icon = Icons.Default.Warning,
                                 supportingText = "50 – 95"
                             )
+                        }
                         }
                     }
                 }

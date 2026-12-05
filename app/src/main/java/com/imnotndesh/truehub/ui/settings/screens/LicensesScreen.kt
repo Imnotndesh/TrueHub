@@ -1,6 +1,8 @@
 package com.imnotndesh.truehub.ui.settings.screens
 
 import android.annotation.SuppressLint
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,8 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.R
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,6 +50,8 @@ fun LicensesScreen(
         subtitle = "Open Source Licenses",
         onBack = onNavigateBack,
         content = {
+            CascadeItem(index = 0) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
                 text = "GNU General Public License v3.0",
                 style = MaterialTheme.typography.titleMedium,
@@ -62,6 +68,8 @@ fun LicensesScreen(
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            }
+            }
         }
     )
 }

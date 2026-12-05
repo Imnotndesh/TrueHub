@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,6 +120,7 @@ private fun PasswordChangeForm(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
+        CascadeItem(index = 0) {
         PasswordInfoSection(
             title = "Security Requirements",
             icon = Icons.Default.Info
@@ -132,7 +134,9 @@ private fun PasswordChangeForm(
                 met = passwordsMatch && confirmPassword.isNotEmpty()
             )
         }
+        }
 
+        CascadeItem(index = 1) {
         PasswordInfoSection(
             title = "Password Details",
             icon = Icons.Default.Lock
@@ -209,7 +213,9 @@ private fun PasswordChangeForm(
                 )
             }
         }
+        }
 
+        CascadeItem(index = 2) {
         Column(
             modifier = Modifier
                 .height(120.dp),
@@ -253,6 +259,7 @@ private fun PasswordChangeForm(
                     style = MaterialTheme.typography.labelLarge
                 )
             }
+        }
         }
 
         Spacer(modifier = Modifier.height(16.dp))

@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
@@ -92,6 +93,7 @@ fun BootPoolScreen(
                         LoadingScreen("Loading boot pool...")
                     }
                 } else {
+                    CascadeItem(index = 0) {
                     ExpressiveSection(title = "Pool Details", icon = Icons.Default.Storage) {
                         val state = uiState.bootState
                         if (state != null) {
@@ -135,7 +137,9 @@ fun BootPoolScreen(
                             }
                         }
                     }
+                    }
 
+                    CascadeItem(index = 1) {
                     ExpressiveSection(title = "Attached Disks", icon = Icons.Default.Storage) {
                         if (uiState.disks.isEmpty()) {
                             Text(
@@ -150,7 +154,9 @@ fun BootPoolScreen(
                             }
                         }
                     }
+                    }
 
+                    CascadeItem(index = 2) {
                     ExpressiveSection(title = "Actions", icon = Icons.Default.Refresh) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             ActionButton(
@@ -194,6 +200,7 @@ fun BootPoolScreen(
                             enabled = !uiState.isActing,
                             onClick = { showScrubIntervalDialog = true }
                         )
+                    }
                     }
                 }
             }

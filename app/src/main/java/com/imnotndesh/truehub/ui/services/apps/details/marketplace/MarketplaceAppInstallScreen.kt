@@ -500,14 +500,17 @@ internal fun SchemaGroupSection(
     questions: List<Apps.SchemaQuestion>,
     formState: MutableMap<String, Any?>,
     manager: TrueNASApiManager? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    flat: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(true) }
 
     val flatQuestions = remember(questions) { flattenQuestions(questions) }
 
-    Column(
-        modifier = modifier
+    val containerModifier = if (flat) {
+        modifier.fillMaxWidth()
+    } else {
+        modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.surface)
@@ -516,7 +519,9 @@ internal fun SchemaGroupSection(
                 RoundedCornerShape(20.dp)
             )
             .padding(16.dp)
-    ) {
+    }
+
+    Column(modifier = containerModifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -548,7 +553,7 @@ internal fun SchemaGroupSection(
             enter = expandVertically(),
             exit = shrinkVertically()
         ) {
-            Column(modifier = Modifier.padding(top = 12.dp)) {
+            Column(modifier = Modifier.padding(top = if (flat) 4.dp else 12.dp)) {
                 flatQuestions.forEachIndexed { idx, fq ->
                     val indent = (fq.depth * 12).dp
 

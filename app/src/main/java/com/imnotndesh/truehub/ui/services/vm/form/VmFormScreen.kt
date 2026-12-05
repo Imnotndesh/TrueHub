@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
@@ -122,6 +123,7 @@ fun VmFormScreen(
                     LoadingScreen("Loading VM options")
                 } else {
                     Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                        CascadeItem(index = 0) {
                         FormSection(title = "Identity") {
                             ExpressiveTextField(
                                 value = form.name,
@@ -135,7 +137,9 @@ fun VmFormScreen(
                                 singleLine = false
                             )
                         }
+                        }
 
+                        CascadeItem(index = 1) {
                         FormSection(title = "Resources") {
                             ExpressiveTextField(
                                 value = form.memory,
@@ -190,7 +194,9 @@ fun VmFormScreen(
                             placeholder = "Optional"
                         )
                         }
+                        }
 
+                        CascadeItem(index = 2) {
                         FormSection(title = "Firmware & CPU") {
                             ExpressiveChoiceField(
                                 label = "Bootloader",
@@ -255,7 +261,9 @@ fun VmFormScreen(
                             onCheckedChange = { form = form.copy(pinVcpus = it) }
                         )
                         }
+                        }
 
+                        CascadeItem(index = 3) {
                         FormSection(title = "Behaviour") {
                             ExpressiveToggleRow(
                                 title = "Autostart",
@@ -305,6 +313,7 @@ fun VmFormScreen(
                                 label = "Additional command line args",
                                 placeholder = "Optional"
                             )
+                        }
                         }
                     }
                 }

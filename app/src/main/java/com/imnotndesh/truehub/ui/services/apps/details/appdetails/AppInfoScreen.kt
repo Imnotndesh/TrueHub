@@ -1,8 +1,6 @@
 package com.imnotndesh.truehub.ui.services.apps.details.appdetails
 import com.imnotndesh.truehub.data.models.canRollbackNow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.foundation.layout.BoxWithConstraints
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 import com.imnotndesh.truehub.ui.components.HtmlDescription
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
@@ -23,6 +21,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,8 +41,6 @@ import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -54,6 +52,8 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -101,6 +101,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.text.HtmlCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.imnotndesh.truehub.R
@@ -109,9 +111,6 @@ import com.imnotndesh.truehub.data.helpers.TrueHubLogger
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.data.models.Apps
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
-import com.imnotndesh.truehub.ui.components.MinimalBackHeader
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveBadge
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveEntryCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.InfoRow
@@ -190,103 +189,74 @@ fun AppInfoScreen(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { _ ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 96.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            DetailHeroCard(
+            CollapsingScreen(
                 title = app.metadata?.title ?: app.name,
-                onClick = { onNavigateToMarketplaceAppDetails(app.name) },
-                leading = {
-                    Box(
-                        modifier = Modifier.size(76.dp),
-                        contentAlignment = Alignment.Center
+                subtitle = listOfNotNull(
+                    displayState.replaceFirstChar { it.uppercase() },
+                    "Custom".takeIf { app.customApp },
+                    "Migrated".takeIf { app.migrated },
+                    "From K8s".takeIf { app.migratedFromKubernetes }
+                ).joinToString(" · "),
+                onBack = onNavigateBack,
+                headerTrailing = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        AppIcon(app = app, size = 52.dp)
+                        ExpressiveIconButton(
+                            onClick = {
+                                onEditClick(app.name, app.metadata?.train ?: "stable")
+                            },
+                            icon = Icons.Default.Edit,
+                            contentDescription = "Edit ${app.metadata?.title ?: app.name} Configuration"
+                        )
+                        ExpressiveIconButton(
+                            onClick = {
+                                if (isRunning) viewModel.stopApp(app.name) else viewModel.startApp(app.name)
+                            },
+                            icon = if (isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
+                            contentDescription = if (isRunning) {
+                                "Stop ${app.metadata?.title ?: app.name}"
+                            } else {
+                                "Start ${app.metadata?.title ?: app.name}"
+                            },
+                            enabled = !isTransitioning,
+                            tint = if (isRunning) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }
+                        )
                     }
                 },
-                badge = {
-                    val tags = listOfNotNull(
-                        "Custom".takeIf { app.customApp },
-                        "Migrated".takeIf { app.migrated },
-                        "From K8s".takeIf { app.migratedFromKubernetes },
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = displayState,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Medium
-                        )
-                        if (tags.isNotEmpty()) {
-                            ExpressiveBadge(label = tags.joinToString(" · "))
-                        }
-                    }
-                },
-                trailing = {
-                    ExpressiveIconButton(
-                        onClick = {
-                            if (isRunning) viewModel.stopApp(app.name) else viewModel.startApp(app.name)
-                        },
-                        icon = if (isRunning) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        contentDescription = if (isRunning) {
-                            "Stop ${app.metadata?.title ?: app.name}"
-                        } else {
-                            "Start ${app.metadata?.title ?: app.name}"
-                        },
-                        enabled = !isTransitioning,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    ExpressiveIconButton(
-                        onClick = {
-                            onEditClick(app.name, app.metadata?.train ?: "stable")
-                        },
-                        icon = Icons.Default.Edit,
-                        contentDescription = "Edit ${app.metadata?.title ?: app.name} Configuration",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                }
-            )
-
-            BoxWithConstraints {
-                val twoColumns = maxWidth >= 600.dp
-                if (twoColumns) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ExpressiveEntryCard(
-                            icon = Icons.Default.Build,
-                            title = "Advanced Information",
-                            onClick = { onOpenAdvanced(app.id) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        ExpressiveEntryCard(
-                            icon = Icons.Default.MonitorHeart,
-                            title = "App Resource Usage",
-                            onClick = { onOpenResourceUsage(app.id) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ExpressiveEntryCard(
-                            icon = Icons.Default.Build,
-                            title = "Advanced Information",
-                            onClick = { onOpenAdvanced(app.id) }
-                        )
-                        ExpressiveEntryCard(
-                            icon = Icons.Default.MonitorHeart,
-                            title = "App Resource Usage",
-                            onClick = { onOpenResourceUsage(app.id) }
-                        )
-                    }
-                }
+                content = {
+            CascadeItem(index = 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AppEntryTile(
+                    icon = Icons.Default.Build,
+                    title = "Advanced Information",
+                    onClick = { onOpenAdvanced(app.id) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                AppEntryTile(
+                    icon = Icons.Default.MonitorHeart,
+                    title = "Resource Usage",
+                    onClick = { onOpenResourceUsage(app.id) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
             }
 
+            CascadeItem(index = 1) {
             ExpressiveSection(title = "Basic Information", icon = Icons.Default.Info) {
                 ExpressiveInfoCard {
                     InfoRow(label = "App Name", value = app.metadata?.title ?: app.name)
@@ -314,7 +284,9 @@ fun AppInfoScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 2) {
             app.versionInfo?.let { versionInfo ->
                 val hasContent = !versionInfo.changelog.isNullOrBlank() || !versionInfo.upgradeNotes.isNullOrBlank()
                 if (hasContent) {
@@ -370,7 +342,9 @@ fun AppInfoScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 3) {
             app.metadata?.description?.let { description ->
                 ExpressiveSection(title = "Description", icon = Icons.Default.Description) {
                     Card(
@@ -388,7 +362,9 @@ fun AppInfoScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 4) {
             if (isLoadingSimilar || similarApps.isNotEmpty()) {
                 SimilarAppsSection(
                     apps = similarApps,
@@ -397,7 +373,9 @@ fun AppInfoScreen(
                     onAppClick = { selectedSimilarAppName -> onNavigateToMarketplaceAppDetails(selectedSimilarAppName) }
                 )
             }
+            }
 
+            CascadeItem(index = 5) {
             app.portals?.let { portals ->
                 if (portals.isNotEmpty()) {
                     ExpressiveSection(title = "Web Portals", icon = Icons.AutoMirrored.Filled.Launch) {
@@ -408,7 +386,9 @@ fun AppInfoScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 6) {
             ExpressiveSection(title = "Danger Zone", icon = Icons.Default.Build) {
                 Card(
                     colors = CardDefaults.cardColors(
@@ -501,16 +481,45 @@ fun AppInfoScreen(
                     }
                 }
             }
+            }
 
-            Spacer(modifier = Modifier.height(32.dp))
+                }
+            )
         }
+    }
+}
+
+@Composable
+private fun AppEntryTile(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        MinimalBackHeader(
-            onBackPressed = onNavigateBack,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 16.dp, top = 16.dp)
-        )
     }
 }
 

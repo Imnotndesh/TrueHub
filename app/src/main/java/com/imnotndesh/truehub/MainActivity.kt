@@ -92,7 +92,7 @@ class MainActivity : ComponentActivity() {
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             TrueHubAppTheme(
                 theme = personalization.theme,
-                darkTheme = systemDark || personalization.blackMode,
+                darkTheme = systemDark,
                 isBlackMode = personalization.blackMode
             ) {
                 ProvideTrueHubWindow {

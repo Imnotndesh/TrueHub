@@ -44,6 +44,7 @@ import com.imnotndesh.truehub.ui.adaptive.TrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.fakeTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ProvideTrueHubWindowForPreview
 import com.imnotndesh.truehub.ui.adaptive.WidthClass
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import androidx.compose.ui.tooling.preview.Preview
 
@@ -140,12 +141,15 @@ private fun ColumnScope.ApiKeyCreateContent(
                 },
             verticalArrangement = Arrangement.spacedBy(if (fullWidth) 16.dp else 12.dp)
         ) {
+            CascadeItem(index = 0) {
             ApiKeyCreateSection(
                 name = name, onNameChange = onNameChange,
                 username = username, onUsernameChange = onUsernameChange,
                 expiresAt = expiresAt, onExpiresAtChange = onExpiresAtChange,
                 modifier = Modifier.fillMaxWidth()
             )
+            }
+            CascadeItem(index = 1, modifier = Modifier.fillMaxWidth()) {
             ApiKeyCreateButtons(
                 isCreating = isCreating,
                 enabled = canCreate,
@@ -153,6 +157,7 @@ private fun ColumnScope.ApiKeyCreateContent(
                 onCreate = onCreate,
                 fullWidth = fullWidth
             )
+            }
         }
     }
 }

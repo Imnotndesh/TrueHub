@@ -105,6 +105,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Storage
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
@@ -214,6 +215,7 @@ fun DatasetExplorerScreen(
                                     .fillParentMaxHeight()
                             ) {
                                 Column(modifier = Modifier.fillMaxSize()) {
+                                    CascadeItem(index = 0) {
                                     DatasetToolbar(
                                         isSearchActive = isSearchActive,
                                         searchQuery = searchQuery,
@@ -225,6 +227,8 @@ fun DatasetExplorerScreen(
                                         onQueryChange = { searchQuery = it },
                                         onViewModeChange = { viewMode = it }
                                     )
+                                    }
+                                    CascadeItem(index = 1, modifier = Modifier.weight(1f)) {
                                     Box(modifier = Modifier.weight(1f)) {
                                         when (val state = uiState) {
                                             is DatasetExplorerViewModel.UiState.Loading ->
@@ -273,6 +277,7 @@ fun DatasetExplorerScreen(
                                                 }
                                             }
                                         }
+                                    }
                                     }
                                 }
                             }

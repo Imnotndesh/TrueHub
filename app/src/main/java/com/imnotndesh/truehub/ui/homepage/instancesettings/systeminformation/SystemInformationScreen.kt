@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 
 @Composable
@@ -38,18 +39,22 @@ fun SystemInformationScreen(
         onBack = onNavigateBack,
         modifier = Modifier.fillMaxSize(),
         content = {
+            CascadeItem(index = 0) {
             InfoEntryRow(
                 icon = Icons.Default.Build,
                 title = "Software Information",
                 subtitle = "Version, features, product type and release notes",
                 onClick = onNavigateToSoftwareInformation
             )
+            }
+            CascadeItem(index = 1) {
             InfoEntryRow(
                 icon = Icons.Default.Hardware,
                 title = "Hardware Information",
                 subtitle = "CPU, memory, storage, chassis and identifiers",
                 onClick = onNavigateToHardwareInformation
             )
+            }
         }
     )
 }

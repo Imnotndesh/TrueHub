@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
 
@@ -75,6 +76,7 @@ fun InstanceConfigScreen(
         subtitle = "Current TrueNAS instance Settings",
         onBack = onNavigateBack,
         content = {
+            CascadeItem(index = 0) {
             InstanceConfigSection(
                 title = "Core configuration",
                 items = listOf(
@@ -123,9 +125,11 @@ fun InstanceConfigScreen(
 
                 )
             )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 1) {
             InstanceConfigSection(
                 title = "App Management",
                 items = listOf(
@@ -137,9 +141,11 @@ fun InstanceConfigScreen(
                     )
                 )
             )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 2) {
             InstanceConfigSection(
                 title = "Virtualization",
                 items = listOf(
@@ -151,9 +157,11 @@ fun InstanceConfigScreen(
                     )
                 )
             )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 3) {
             InstanceConfigSection(
                 title = "Monitoring & compliance",
                 items = listOf(
@@ -177,9 +185,11 @@ fun InstanceConfigScreen(
                     )
                 )
             )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 4) {
             InstanceConfigSection(
                 title = "System information",
                 items = listOf(
@@ -209,6 +219,7 @@ fun InstanceConfigScreen(
                     )
                 )
             )
+            }
             Spacer(modifier = Modifier.height(floatingNavBottomClearance()))
         }
     )

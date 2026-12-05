@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 
 @Composable
@@ -40,18 +41,22 @@ fun AppImageManagementScreen(
         subtitle = "iX volumes and Docker images",
         onBack = onNavigateBack,
         content = {
+            CascadeItem(index = 0) {
             AppImageEntryCard(
                 icon = Icons.Default.Storage,
                 title = "iX Volumes",
                 subtitle = "Persistent application volumes",
                 onClick = onNavigateToIxVolumes
             )
+            }
+            CascadeItem(index = 1) {
             AppImageEntryCard(
                 icon = Icons.Default.Image,
                 title = "Docker Images",
                 subtitle = "View, pull, and delete container images",
                 onClick = onNavigateToDockerImages
             )
+            }
             Spacer(Modifier.size(8.dp))
         }
     )

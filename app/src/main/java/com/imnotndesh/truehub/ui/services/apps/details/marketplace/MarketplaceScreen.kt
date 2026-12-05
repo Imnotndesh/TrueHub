@@ -91,6 +91,7 @@ import coil.compose.AsyncImage
 import com.imnotndesh.truehub.R
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Apps
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.services.apps.AppsScreenViewModel
 import kotlinx.coroutines.delay
@@ -179,6 +180,7 @@ fun MarketplaceScreen(
         onDismissError = { viewModel.clearError() },
         lazyContent = {
             item(key = "search") {
+                CascadeItem(index = 0, modifier = Modifier.fillMaxWidth()) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -239,6 +241,7 @@ fun MarketplaceScreen(
                                 .focusRequester(focusRequester)
                         )
                     }
+                }
                 }
             }
 

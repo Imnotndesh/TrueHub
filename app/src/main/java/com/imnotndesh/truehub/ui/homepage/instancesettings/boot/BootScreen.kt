@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
@@ -84,9 +85,12 @@ fun BootScreen(
             }
         } else {
             uiState.actionMessage?.let { msg ->
+                CascadeItem(index = 0) {
                 ActionBanner(text = msg, onDismiss = { vm.clearActionMessage() }, isError = false)
+                }
             }
 
+            CascadeItem(index = 1) {
             ExpressiveSection(title = "Boot Pool", icon = Icons.Default.SdStorage) {
                 uiState.bootState?.let { state ->
                     PoolHealthCard(state = state)
@@ -108,7 +112,9 @@ fun BootScreen(
                     )
                 }
             }
+            }
 
+            CascadeItem(index = 2) {
             ExpressiveSection(title = "Boot Environments", icon = Icons.Default.PowerSettingsNew) {
                 ClickableEntryCard(
                     icon = Icons.Default.PowerSettingsNew,
@@ -124,7 +130,9 @@ fun BootScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 3) {
             ExpressiveSection(title = "Maintenance", icon = Icons.Default.Refresh) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -147,6 +155,7 @@ fun BootScreen(
                         onClick = { vm.refresh() }
                     )
                 }
+            }
             }
         }
         }

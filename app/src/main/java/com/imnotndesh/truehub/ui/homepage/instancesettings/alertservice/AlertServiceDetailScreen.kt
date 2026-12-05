@@ -54,6 +54,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Alerts
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
@@ -129,6 +130,7 @@ fun AlertServiceDetailScreen(
                         LoadingScreen("Loading service details")
                     }
                     current != null -> {
+                        CascadeItem(index = 0) {
                         DetailHeroCard(
                             title = current.name,
                             leading = {
@@ -141,15 +143,19 @@ fun AlertServiceDetailScreen(
                                 )
                             }
                         )
+                        }
 
                         if (isEditing) {
+                            CascadeItem(index = 1) {
                             EditServiceForm(
                                 name = editName, onNameChange = { editName = it },
                                 level = editLevel, onLevelChange = { editLevel = it },
                                 enabled = editEnabled, onEnabledChange = { editEnabled = it },
                                 attrs = editAttrs, onAttrsChange = { editAttrs = it }
                             )
+                            }
 
+                            CascadeItem(index = 2) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 OutlinedButton(onClick = { isEditing = false }, modifier = Modifier.weight(1f)) {
                                     Text("Cancel")
@@ -172,7 +178,9 @@ fun AlertServiceDetailScreen(
                                     Text("Save")
                                 }
                             }
+                            }
                         } else {
+                            CascadeItem(index = 1) {
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -181,13 +189,17 @@ fun AlertServiceDetailScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 AlertServiceAttributesSummary(current.attributes)
                             }
+                            }
 
+                            CascadeItem(index = 2) {
                             Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Text("Minimum Level", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(modifier = Modifier.weight(1f))
                                 Text(current.level.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                             }
+                            }
 
+                            CascadeItem(index = 3) {
                             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 OutlinedButton(onClick = { enterEditMode(current) }, modifier = Modifier.weight(1f)) {
                                     Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
@@ -219,6 +231,7 @@ fun AlertServiceDetailScreen(
                                     Spacer(Modifier.width(8.dp))
                                     Text("Delete")
                                 }
+                            }
                             }
                         }
                     }

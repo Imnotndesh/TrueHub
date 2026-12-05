@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Virt
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
 import com.imnotndesh.truehub.ui.components.LoadingScreen
@@ -108,6 +109,7 @@ fun GlobalVirtSettingsScreen(
                         }
                     }
                     else -> {
+                        CascadeItem(index = 0) {
                         SectionLabel("Storage")
                         InfoRow(label = "Default pool", value = config.pool ?: "None")
                         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -119,7 +121,9 @@ fun GlobalVirtSettingsScreen(
                         )
                         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                         InfoRow(label = "State", value = config.state ?: "Unknown")
+                        }
 
+                        CascadeItem(index = 1) {
                         SectionLabel("Networking")
                         InfoRow(label = "Bridge", value = config.bridge ?: "Automatic")
                         HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -144,7 +148,9 @@ fun GlobalVirtSettingsScreen(
                                 InfoRow(label = "IPv6 NAT", value = if (it) "Enabled" else "Disabled")
                             }
                         }
+                        }
 
+                        CascadeItem(index = 2) {
                         SectionLabel("About")
                         Text(
                             text = "These settings control where container and VM data is stored " +
@@ -153,6 +159,7 @@ fun GlobalVirtSettingsScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                        }
                     }
                 }
             }

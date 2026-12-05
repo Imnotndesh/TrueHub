@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.R.drawable.ic_drive
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -83,28 +84,35 @@ fun DiskInfoScreen(
         lazyContent = {
             if (disks.size > 1) {
                 item(key = "disk-selector") {
+                    CascadeItem(index = 0) {
                     DiskSelectorRow(
                         disks = disks,
                         selectedIndex = selectedTab,
                         onDiskSelected = { selectedTab = it },
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
+                    }
                 }
             }
 
             item(key = "disk-hero") {
+                CascadeItem(index = 1) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     DiskHeroCard(disk = currentDisk)
+                }
                 }
             }
 
             item(key = "disk-health") {
+                CascadeItem(index = 2) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     DiskHealthBanner(disk = currentDisk)
+                }
                 }
             }
 
             item(key = "disk-basic") {
+                CascadeItem(index = 3) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     DiskInfoSection(title = "Basic Information", icon = Icons.Default.Info) {
                         ExpressiveInfoGrid(
@@ -119,9 +127,11 @@ fun DiskInfoScreen(
                         )
                     }
                 }
+                }
             }
 
             item(key = "disk-status") {
+                CascadeItem(index = 4) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     DiskInfoSection(title = "Status & Health", icon = Icons.Default.HealthAndSafety) {
                         SmartStatusCard(disk = currentDisk)
@@ -134,31 +144,38 @@ fun DiskInfoScreen(
                         }
                     }
                 }
+                }
             }
 
             item(key = "disk-power") {
+                CascadeItem(index = 5) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     DiskInfoSection(title = "Power Management", icon = Icons.Default.Bolt) {
                         PowerManagementCard(disk = currentDisk)
                     }
                 }
+                }
             }
 
             currentDisk.pool?.let { pool ->
                 item(key = "disk-pool") {
+                    CascadeItem(index = 6) {
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         DiskInfoSection(title = "Pool Association", icon = Icons.Default.Storage) {
                             DiskPoolCard(poolName = pool, zfsGuid = currentDisk.zfs_guid)
                         }
                     }
+                    }
                 }
             }
 
             item(key = "disk-technical") {
+                CascadeItem(index = 7) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     DiskInfoSection(title = "Technical Details", icon = Icons.Default.Settings) {
                         DiskTechnicalCard(disk = currentDisk)
                     }
+                }
                 }
             }
 

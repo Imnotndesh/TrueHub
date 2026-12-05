@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Cloudsync
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
 import com.imnotndesh.truehub.ui.components.LoadingScreen
@@ -86,6 +87,7 @@ fun CloudSyncDetailScreen(
                     LoadingScreen("Loading cloud sync task")
                 }
             } else {
+                CascadeItem(index = 0) {
                 DetailHeroCard(
                     title = task?.description?.ifBlank { null } ?: "Task $taskId",
                     leading = { DetailHeroIcon(icon = Icons.Default.Cloud) },
@@ -99,6 +101,8 @@ fun CloudSyncDetailScreen(
                         }
                     }
                 )
+                }
+                CascadeItem(index = 1) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -127,6 +131,7 @@ fun CloudSyncDetailScreen(
                     InfoRow(label = "Transfer Mode", value = task?.transferMode ?: "—")
                     TaskDivider()
                     InfoRow(label = "Enabled", value = if (task?.enabled == true) "Yes" else "No")
+                }
                 }
             }
         }

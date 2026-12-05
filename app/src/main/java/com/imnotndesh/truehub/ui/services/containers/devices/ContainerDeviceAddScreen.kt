@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
@@ -177,6 +178,7 @@ fun ContainerDeviceAddScreen(
                     state.isLoadingChoices -> LoadingScreen("Loading device choices")
                     else -> {
                         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                            CascadeItem(index = 0) {
                             ExpressiveFilterBar(
                                 items = ContainerDeviceType.entries,
                                 selected = type,
@@ -188,7 +190,9 @@ fun ContainerDeviceAddScreen(
                                     if (it != ContainerDeviceType.Pci) pci = ""
                                 }
                             )
+                            }
 
+                            CascadeItem(index = 1) {
                             FormSection(title = "Configuration") {
                             when (type) {
                                 ContainerDeviceType.Disk -> {
@@ -312,6 +316,7 @@ fun ContainerDeviceAddScreen(
                                         )
                                     }
                                 }
+                            }
                             }
                             }
                         }

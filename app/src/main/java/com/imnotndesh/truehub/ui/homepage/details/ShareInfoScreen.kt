@@ -84,6 +84,7 @@ import com.imnotndesh.truehub.ui.components.ToastManager
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Shares
 import com.imnotndesh.truehub.ui.background.ExpressiveScreenBackground
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -141,6 +142,7 @@ fun ShareInfoScreen(
         },
         lazyContent = {
             item(key = "share-hero") {
+                CascadeItem(index = 0) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     when {
                         smb != null -> ShareHeroCard(
@@ -163,6 +165,7 @@ fun ShareInfoScreen(
                         )
                     }
                 }
+                }
             }
 
             item(key = "share-sections") {
@@ -176,8 +179,10 @@ fun ShareInfoScreen(
 
             state.smbAcl?.let { acl ->
                 item(key = "share-acl") {
+                    CascadeItem(index = 8) {
                     Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                         SmbAclSection(acl = acl)
+                    }
                     }
                 }
             }
@@ -271,6 +276,7 @@ private fun ShareHeroCard(
 @Composable
 private fun SmbShareSections(share: Shares.SmbShare) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        CascadeItem(index = 1) {
         ShareInfoSection(title = "Basic Information", icon = Icons.Default.Info) {
             ExpressiveInfoGrid(
                 items = buildList {
@@ -282,34 +288,46 @@ private fun SmbShareSections(share: Shares.SmbShare) {
                 }
             )
         }
+        }
 
+        CascadeItem(index = 2) {
         ShareInfoSection(title = "Access Control", icon = Icons.Default.Security) {
             ShareAccessCard(share = share)
         }
+        }
 
+        CascadeItem(index = 3) {
         ShareInfoSection(title = "Advanced Settings", icon = Icons.Default.Settings) {
             ShareAdvancedCard(share = share)
         }
+        }
 
         if (!share.hostsallow.isNullOrEmpty()) {
+            CascadeItem(index = 4) {
             ShareInfoSection(title = "Network Access", icon = Icons.Default.NetworkCheck) {
                 ShareNetworkCard(share = share)
+            }
             }
         }
 
         if (share.timemachine == true) {
+            CascadeItem(index = 5) {
             ShareInfoSection(title = "Time Machine", icon = Icons.Default.Backup) {
                 ShareTimeMachineCard(share = share)
+            }
             }
         }
 
         if (share.audit.enable) {
+            CascadeItem(index = 6) {
             ShareInfoSection(title = "Audit Settings", icon = Icons.AutoMirrored.Filled.Assignment) {
                 ShareAuditCard(share = share)
+            }
             }
         }
 
         if (!share.auxsmbconf.isNullOrEmpty()) {
+            CascadeItem(index = 7) {
             ShareInfoSection(title = "Additional Configuration", icon = Icons.Default.Code) {
                 Text(
                     text = share.auxsmbconf,
@@ -319,6 +337,7 @@ private fun SmbShareSections(share: Shares.SmbShare) {
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
             }
+            }
         }
     }
 }
@@ -326,6 +345,7 @@ private fun SmbShareSections(share: Shares.SmbShare) {
 @Composable
 private fun NfsShareSections(share: Shares.NfsShare) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        CascadeItem(index = 1) {
         ShareInfoSection(title = "Basic Information", icon = Icons.Default.Info) {
             ExpressiveInfoGrid(
                 items = buildList {
@@ -335,26 +355,34 @@ private fun NfsShareSections(share: Shares.NfsShare) {
                 }
             )
         }
+        }
 
         if (share.networks.isNotEmpty() || share.hosts.isNotEmpty()) {
+            CascadeItem(index = 2) {
             ShareInfoSection(title = "Network Access", icon = Icons.Default.NetworkCheck) {
                 NfsNetworkAccessCard(share = share)
+            }
             }
         }
 
         if (!share.maproot_user.isNullOrEmpty() || !share.mapall_user.isNullOrEmpty()) {
+            CascadeItem(index = 3) {
             ShareInfoSection(title = "User Mapping", icon = Icons.Default.Person) {
                 NfsUserMappingCard(share = share)
+            }
             }
         }
 
         if (share.security.isNotEmpty()) {
+            CascadeItem(index = 4) {
             ShareInfoSection(title = "Security", icon = Icons.Default.Security) {
                 NfsSecurityCard(share = share)
+            }
             }
         }
 
         if (share.aliases.isNotEmpty()) {
+            CascadeItem(index = 5) {
             ShareInfoSection(title = "Aliases", icon = Icons.AutoMirrored.Filled.Label) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     share.aliases.forEach { alias ->
@@ -365,6 +393,7 @@ private fun NfsShareSections(share: Shares.NfsShare) {
                         )
                     }
                 }
+            }
             }
         }
     }

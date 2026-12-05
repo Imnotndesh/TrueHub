@@ -47,6 +47,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Cloudsync
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
@@ -157,13 +158,16 @@ fun CloudSyncFormScreen(
         error = loadError ?: state.error,
         onDismissError = { loadError = null; viewModel.dismissError() },
         content = {
+            CascadeItem(index = 0) {
             FormSection(title = "Credential", icon = Icons.Default.Cloud) {
                 CredentialRow(
                     credential = selectedCredential,
                     onClick = { showCredentialPicker = true }
                 )
             }
+            }
 
+            CascadeItem(index = 1) {
             FormSection(title = "Destination", icon = Icons.Default.FolderOpen) {
                 OutlinedTextField(
                     value = description,
@@ -203,7 +207,9 @@ fun CloudSyncFormScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
+            }
 
+            CascadeItem(index = 2) {
             FormSection(title = "Behaviour", icon = Icons.Default.Cloud) {
                 FieldLabel("Direction")
                 SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -240,7 +246,9 @@ fun CloudSyncFormScreen(
                     Switch(checked = enabled, onCheckedChange = null)
                 }
             }
+            }
 
+            CascadeItem(index = 3) {
             Button(
                 onClick = { save() },
                 enabled = canSave,
@@ -253,6 +261,7 @@ fun CloudSyncFormScreen(
                     text = if (isEdit) "Save Changes" else "Create Task",
                     style = MaterialTheme.typography.titleMedium
                 )
+            }
             }
         }
     )

@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import java.text.DecimalFormat
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
 import com.imnotndesh.truehub.ui.services.apps.details.appdetails.AppDataHolder
@@ -60,6 +61,7 @@ fun HardwareInformationScreen(
             val info = uiState.systemInfo
 
             if (info != null) {
+                CascadeItem(index = 0) {
                 ExpressiveSection(title = "CPU", icon = Icons.Default.Build) {
                     InfoGroup {
                         InfoRow("Model", info.model.ifEmpty { "—" })
@@ -69,7 +71,9 @@ fun HardwareInformationScreen(
                         InfoRow("Total Cores", info.cores.toInt().toString())
                     }
                 }
+                }
 
+                CascadeItem(index = 1) {
                 ExpressiveSection(title = "Memory", icon = Icons.Default.Memory) {
                     InfoGroup {
                         InfoRow(
@@ -80,8 +84,10 @@ fun HardwareInformationScreen(
                         InfoRow("ECC", if (info.ecc_memory) "Yes" else "No")
                     }
                 }
+                }
             }
 
+            CascadeItem(index = 2) {
             ExpressiveSection(title = "Storage", icon = Icons.Default.Storage) {
                 InfoGroup {
                     InfoRow("Disks", if (uiState.isLoading) "—" else uiState.diskCount.toString())
@@ -103,7 +109,9 @@ fun HardwareInformationScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 3) {
             ExpressiveSection(title = "Platform", icon = Icons.Default.Hardware) {
                 InfoGroup {
                     InfoRow("Chassis", uiState.chassisHardware ?: "—")
@@ -114,6 +122,7 @@ fun HardwareInformationScreen(
                     HorizontalDivider(Modifier.padding(vertical = 12.dp))
                     InfoRow("Boot ID", uiState.bootId ?: "—")
                 }
+            }
             }
         }
     )

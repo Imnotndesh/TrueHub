@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 
@@ -122,6 +123,7 @@ private fun TrueNasConnectContent(
 ) {
     val config = uiState.config
     if (config != null) {
+        CascadeItem(index = 0) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -149,7 +151,10 @@ private fun TrueNasConnectContent(
             }
             Switch(checked = enabled, onCheckedChange = null)
         }
+        }
 
+        CascadeItem(index = 1) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         SectionLabel("Connection")
         InfoRow("Status", config.status)
         HorizontalDivider(Modifier.padding(vertical = 12.dp))
@@ -158,8 +163,12 @@ private fun TrueNasConnectContent(
         InfoRow("TNC Base URL", config.tncBaseUrl!!)
         HorizontalDivider(Modifier.padding(vertical = 12.dp))
         InfoRow("Heartbeat URL", config.heartbeatUrl!!)
+        }
+        }
 
         if (config.interfaces.isNotEmpty()) {
+            CascadeItem(index = 2) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionLabel("Interfaces")
             InfoRow("Use All Interfaces", if (config.useAllInterfaces!!) "Yes" else "No")
             HorizontalDivider(Modifier.padding(vertical = 12.dp))
@@ -168,9 +177,13 @@ private fun TrueNasConnectContent(
                 HorizontalDivider(Modifier.padding(vertical = 12.dp))
                 InfoRow("Interface IPs", config.interfacesIps.joinToString(", "))
             }
+            }
+            }
         }
     }
 
+    CascadeItem(index = 3) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
     SectionLabel("Registration")
     Text(
         "Generate a claim token, then fetch the registration URI to claim this system.",
@@ -207,6 +220,8 @@ private fun TrueNasConnectContent(
     uiState.registrationUri?.let {
         Spacer(Modifier.height(8.dp))
         InfoRow("Registration URI", it)
+    }
+    }
     }
 }
 

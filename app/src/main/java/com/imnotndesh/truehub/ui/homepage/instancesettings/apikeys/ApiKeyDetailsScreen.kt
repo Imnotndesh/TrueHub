@@ -45,6 +45,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System.formatDate
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
@@ -83,6 +84,7 @@ fun ApiKeyDetailScreen(
                     LoadingScreen("Loading key details")
                 }
                 current != null -> {
+                    CascadeItem(index = 0) {
                     DetailHeroCard(
                         title = current.name,
                         leading = {
@@ -95,7 +97,9 @@ fun ApiKeyDetailScreen(
                             )
                         }
                     )
+                    }
 
+                    CascadeItem(index = 1) {
                     DetailSection(title = "Key Info", icon = Icons.Default.VpnKey) {
                         DetailRow("Name", current.name)
                         DetailRow("Username", current.username ?: "—")
@@ -103,12 +107,16 @@ fun ApiKeyDetailScreen(
                         DetailRow("Created", current.created_at.formatDate())
                         DetailRow("Expires", current.expires_at?.formatDate() ?: "Never")
                     }
+                    }
+                    CascadeItem(index = 2) {
                     DetailSection(title = "Status", icon = Icons.Default.Security) {
                         DetailRow("Local", if (current.local) "Yes" else "No")
                         DetailRow("Revoked", if (current.revoked) "Yes" else "No")
                         if (current.revoked_reason != null) DetailRow("Reason", current.revoked_reason)
                     }
+                    }
 
+                    CascadeItem(index = 3) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedButton(onClick = { showResetDialog = true },
                             enabled = !uiState.isResetting && !current.revoked,
@@ -125,6 +133,7 @@ fun ApiKeyDetailScreen(
                             else Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp)); Text("Delete")
                         }
+                    }
                     }
                 }
             }

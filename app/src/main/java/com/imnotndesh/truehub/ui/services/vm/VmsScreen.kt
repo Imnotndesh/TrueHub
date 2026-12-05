@@ -89,6 +89,7 @@ import com.imnotndesh.truehub.data.helpers.VirtualizationOperation
 import com.imnotndesh.truehub.data.helpers.virtualizationOperationLabel
 import com.imnotndesh.truehub.data.models.Vm
 import com.imnotndesh.truehub.ui.alerts.AlertsBellButton
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.SkeletonBox
 import com.imnotndesh.truehub.ui.components.SkeletonHost
@@ -202,6 +203,7 @@ fun VmsScreen(
             refreshing = uiState.isRefreshing,
             lazyContent = {
                 item(key = "filter-bar") {
+                    CascadeItem(index = 0, modifier = Modifier.fillMaxWidth()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -217,6 +219,7 @@ fun VmsScreen(
                                 .widthIn(max = 840.dp)
                                 .padding(bottom = 8.dp)
                         )
+                    }
                     }
                 }
 

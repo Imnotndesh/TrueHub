@@ -55,6 +55,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.SecretRevealDialog
@@ -123,6 +124,7 @@ fun UserDetailScreen(
                     LoadingScreen("Loading user details")
                 }
                 current != null -> {
+                    CascadeItem(index = 0) {
                     DetailHeroCard(
                         title = current.username,
                         leading = {
@@ -135,8 +137,10 @@ fun UserDetailScreen(
                             )
                         }
                     )
+                    }
 
                     if (isEditing) {
+                        CascadeItem(index = 1) {
                         EditUserForm(
                             username = editUsername, onUsernameChange = { editUsername = it },
                             fullName = editFullName, onFullNameChange = { editFullName = it },
@@ -147,6 +151,8 @@ fun UserDetailScreen(
                             passwordDisabled = editPasswordDisabled,
                             onPasswordDisabledChange = { editPasswordDisabled = it }
                         )
+                        }
+                        CascadeItem(index = 2) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -183,7 +189,9 @@ fun UserDetailScreen(
                                 Text("Save")
                             }
                         }
+                        }
                     } else {
+                        CascadeItem(index = 1) {
                         DetailSection(
                             title = "Account Info",
                         ) {
@@ -194,7 +202,9 @@ fun UserDetailScreen(
                             DetailRow("Home", current.home)
                             DetailRow("Shell", current.shell)
                         }
+                        }
 
+                        CascadeItem(index = 2) {
                         DetailSection(
                             title = "Status & Permissions",
                         ) {
@@ -207,7 +217,9 @@ fun UserDetailScreen(
                             DetailRow("2FA", if (current.twofactor_auth_configured) "Configured" else "Not configured")
                             DetailRow("Change Required", if (current.password_change_required) "Yes" else "No")
                         }
+                        }
 
+                        CascadeItem(index = 3) {
                         DetailSection(
                             title = "Roles & Groups",
                         ) {
@@ -222,7 +234,9 @@ fun UserDetailScreen(
                             )
                             DetailRow("Groups", current.groups.joinToString(", ").ifEmpty { "—" })
                         }
+                        }
 
+                        CascadeItem(index = 4) {
                         DetailSection(
                             title = "Password",
                         ) {
@@ -230,6 +244,9 @@ fun UserDetailScreen(
                             DetailRow("SMB Hash", if (current.smbhash != null && current.smbhash != "") "Present" else "—")
                             DetailRow("SID", current.sid ?: "—")
                         }
+                        }
+
+                        CascadeItem(index = 5) {
                         if (!current.builtin && !current.password_disabled) {
                             OutlinedButton(
                                 onClick = { showPasswordSheet = true },
@@ -240,6 +257,9 @@ fun UserDetailScreen(
                                 Text("Change Password")
                             }
                         }
+                        }
+
+                        CascadeItem(index = 6) {
                         if (current.twofactor_auth_configured) {
                             DetailSection(
                                 title = "Two-Factor Authentication",
@@ -260,7 +280,9 @@ fun UserDetailScreen(
                                 }
                             }
                         }
+                        }
 
+                        CascadeItem(index = 7) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -289,6 +311,7 @@ fun UserDetailScreen(
                                 Spacer(Modifier.width(8.dp))
                                 Text("Delete")
                             }
+                        }
                         }
                     }
                 }

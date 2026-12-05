@@ -63,6 +63,7 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
@@ -124,6 +125,7 @@ import com.imnotndesh.truehub.data.models.canRollbackNow
 import com.imnotndesh.truehub.data.models.canUpgradeNow
 import com.imnotndesh.truehub.data.models.isAsleep
 import com.imnotndesh.truehub.ui.alerts.AlertsBellButton
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
 import com.imnotndesh.truehub.ui.components.SkeletonBox
@@ -382,6 +384,7 @@ fun AppsScreen(
             },
             lazyContent = {
                 item(key = "filter-bar") {
+                    CascadeItem(index = 0, modifier = Modifier.fillMaxWidth()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -397,6 +400,7 @@ fun AppsScreen(
                                 .widthIn(max = 840.dp)
                                 .padding(bottom = 8.dp)
                         )
+                    }
                     }
                 }
 
@@ -942,23 +946,18 @@ private fun ServiceCard(
                     }
 
                     Spacer(modifier = Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = app.displayName(),
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "v${app.version}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    ExpressiveStatusText(
-                        label = app.state.lowercase().replaceFirstChar { it.uppercase() },
-                        tone = serviceStatusTone(app.state),
-                        icon = serviceStatusIcon(app.state)
+                    Text(
+                        text = app.displayName(),
+                        style = MaterialTheme.typography.titleMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "v${app.version}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             } else {
@@ -998,10 +997,6 @@ private fun ServiceCard(
                                 )
                             }
                         }
-                        ExpressiveStatusText(
-                            label = app.state.lowercase().replaceFirstChar { it.uppercase() },
-                            tone = serviceStatusTone(app.state)
-                        )
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
@@ -1020,79 +1015,39 @@ private fun ServiceCard(
 
             val isJobRunning = persistentJob != null
 
-            if (app.upgrade_available || isJobRunning) {
+            if (isJobRunning) {
                 Spacer(modifier = Modifier.height(16.dp))
-                if (!isJobRunning) {
-                    val canUpgrade = app.canUpgradeNow()
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f, fill = false)) {
+                persistentJob?.let { job ->
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
                             Text(
-                                text = "Update available",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (canUpgrade) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                                fontWeight = FontWeight.Medium
-                            )
-                            if (!canUpgrade) {
-                                Text(
-                                    text = "Start the app to update",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        UpgradeButton(
-                            onClick = { if (canUpgrade) onShowUpgradeSummary(app.name) },
-                            isLoading = isLoadingSummary,
-                            enabled = canUpgrade
-                        )
-                    }
-                }
-                AnimatedVisibility(
-                    visible = isJobRunning,
-                    enter = expandVertically() + fadeIn(),
-                    exit = shrinkVertically() + fadeOut()
-                ) {
-                    persistentJob?.let { job ->
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = job.description ?: "Upgrading...",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.weight(1f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = "${job.progress}%",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(8.dp))
-                            LinearProgressIndicator(
-                                progress = { job.progress / 100f },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(8.dp)
-                                    .clip(CircleShape),
+                                text = job.description ?: "Upgrading...",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
-                                trackColor = MaterialTheme.colorScheme.primaryContainer
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "${job.progress}%",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary
                             )
                         }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LinearProgressIndicator(
+                            progress = { job.progress / 100f },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(8.dp)
+                                .clip(CircleShape),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.primaryContainer
+                        )
                     }
                 }
             }
@@ -1104,6 +1059,7 @@ private fun ServiceCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 val isRunning = app.state.equals("running", ignoreCase = true)
+                val canUpdate = app.upgrade_available && !isJobRunning
                 val primaryActionLabel = if (isRunning) "Stop" else "Start"
                 val primaryActionIcon = if (isRunning) Icons.Default.Stop else Icons.Default.PlayArrow
 
@@ -1113,85 +1069,65 @@ private fun ServiceCard(
                         icon = primaryActionIcon,
                         isPrimary = true,
                         onClick = { if (isRunning) onStopApp(app.name) else onStartApp(app.name) },
-                        modifier = Modifier.weight(1.5f),
+                        modifier = Modifier
+                            .weight(1.6f)
+                            .height(52.dp),
                         enabled = true
                     )
-                    ExpressiveActionButton(
-                        text = "Details",
+                    ExpressiveIconActionButton(
                         icon = Icons.Default.Info,
+                        contentDescription = "View info",
                         isPrimary = false,
                         onClick = { onAppInfoClick(app) },
-                        modifier = Modifier.weight(1f),
-                        enabled = true
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp)
                     )
+                    if (canUpdate) {
+                        ExpressiveIconActionButton(
+                            icon = Icons.Default.SystemUpdateAlt,
+                            contentDescription = "Update app",
+                            isPrimary = false,
+                            onClick = { onShowUpgradeSummary(app.name) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(52.dp),
+                            enabled = app.canUpgradeNow()
+                        )
+                    }
                 } else {
                     ExpressiveIconActionButton(
                         icon = primaryActionIcon,
                         contentDescription = primaryActionLabel,
                         isPrimary = true,
                         onClick = { if (isRunning) onStopApp(app.name) else onStartApp(app.name) },
-                        modifier = Modifier.weight(1.7f)
+                        modifier = Modifier
+                            .weight(1.6f)
+                            .height(52.dp)
                     )
                     ExpressiveIconActionButton(
                         icon = Icons.Default.Info,
                         contentDescription = "View Info",
                         isPrimary = false,
                         onClick = { onAppInfoClick(app) },
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(52.dp)
                     )
+                    if (canUpdate) {
+                        ExpressiveIconActionButton(
+                            icon = Icons.Default.SystemUpdateAlt,
+                            contentDescription = "Update app",
+                            isPrimary = false,
+                            onClick = { onShowUpgradeSummary(app.name) },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(52.dp),
+                            enabled = app.canUpgradeNow()
+                        )
+                    }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun UpgradeButton(
-    onClick: () -> Unit,
-    isLoading: Boolean,
-    enabled: Boolean = true
-) {
-    val container = if (enabled && !isLoading) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-    val content = if (enabled && !isLoading) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-    }
-
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(100.dp),
-        color = container,
-        enabled = enabled && !isLoading
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (isLoading) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(16.dp),
-                    strokeWidth = 2.dp,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.CloudUpload,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp),
-                    tint = content
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "Update",
-                style = MaterialTheme.typography.labelMedium,
-                color = content
-            )
         }
     }
 }

@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Virt
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
@@ -177,6 +178,7 @@ fun ContainerEditScreen(
                     }
                     else -> {
                         Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                            CascadeItem(index = 0) {
                             FormSection(title = "General") {
                                 ExpressiveToggleRow(
                                     title = "Autostart",
@@ -199,7 +201,9 @@ fun ContainerEditScreen(
                                     )
                                 }
                             }
+                            }
 
+                            CascadeItem(index = 1) {
                             FormSection(title = "Root Disk") {
                                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                     ExpressiveTextField(
@@ -217,7 +221,9 @@ fun ContainerEditScreen(
                                     )
                                 }
                             }
+                            }
 
+                            CascadeItem(index = 2) {
                             FormSection(title = "Remote Access") {
                                 ExpressiveToggleRow(
                                     title = "VNC",
@@ -263,7 +269,9 @@ fun ContainerEditScreen(
                                     }
                                 }
                             }
+                            }
 
+                            CascadeItem(index = 3) {
                             FormSection(title = "Boot") {
                                 ExpressiveToggleRow(
                                     title = "Secure boot",
@@ -271,6 +279,7 @@ fun ContainerEditScreen(
                                     checked = secureBoot,
                                     onCheckedChange = { secureBoot = it }
                                 )
+                            }
                             }
                         }
                     }

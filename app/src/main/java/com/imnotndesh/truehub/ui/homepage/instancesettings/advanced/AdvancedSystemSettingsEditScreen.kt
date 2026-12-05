@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 
@@ -212,6 +213,7 @@ fun AdvancedSystemSettingsEditScreen(
                         }
                     }
                     config != null -> {
+                        CascadeItem(index = 0) {
                         ExpressiveSection(title = "Console & Serial", icon = Icons.Default.Menu) {
                             ToggleRow("Console Menu", "Show console menu on boot", consolemenu) { consolemenu = it }
                             Spacer(Modifier.height(12.dp))
@@ -235,7 +237,9 @@ fun AdvancedSystemSettingsEditScreen(
                                 onSelected = { selectedSerialSpeed = it }
                             )
                         }
+                        }
 
+                        CascadeItem(index = 1) {
                         ExpressiveSection(title = "Kernel & Debug", icon = Icons.Default.BugReport) {
                             ToggleRow("Debug Kernel", "Enable debug kernel settings", debugkernel) { debugkernel = it }
                             Spacer(Modifier.height(12.dp))
@@ -255,7 +259,9 @@ fun AdvancedSystemSettingsEditScreen(
                                 shape = RoundedCornerShape(12.dp)
                             )
                         }
+                        }
 
+                        CascadeItem(index = 2) {
                         ExpressiveSection(title = "Syslog", icon = Icons.Default.Dns) {
                             ToggleRow("FQDN in Syslog", "Include fully-qualified domain name", fqdnSyslog) { fqdnSyslog = it }
                             Spacer(Modifier.height(12.dp))
@@ -308,7 +314,9 @@ fun AdvancedSystemSettingsEditScreen(
                                 Text("Add Server")
                             }
                         }
+                        }
 
+                        CascadeItem(index = 3) {
                         ExpressiveSection(title = "Messaging", icon = Icons.Default.Mail) {
                             OutlinedTextField(
                                 value = loginBanner,
@@ -332,7 +340,9 @@ fun AdvancedSystemSettingsEditScreen(
                                 supportingText = { Text("Shown after login") }
                             )
                         }
+                        }
 
+                        CascadeItem(index = 4) {
                         ExpressiveSection(title = "Crash Reporting", icon = Icons.Default.Report) {
                             ToggleRow("Traceback", "Show traceback on errors", traceback) { traceback = it }
                             Spacer(Modifier.height(12.dp))
@@ -340,7 +350,9 @@ fun AdvancedSystemSettingsEditScreen(
                             Spacer(Modifier.height(12.dp))
                             ToggleRow("Anonymous Stats", "Collect anonymous usage statistics", anonstats) { anonstats = it }
                         }
+                        }
 
+                        CascadeItem(index = 5) {
                         ExpressiveSection(title = "Power", icon = Icons.Default.PowerSettingsNew) {
                             ToggleRow("Power Daemon", "Enable power management daemon", powerdaemon) { powerdaemon = it }
                             Spacer(Modifier.height(12.dp))
@@ -354,7 +366,9 @@ fun AdvancedSystemSettingsEditScreen(
                                 shape = RoundedCornerShape(12.dp)
                             )
                         }
+                        }
 
+                        CascadeItem(index = 6) {
                         ExpressiveSection(title = "Storage", icon = Icons.Default.SdStorage) {
                             OutlinedTextField(
                                 value = overprovision,
@@ -366,6 +380,7 @@ fun AdvancedSystemSettingsEditScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 supportingText = { Text("Leave empty for default") }
                             )
+                        }
                         }
                     }
                 }

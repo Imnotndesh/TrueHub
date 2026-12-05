@@ -1,4 +1,5 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.cloudsync
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -123,7 +124,8 @@ fun CloudSyncCredentialWizard(
             },
             content = {
                 when (step) {
-                    0 -> ProviderPicker(
+                    0 -> CascadeItem(index = 0) {
+                        ProviderPicker(
                         onPick = { spec ->
                             provider = spec
                             values.clear()
@@ -135,17 +137,22 @@ fun CloudSyncCredentialWizard(
                             step = 1
                         }
                     )
-                    1 -> ProviderFields(
+                    }
+                    1 -> CascadeItem(index = 0) {
+                        ProviderFields(
                         spec = provider!!,
                         values = values,
                         onValueChange = { key, value -> values[key] = value }
                     )
-                    else -> NameStep(
+                    }
+                    else -> CascadeItem(index = 0) {
+                        NameStep(
                         name = name,
                         onNameChange = { name = it },
                         verifyMessage = verifyMessage,
                         verifyOk = verifyOk
                     )
+                    }
                 }
             },
             bottomBar = {

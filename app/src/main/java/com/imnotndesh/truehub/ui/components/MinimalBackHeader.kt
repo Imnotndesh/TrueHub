@@ -46,7 +46,7 @@ fun MinimalBackHeader(
 ) {
     Column(modifier = modifier) {
         Surface(
-            modifier = Modifier.size(56.dp),
+            modifier = Modifier.size(48.dp),
             shape = CircleShape,
             color = containerColor,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)

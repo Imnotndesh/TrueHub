@@ -41,6 +41,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.imnotndesh.truehub.data.helpers.ApkInstaller
 import com.imnotndesh.truehub.data.models.DeviceAbi
 import com.imnotndesh.truehub.data.models.UpdateInfo
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import dev.jeziellago.compose.markdowntext.MarkdownText
 
@@ -63,11 +64,16 @@ fun AppUpdateScreen(
         error = uiState.error,
         onDismissError = { viewModel.handleEvent(AppUpdateEvent.DismissError) },
         content = {
+            CascadeItem(index = 0) {
             InstalledVersionCard(uiState)
+            }
 
             if (uiState.isPlayStoreBuild) {
+                CascadeItem(index = 1) {
                 PlayStoreManagedCard(onOpenStore = { openPlayStore(context) })
+                }
             } else {
+                CascadeItem(index = 1) {
                 when {
                     uiState.isChecking -> Box(
                         modifier = Modifier.fillMaxWidth().padding(24.dp),
@@ -96,7 +102,9 @@ fun AppUpdateScreen(
                     )
                     else -> UpToDateCard(uiState)
                 }
+                }
 
+                CascadeItem(index = 2) {
                 UpdatePreferencesCard(
                     autoCheckEnabled = uiState.autoCheckEnabled,
                     wifiOnly = uiState.wifiOnly,
@@ -104,6 +112,7 @@ fun AppUpdateScreen(
                     onAutoCheckChanged = { viewModel.handleEvent(AppUpdateEvent.SetAutoCheck(it)) },
                     onWifiOnlyChanged = { viewModel.handleEvent(AppUpdateEvent.SetWifiOnly(it)) }
                 )
+                }
             }
         }
     )

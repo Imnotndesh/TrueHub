@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.ExpressiveSection
@@ -127,22 +128,30 @@ fun NetworkEditScreen(
                         }
                     }
                     config != null -> {
+                        CascadeItem(index = 0) {
                         NetworkIdentitySection(
                             hostname = hostname, onHostnameChange = { hostname = it },
                             domain = domain, onDomainChange = { domain = it },
                         )
+                        }
+                        CascadeItem(index = 1) {
                         NetworkGatewaysSection(
                             ipv4Gateway = ipv4Gateway, onIpv4GatewayChange = { ipv4Gateway = it },
                             ipv6Gateway = ipv6Gateway, onIpv6GatewayChange = { ipv6Gateway = it },
                         )
+                        }
+                        CascadeItem(index = 2) {
                         NetworkDnsSection(
                             nameserver1 = nameserver1, onNameserver1Change = { nameserver1 = it },
                             nameserver2 = nameserver2, onNameserver2Change = { nameserver2 = it },
                             nameserver3 = nameserver3, onNameserver3Change = { nameserver3 = it },
                         )
+                        }
+                        CascadeItem(index = 3) {
                         NetworkHttpProxySection(
                             httpProxy = httpProxy, onHttpProxyChange = { httpProxy = it },
                         )
+                        }
                     }
                 }
             }

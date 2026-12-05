@@ -46,6 +46,7 @@ import com.imnotndesh.truehub.data.helpers.InternalLogger
 import com.imnotndesh.truehub.data.helpers.LogFormat
 import com.imnotndesh.truehub.data.helpers.LoggingPrefs
 import com.imnotndesh.truehub.data.helpers.TrueHubLogger
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import kotlinx.coroutines.delay
 import kotlin.time.Duration.Companion.milliseconds
@@ -77,6 +78,8 @@ fun AppLoggingScreen(
         subtitle = if (enabled) "Capturing" else "Disabled",
         onBack = onNavigateBack,
         content = {
+            CascadeItem(index = 0) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionLabel("Capture")
             ToggleRow(
                 title = "Enable Logging",
@@ -105,9 +108,13 @@ fun AppLoggingScreen(
                     InternalLogger.setFileSinkEnabled(app, it)
                 }
             )
+            }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            CascadeItem(index = 1) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionLabel("Export format")
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 LogFormat.entries.forEach { f ->
@@ -122,9 +129,12 @@ fun AppLoggingScreen(
                     }
                 }
             }
+            }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            CascadeItem(index = 2) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
@@ -157,9 +167,12 @@ fun AppLoggingScreen(
                     Text("Clear Files")
                 }
             }
+            }
 
             Spacer(modifier = Modifier.height(12.dp))
 
+            CascadeItem(index = 3) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -169,6 +182,8 @@ fun AppLoggingScreen(
                 if (!enabled) Text("logging off", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             LogView(entries = entries)
+            }
+            }
         }
     )
 }

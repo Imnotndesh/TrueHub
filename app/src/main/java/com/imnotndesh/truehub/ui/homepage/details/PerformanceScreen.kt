@@ -75,6 +75,7 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.ToastManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import kotlinx.coroutines.delay
 import java.text.DecimalFormat
@@ -180,16 +181,19 @@ fun PerformanceScreen(
         lazyContent = {
             if (availableMetrics.size > 1) {
                 item(key = "metric-selector") {
+                    CascadeItem(index = 0) {
                     MetricSelectorRow(
                         metrics = availableMetrics,
                         selectedIndex = selectedTab,
                         onMetricSelected = { selectedTab = it },
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
+                    }
                 }
             }
 
             item(key = "metric-hero") {
+                CascadeItem(index = 1) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     MetricHeroCard(
                         metricType = displayMetric,
@@ -198,9 +202,11 @@ fun PerformanceScreen(
                         temperatureData = currentTemp
                     )
                 }
+                }
             }
 
             item(key = "metric-health") {
+                CascadeItem(index = 2) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     MetricHealthBanner(
                         metricType = displayMetric,
@@ -209,9 +215,11 @@ fun PerformanceScreen(
                         temperatureData = currentTemp
                     )
                 }
+                }
             }
 
             item(key = "metric-current") {
+                CascadeItem(index = 3) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     when (displayMetric) {
                         MetricType.CPU -> {
@@ -273,9 +281,11 @@ fun PerformanceScreen(
                         MetricType.ALL -> {}
                     }
                 }
+                }
             }
 
             item(key = "metric-chart") {
+                CascadeItem(index = 4) {
                 Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     when (displayMetric) {
                         MetricType.CPU -> {
@@ -328,6 +338,7 @@ fun PerformanceScreen(
                         }
                         MetricType.ALL -> {}
                     }
+                }
                 }
             }
 

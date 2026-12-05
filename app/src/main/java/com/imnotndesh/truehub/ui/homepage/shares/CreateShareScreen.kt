@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.ui.components.ToastManager
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveKeyValueRow
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSectionHeader
@@ -74,7 +75,10 @@ fun CreateShareScreen(
         error = state.error,
         onDismissError = viewModel::dismissError,
         content = {
+            CascadeItem(index = 0) {
             ExpressiveSectionHeader(title = "Type")
+            }
+            CascadeItem(index = 1) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
                     selected = type == CreateShareType.Smb,
@@ -87,8 +91,12 @@ fun CreateShareScreen(
                     label = { Text("NFS") }
                 )
             }
+            }
 
+            CascadeItem(index = 2) {
             ExpressiveSectionHeader(title = "Location")
+            }
+            CascadeItem(index = 3) {
             OutlinedTextField(
                 value = path,
                 onValueChange = { path = it },
@@ -103,8 +111,10 @@ fun CreateShareScreen(
                 },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri)
             )
+            }
 
             if (type == CreateShareType.Smb) {
+                CascadeItem(index = 4) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it },
@@ -112,8 +122,10 @@ fun CreateShareScreen(
                     label = { Text("Share name") },
                     singleLine = true
                 )
+                }
             }
 
+            CascadeItem(index = 5) {
             OutlinedTextField(
                 value = comment,
                 onValueChange = { comment = it },
@@ -122,39 +134,61 @@ fun CreateShareScreen(
                 minLines = 2,
                 maxLines = 3
             )
+            }
 
+            CascadeItem(index = 6) {
             ExpressiveSectionHeader(title = "Options")
+            }
+            CascadeItem(index = 7) {
             CreateShareSetting(
                 title = "Enabled",
                 description = "Allow clients to use this share",
                 checked = enabled,
                 onCheckedChange = { enabled = it }
             )
+            }
+            CascadeItem(index = 8) {
             CreateShareSetting(
                 title = "Read-only",
                 description = "Prevent clients from changing share data",
                 checked = readOnly,
                 onCheckedChange = { readOnly = it }
             )
+            }
             if (type == CreateShareType.Smb) {
+                CascadeItem(index = 9) {
                 CreateShareSetting(
                     title = "Guest access",
                     description = "Allow access without SMB credentials",
                     checked = guestAccess,
                     onCheckedChange = { guestAccess = it }
                 )
+                }
             }
 
+            CascadeItem(index = 10) {
             ExpressiveSectionHeader(title = "Summary")
-            ExpressiveKeyValueRow(label = "Type", value = if (type == CreateShareType.Smb) "SMB" else "NFS")
-            ExpressiveKeyValueRow(label = "Path", value = path.ifBlank { "—" })
-            if (type == CreateShareType.Smb) {
-                ExpressiveKeyValueRow(label = "Name", value = name.ifBlank { "—" })
             }
+            CascadeItem(index = 11) {
+            ExpressiveKeyValueRow(label = "Type", value = if (type == CreateShareType.Smb) "SMB" else "NFS")
+            }
+            CascadeItem(index = 12) {
+            ExpressiveKeyValueRow(label = "Path", value = path.ifBlank { "—" })
+            }
+            if (type == CreateShareType.Smb) {
+                CascadeItem(index = 13) {
+                ExpressiveKeyValueRow(label = "Name", value = name.ifBlank { "—" })
+                }
+            }
+            CascadeItem(index = 14) {
             ExpressiveKeyValueRow(label = "Enabled", value = if (enabled) "Yes" else "No")
+            }
+            CascadeItem(index = 15) {
             ExpressiveKeyValueRow(label = "Read-only", value = if (readOnly) "Yes" else "No")
+            }
 
             Spacer(modifier = Modifier.height(8.dp))
+            CascadeItem(index = 16) {
             Button(
                 onClick = {
                     viewModel.create(
@@ -171,6 +205,7 @@ fun CreateShareScreen(
                 enabled = !state.isSaving
             ) {
                 Text(if (state.isSaving) "Creating..." else "Create share")
+            }
             }
         }
     )

@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 
@@ -184,11 +185,14 @@ fun GeneralSystemSettingsEditScreen(
                     }
                     config != null -> {
                         if (uiState.checkinWaiting != null) {
+                            CascadeItem(index = 0) {
                             ExpressiveSection(title = "Rollback Pending", icon = Icons.Default.Info) {
                                 RollbackInfoBanner(seconds = uiState.checkinWaiting!!, onCheckIn = { vm.doCheckin() })
                             }
+                            }
                         }
 
+                        CascadeItem(index = 1) {
                         ExpressiveSection(title = "Web Interface", icon = Icons.Default.Visibility) {
                             OutlinedTextField(
                                 value = uiPort,
@@ -244,7 +248,9 @@ fun GeneralSystemSettingsEditScreen(
                                 supportingText = { Text("SAMEORIGIN, DENY, or ALLOWALL") }
                             )
                         }
+                        }
 
+                        CascadeItem(index = 2) {
                         ExpressiveSection(title = "Network Addresses", icon = Icons.Default.SettingsEthernet) {
                             OutlinedTextField(
                                 value = uiAddressText,
@@ -276,7 +282,9 @@ fun GeneralSystemSettingsEditScreen(
                                 supportingText = { Text("IPs allowed to access the web interface") }
                             )
                         }
+                        }
 
+                        CascadeItem(index = 3) {
                         ExpressiveSection(title = "Localization", icon = Icons.Default.Language) {
                             SearchableDropdown(
                                 label = "Timezone",
@@ -294,7 +302,9 @@ fun GeneralSystemSettingsEditScreen(
                                 onSelected = { selectedKbdMap = it }
                             )
                         }
+                        }
 
+                        CascadeItem(index = 4) {
                         ExpressiveSection(title = "Other", icon = Icons.Default.Security) {
                             ToggleRow(
                                 label = "DS Auth",
@@ -302,6 +312,7 @@ fun GeneralSystemSettingsEditScreen(
                                 checked = dsAuth,
                                 onCheckedChange = { dsAuth = it }
                             )
+                        }
                         }
                     }
                 }

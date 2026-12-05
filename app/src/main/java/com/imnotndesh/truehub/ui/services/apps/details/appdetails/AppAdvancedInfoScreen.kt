@@ -6,7 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,13 +22,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Launch
-import androidx.compose.material.icons.automirrored.filled.Note
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Hub
 import androidx.compose.material.icons.filled.Image
@@ -56,8 +57,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -65,10 +64,13 @@ import coil.compose.AsyncImage
 import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Apps
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.InfoRow
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 import com.imnotndesh.truehub.ui.utils.ScreenshotViewer
 import com.imnotndesh.truehub.ui.utils.withRoutableServerHost
 import dev.jeziellago.compose.markdowntext.MarkdownText
@@ -134,24 +136,6 @@ fun AppAdvancedInfoScreen(
 }
 
 @Composable
-private fun AdvancedSection(
-    title: String,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column {
-        Text(
-            text = title,
-            modifier = Modifier
-                .padding(bottom = 8.dp, start = 4.dp)
-                .semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Column(content = content)
-    }
-}
-
-@Composable
 private fun AdvancedInstanceContent(
     instance: Apps.AppQueryResponse,
     serverBaseHttpUrl: String,
@@ -162,30 +146,35 @@ private fun AdvancedInstanceContent(
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
         val workloads = instance.activeWorkloads
-        AdvancedSection(title = "Workloads Overview") {
-            InfoRow(label = "Containers", value = "${workloads?.containers ?: 0}")
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            workloads?.usedHostIps?.let { ips ->
-                InfoRow(label = "Host IPs", value = ips.size.toString())
+        CascadeItem(index = 0) {
+        ExpressiveSection(title = "Workloads Overview", icon = Icons.Default.Apps) {
+            ExpressiveInfoCard {
+                InfoRow(label = "Containers", value = "${workloads?.containers ?: 0}")
                 HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                workloads?.usedHostIps?.let { ips ->
+                    InfoRow(label = "Host IPs", value = ips.size.toString())
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                }
+                InfoRow(label = "Image Updates", value = if (instance.image_Updates_available) "Available" else "Up to date")
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                InfoRow(label = "Type", value = if (instance.customApp) "Custom Application" else "Catalog")
+                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                InfoRow(label = "Migrated", value = if (instance.migratedFromKubernetes) "From Kubernetes" else "No")
             }
-            InfoRow(label = "Image Updates", value = if (instance.image_Updates_available) "Available" else "Up to date")
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            InfoRow(label = "Type", value = if (instance.customApp) "Custom Application" else "Catalog")
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            InfoRow(label = "Migrated", value = if (instance.migratedFromKubernetes) "From Kubernetes" else "No")
+        }
         }
 
+        CascadeItem(index = 1) {
         instance.metadata?.screenshots?.let { screenshots ->
             if (screenshots.isNotEmpty()) {
-                AdvancedSection(title = "Screenshots") {
+                ExpressiveSection(title = "Screenshots", icon = Icons.Default.Photo) {
                     LazyRow(
                         contentPadding = PaddingValues(horizontal = 4.dp),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         itemsIndexed(screenshots) { index, url ->
                             Card(
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(20.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -206,13 +195,15 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 2) {
         instance.activeWorkloads?.let { workloads ->
             val hasPorts = !workloads.usedPorts.isNullOrEmpty()
             val hasNetworks = !workloads.networks.isNullOrEmpty()
             val hasHostIps = !workloads.usedHostIps.isNullOrEmpty()
             if (hasPorts || hasNetworks || hasHostIps) {
-                AdvancedSection(title = "Network & Ports") {
+                ExpressiveSection(title = "Network & Ports", icon = Icons.Default.NetworkCheck) {
                     if (hasPorts) {
                         Text(
                             text = "Exposed Ports",
@@ -260,10 +251,12 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 3) {
         instance.activeWorkloads?.containerDetails?.let { containers ->
             if (containers.isNotEmpty()) {
-                AdvancedSection(title = "Containers") {
+                ExpressiveSection(title = "Containers", icon = Icons.Default.Dns) {
                     containers.forEach { container ->
                         AdvancedContainerCard(container = container)
                         Spacer(modifier = Modifier.height(8.dp))
@@ -271,11 +264,13 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 4) {
         instance.activeWorkloads?.images?.let { images ->
             if (images.isNotEmpty()) {
-                AdvancedSection(title = "Container Images") {
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                ExpressiveSection(title = "Container Images", icon = Icons.Default.Image) {
+                    ExpressiveInfoCard {
                         images.forEachIndexed { index, image ->
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -306,11 +301,13 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
         val volumes = instance.activeWorkloads?.volumes
         val hostMounts = instance.metadata?.hostMounts
+        CascadeItem(index = 5) {
         if (!volumes.isNullOrEmpty() || !hostMounts.isNullOrEmpty()) {
-            AdvancedSection(title = "Storage & Mounts") {
+            ExpressiveSection(title = "Storage & Mounts", icon = Icons.Default.Storage) {
                 volumes?.forEach { volume ->
                     AdvancedVolumeCard(volume = volume)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -321,10 +318,12 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 6) {
         instance.metadata?.runAsContext?.let { contexts ->
             if (contexts.isNotEmpty()) {
-                AdvancedSection(title = "Security Context") {
+                ExpressiveSection(title = "Security Context", icon = Icons.Default.AccountBox) {
                     contexts.forEach { ctx ->
                         AdvancedRunAsContextCard(context = ctx)
                         Spacer(modifier = Modifier.height(8.dp))
@@ -332,10 +331,12 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 7) {
         instance.metadata?.capabilities?.let { capabilities ->
             if (capabilities.isNotEmpty()) {
-                AdvancedSection(title = "Capabilities") {
+                ExpressiveSection(title = "Capabilities", icon = Icons.Default.Build) {
                     capabilities.forEach { capability ->
                         AdvancedCapabilityCard(capability = capability)
                         Spacer(modifier = Modifier.height(8.dp))
@@ -343,9 +344,11 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 8) {
         if (instance.metadata?.home != null || !instance.metadata?.sources.isNullOrEmpty() || instance.metadata?.changelogUrl != null) {
-            AdvancedSection(title = "Resources") {
+            ExpressiveSection(title = "Resources", icon = Icons.Default.Link) {
                 instance.metadata.home?.let { home ->
                     AdvancedLinkCard(name = "Homepage", url = home, icon = Icons.Default.Home)
                     Spacer(modifier = Modifier.height(8.dp))
@@ -360,10 +363,12 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 9) {
         instance.portals?.let { portals ->
             if (portals.isNotEmpty()) {
-                AdvancedSection(title = "Web Portals") {
+                ExpressiveSection(title = "Web Portals", icon = Icons.AutoMirrored.Filled.Launch) {
                     portals.forEach { (name, url) ->
                         AdvancedPortalCard(
                             name = name,
@@ -374,9 +379,11 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 10) {
         if (!instance.metadata?.categories.isNullOrEmpty() || !instance.metadata?.keywords.isNullOrEmpty()) {
-            AdvancedSection(title = "Categories & Tags") {
+            ExpressiveSection(title = "Categories & Tags", icon = Icons.Default.Tag) {
                 instance.metadata.categories?.let { categories ->
                     AdvancedTagGroup(title = "Categories", items = categories)
                 }
@@ -388,10 +395,12 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 11) {
         instance.metadata?.maintainers?.let { maintainers ->
             if (maintainers.isNotEmpty()) {
-                AdvancedSection(title = "Maintainers") {
+                ExpressiveSection(title = "Maintainers", icon = Icons.Default.Person) {
                     maintainers.forEach { maintainer ->
                         AdvancedMaintainerCard(maintainer = maintainer)
                         Spacer(modifier = Modifier.height(8.dp))
@@ -399,11 +408,13 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
 
+        CascadeItem(index = 12) {
         instance.notes?.let { notes ->
             if (notes.isNotBlank()) {
-                AdvancedSection(title = "Notes") {
-                    Box(modifier = Modifier.fillMaxWidth()) {
+                ExpressiveSection(title = "Notes", icon = Icons.Default.Description) {
+                    ExpressiveInfoCard {
                         MarkdownText(
                             markdown = notes,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -413,6 +424,7 @@ private fun AdvancedInstanceContent(
                 }
             }
         }
+        }
     }
 }
 
@@ -421,7 +433,7 @@ private fun AdvancedPortCard(port: Apps.UsedPort) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -431,7 +443,7 @@ private fun AdvancedPortCard(port: Apps.UsedPort) {
                     Icons.Default.NetworkCheck,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    tint = MaterialTheme.colorScheme.primary
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
@@ -456,18 +468,18 @@ private fun AdvancedNetworkCard(network: Apps.Network) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Default.Hub, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Icon(Icons.Default.Hub, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                     Text(network.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 network.scope?.let { scope ->
@@ -524,11 +536,11 @@ private fun AdvancedContainerCard(container: Apps.ContainerDetail) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -582,11 +594,11 @@ private fun AdvancedVolumeCard(volume: Apps.Volume) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(volume.source, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 volume.type?.let { type ->
@@ -606,11 +618,11 @@ private fun AdvancedHostMountCard(mount: Apps.HostMount) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Host Mount", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
             mount.hostPath?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurface) }
             mount.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
@@ -623,13 +635,13 @@ private fun AdvancedRunAsContextCard(context: Apps.RunAsContext) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(modifier = Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.AccountBox, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
+        Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
+                Icon(Icons.Default.AccountBox, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(22.dp))
             }
             Column(modifier = Modifier.weight(1f)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -649,11 +661,11 @@ private fun AdvancedCapabilityCard(capability: Apps.Capability) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(capability.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
             if (capability.description.isNotBlank()) Text(capability.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -672,7 +684,7 @@ private fun AdvancedLinkCard(name: String, url: String, icon: androidx.compose.u
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
@@ -705,21 +717,35 @@ private fun AdvancedPortalCard(name: String, url: String) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AdvancedTagGroup(title: String, items: List<String>) {
     Column {
         Text(
             text = title,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 4.dp, start = 4.dp)
+            modifier = Modifier.padding(bottom = 8.dp, start = 4.dp)
         )
-        Text(
-            text = items.joinToString(" · "),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 4.dp)
-        )
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            items.forEach { item ->
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(100.dp)
+                ) {
+                    Text(
+                        text = item,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -728,27 +754,27 @@ private fun AdvancedMaintainerCard(maintainer: Apps.Maintainer) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(12.dp),
+                .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                    .background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = maintainer.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                     style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
             Spacer(modifier = Modifier.width(12.dp))

@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.ExpressiveFAB
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
@@ -91,6 +92,7 @@ fun NetworkScreen(
                 }
                 uiState.summary != null && uiState.config != null -> {
 
+                    CascadeItem(index = 0) {
                     if (uiState.summary!!.ips.isNotEmpty()) {
                         ExpressiveSection("Interfaces", Icons.Default.SettingsEthernet) {
                             uiState.summary!!.ips.forEach { (iface, ipInfo) ->
@@ -99,8 +101,10 @@ fun NetworkScreen(
                             }
                         }
                     }
+                    }
 
 
+                    CascadeItem(index = 1) {
                     if (uiState.summary!!.defaultRoutes!!.isNotEmpty()) {
                         ExpressiveSection("Default Routes", Icons.Default.Router) {
                             ExpressiveInfoCard {
@@ -116,8 +120,10 @@ fun NetworkScreen(
                             }
                         }
                     }
+                    }
 
 
+                    CascadeItem(index = 2) {
                     if (uiState.summary!!.nameservers.isNotEmpty()) {
                         ExpressiveSection("Nameservers", Icons.Default.Dns) {
                             ExpressiveInfoCard {
@@ -133,8 +139,10 @@ fun NetworkScreen(
                             }
                         }
                     }
+                    }
 
 
+                    CascadeItem(index = 3) {
                     ExpressiveSection("Identity", Icons.Default.Public) {
                         ExpressiveInfoCard {
                             InfoRow("Hostname", uiState.config!!.hostname)
@@ -144,8 +152,10 @@ fun NetworkScreen(
                             InfoRow("Domain", uiState.config!!.domain)
                         }
                     }
+                    }
 
 
+                    CascadeItem(index = 4) {
                     ExpressiveSection("Gateways", Icons.Default.Router) {
                         ExpressiveInfoCard {
                             InfoRow("IPv4 Gateway", uiState.config!!.ipv4Gateway ?: "Not set")
@@ -153,8 +163,10 @@ fun NetworkScreen(
                             InfoRow("IPv6 Gateway", uiState.config!!.ipv6Gateway ?: "Not set")
                         }
                     }
+                    }
 
 
+                    CascadeItem(index = 5) {
                     ExpressiveSection("DNS Servers", Icons.Default.Language) {
                         ExpressiveInfoCard {
                             InfoRow("Nameserver 1", uiState.config!!.nameserver1 ?: "Not set")
@@ -164,8 +176,10 @@ fun NetworkScreen(
                             InfoRow("Nameserver 3", uiState.config!!.nameserver3 ?: "Not set")
                         }
                     }
+                    }
 
 
+                    CascadeItem(index = 6) {
                     if (!uiState.config!!.httpProxy.isNullOrBlank()) {
                         ExpressiveSection("HTTP Proxy", Icons.Default.Visibility) {
                             ExpressiveInfoCard {
@@ -173,8 +187,10 @@ fun NetworkScreen(
                             }
                         }
                     }
+                    }
 
 
+                    CascadeItem(index = 7) {
                     if (uiState.config!!.domains.isNotEmpty()) {
                         ExpressiveSection("Search Domains", Icons.Default.Language) {
                             ExpressiveInfoCard {
@@ -187,8 +203,10 @@ fun NetworkScreen(
                             }
                         }
                     }
+                    }
 
 
+                    CascadeItem(index = 8) {
                     if (uiState.config!!.hosts.isNotEmpty()) {
                         ExpressiveSection("Static Hosts", Icons.Default.Shield) {
                             ExpressiveInfoCard {
@@ -201,7 +219,10 @@ fun NetworkScreen(
                             }
                         }
                     }
+                    }
 
+
+                    CascadeItem(index = 9) {
                     ExpressiveSection("Service Announcement", Icons.Default.Visibility) {
                         ExpressiveInfoCard {
                             val sa = uiState.config!!.serviceAnnouncement
@@ -216,7 +237,10 @@ fun NetworkScreen(
                             }
                         }
                     }
+                    }
 
+
+                    CascadeItem(index = 10) {
                     ExpressiveSection("Activity Filtering", Icons.Default.Shield) {
                         ExpressiveInfoCard {
                             InfoRow("Type", uiState.config!!.activity.type)
@@ -224,7 +248,9 @@ fun NetworkScreen(
                             InfoRow("Activities", if (uiState.config!!.activity.activities.isEmpty()) "None" else uiState.config!!.activity.activities.joinToString(", "))
                         }
                     }
+                    }
 
+                    CascadeItem(index = 11) {
                     if (uiState.config!!.hostnameB != null || uiState.config!!.hostnameVirtual != null) {
                         ExpressiveSection("HA Hostnames", Icons.Default.Public) {
                             ExpressiveInfoCard {
@@ -236,7 +262,10 @@ fun NetworkScreen(
                             }
                         }
                     }
+                    }
 
+
+                    CascadeItem(index = 12) {
                     ExpressiveSection("Current State", Icons.Default.CheckCircle) {
                         ExpressiveInfoCard {
                             val st = uiState.config!!.state
@@ -254,6 +283,7 @@ fun NetworkScreen(
                                 InfoRow("Hosts", "${st.hosts.size} entries")
                             }
                         }
+                    }
                     }
 
                 }

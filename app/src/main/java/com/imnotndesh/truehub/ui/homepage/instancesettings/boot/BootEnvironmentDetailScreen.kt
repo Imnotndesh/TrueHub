@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.InfoRow
@@ -96,6 +97,7 @@ fun BootEnvironmentDetailScreen(
                         }
                     }
                     environment != null -> {
+                        CascadeItem(index = 0) {
                         ExpressiveSection(title = "Details", icon = Icons.Default.Storage) {
                             InfoRow("ID", environment.id ?: "—")
                             HorizontalDivider(Modifier.padding(vertical = 12.dp))
@@ -109,7 +111,9 @@ fun BootEnvironmentDetailScreen(
                             HorizontalDivider(Modifier.padding(vertical = 12.dp))
                             InfoRow("Activated for next boot", booleanLabel(environment.activated))
                         }
+                        }
 
+                        CascadeItem(index = 1) {
                         ExpressiveSection(title = "State", icon = Icons.Default.PowerSettingsNew) {
                             InfoRow("Active", booleanLabel(environment.active))
                             HorizontalDivider(Modifier.padding(vertical = 12.dp))
@@ -139,7 +143,9 @@ fun BootEnvironmentDetailScreen(
                                 )
                             }
                         }
+                        }
 
+                        CascadeItem(index = 2) {
                         ExpressiveSection(title = "Actions", icon = Icons.Default.Refresh) {
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 OutlinedButton(
@@ -176,6 +182,7 @@ fun BootEnvironmentDetailScreen(
                                     Text("Destroy")
                                 }
                             }
+                        }
                         }
                     }
                     else -> {

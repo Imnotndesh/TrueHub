@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.ExpressiveFAB
@@ -80,11 +81,14 @@ fun AdvancedSystemSettingsScreen(
                         val config = uiState.config!!
 
                         if (config.login_banner.isNotBlank() || config.motd.isNotBlank()) {
+                            CascadeItem(index = 0) {
                             ExpressiveSection(title = "Messaging", icon = Icons.Default.Mail) {
                                 MessageBannerContent(loginBanner = config.login_banner, motd = config.motd)
                             }
+                            }
                         }
 
+                        CascadeItem(index = 1) {
                         ExpressiveSection(title = "Console & Serial", icon = Icons.Default.Menu) {
                             InfoRow(label = "Console Menu", value = if (config.consolemenu) "Enabled" else "Disabled")
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -96,7 +100,9 @@ fun AdvancedSystemSettingsScreen(
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "Serial Speed", value = config.serialspeed.ifEmpty { "—" })
                         }
+                        }
 
+                        CascadeItem(index = 2) {
                         ExpressiveSection(title = "Kernel & Debug", icon = Icons.Default.BugReport) {
                             InfoRow(label = "Debug Kernel", value = if (config.debugkernel) "Enabled" else "Disabled")
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -108,7 +114,9 @@ fun AdvancedSystemSettingsScreen(
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "Extra Kernel Options", value = config.kernel_extra_options.ifEmpty { "None" })
                         }
+                        }
 
+                        CascadeItem(index = 3) {
                         ExpressiveSection(title = "Syslog", icon = Icons.Default.Dns) {
                             InfoRow(label = "Syslog Level", value = config.sysloglevel.ifEmpty { "—" })
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -126,7 +134,9 @@ fun AdvancedSystemSettingsScreen(
                             val serverCount = config.syslogservers?.size ?: 0
                             InfoRow(label = "Syslog Servers", value = if (serverCount > 0) "$serverCount configured" else "None")
                         }
+                        }
 
+                        CascadeItem(index = 4) {
                         ExpressiveSection(title = "Crash Reporting", icon = Icons.Default.Report) {
                             InfoRow(label = "Traceback", value = if (config.traceback) "Enabled" else "Disabled")
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
@@ -134,26 +144,35 @@ fun AdvancedSystemSettingsScreen(
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "Anonymous Stats", value = if (config.anonstats) "Enabled" else "Disabled")
                         }
+                        }
 
+                        CascadeItem(index = 5) {
                         ExpressiveSection(title = "GPU Isolation", icon = Icons.Default.DeveloperBoard) {
                             val gpuCount = config.isolated_gpu_pci_ids.size
                             InfoRow(label = "Isolated GPUs", value = if (gpuCount > 0) "$gpuCount GPU(s) isolated" else "None")
                         }
+                        }
 
+                        CascadeItem(index = 6) {
                         ExpressiveSection(title = "Power", icon = Icons.Default.PowerSettingsNew) {
                             InfoRow(label = "Power Daemon", value = if (config.powerdaemon) "Enabled" else "Disabled")
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "Boot Scrub", value = "${config.boot_scrub}")
                         }
+                        }
 
+                        CascadeItem(index = 7) {
                         ExpressiveSection(title = "SED", icon = Icons.Default.Key) {
                             InfoRow(label = "SED User", value = config.sed_user.ifEmpty { "—" })
                             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
                             InfoRow(label = "SED Password Set", value = if (uiState.sedPasswordIsSet) "Yes" else "No")
                         }
+                        }
 
+                        CascadeItem(index = 8) {
                         ExpressiveSection(title = "Storage", icon = Icons.Default.SdStorage) {
                             InfoRow(label = "Overprovision", value = config.overprovision?.toString() ?: "Not set")
+                        }
                         }
                     }
                 }

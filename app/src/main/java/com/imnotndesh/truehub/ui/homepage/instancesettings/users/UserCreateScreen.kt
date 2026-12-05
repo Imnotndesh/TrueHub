@@ -40,6 +40,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
@@ -88,6 +89,7 @@ fun UserCreateScreen(
                     LoadingScreen("Loading defaults...")
                 }
             } else {
+                CascadeItem(index = 0) {
                 FormSection(
                     title = "Account Details",
                     icon = Icons.Default.Person
@@ -123,7 +125,9 @@ fun UserCreateScreen(
                         modifier = Modifier.fillMaxWidth(), singleLine = true
                     )
                 }
+                }
 
+                CascadeItem(index = 1) {
                 FormSection(
                     title = "Home & Shell",
                     icon = Icons.Default.Folder
@@ -148,7 +152,9 @@ fun UserCreateScreen(
                         )
                     }
                 }
+                }
 
+                CascadeItem(index = 2) {
                 FormSection(
                     title = "Options",
                     icon = Icons.Default.Lock
@@ -165,7 +171,9 @@ fun UserCreateScreen(
                     ToggleRow(label = "Create Home", description = "Auto-create home directory",
                         checked = homeCreate, onCheckedChange = { homeCreate = it })
                 }
+                }
 
+                CascadeItem(index = 3) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -201,6 +209,7 @@ fun UserCreateScreen(
                         Spacer(Modifier.width(8.dp))
                         Text("Create User")
                     }
+                }
                 }
             }
         }

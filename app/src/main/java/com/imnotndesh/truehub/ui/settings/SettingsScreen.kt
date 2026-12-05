@@ -58,6 +58,7 @@ import com.imnotndesh.truehub.BuildConfig
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.LoggingPrefs
 import com.imnotndesh.truehub.ui.alerts.AlertsBellButton
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import kotlinx.coroutines.launch
 
@@ -107,6 +108,7 @@ fun SettingsScreen(
         onBack = onNavigateBack,
         headerTrailing = { manager?.let { AlertsBellButton(it) } },
         content = {
+            CascadeItem(index = 0) {
             SettingsSection(
                 title = "Account",
                 items = listOf(
@@ -126,9 +128,11 @@ fun SettingsScreen(
                     )
                 )
             )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 1) {
             SettingsSection(
                 title = "Application",
                 items = listOf(
@@ -152,9 +156,11 @@ fun SettingsScreen(
                     )
                 )
             )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 2) {
             SettingsSection(
                 title = "Session",
                 items = listOf(
@@ -186,8 +192,10 @@ fun SettingsScreen(
                     )
                 )
             )
+            }
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 3) {
             SettingsSection(
                 title = "About",
                 items = buildList {
@@ -219,6 +227,7 @@ fun SettingsScreen(
                     }
                 }
             )
+            }
             if (uiState.showAutoLoginDialog) {
                 AutoLoginConfigDialog(
                     dialogType = uiState.autoLoginDialogType,

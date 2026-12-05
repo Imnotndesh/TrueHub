@@ -1,7 +1,5 @@
 package com.imnotndesh.truehub.ui.services.apps.details.appdetails
 import com.imnotndesh.truehub.ui.components.ErrorState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.ui.semantics.Role
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,26 +13,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.JobRepository
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.services.apps.AppsScreenViewModel
 import com.imnotndesh.truehub.ui.services.apps.details.marketplace.SchemaGroupSection
@@ -75,6 +71,7 @@ object AppConfigEditCache {
 
     fun clear(appName: String) { cache.remove(appName) }
 }
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppConfigScreen(
     manager: TrueNASApiManager,
@@ -87,6 +84,7 @@ fun AppConfigScreen(
     val scope = rememberCoroutineScope()
     val formState = remember { mutableStateMapOf<String, Any?>() }
     var formReady by remember { mutableStateOf(false) }
+    var baseline by remember { mutableStateOf<Map<String, Any?>>(emptyMap()) }
     val context = LocalContext.current
     val activeJobsMap by JobRepository.activeJobs.collectAsState()
     val trackedJob = configState.saveJobId?.let { gid -> activeJobsMap[gid] }
@@ -135,6 +133,7 @@ fun AppConfigScreen(
         formState.clear()
         flattenDefaults(versionData?.values ?: emptyMap(), formState)
         flattenDefaults(liveConfig, formState)
+        baseline = formState.toMap()
         AppConfigEditCache.load(editCacheKey)?.forEach { (k, v) ->
             formState[k] = v
         }
@@ -144,6 +143,9 @@ fun AppConfigScreen(
     DisposableEffect(Unit) {
         onDispose { viewModel.clearCatalogAppDetails() }
     }
+
+    val hasChanges = formReady && formState.toMap() != baseline
+
     Box(modifier = Modifier.fillMaxSize()) {
         CollapsingScreen(
             title = "App Configuration",
@@ -153,103 +155,79 @@ fun AppConfigScreen(
             onDismissError = { viewModel.clearAppConfigError() },
             bottomBar = {
                 if (formReady) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.surface
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedButton(
+                    HorizontalFloatingToolbar(
+                        expanded = true,
+                        content = {
+                            IconButton(
                                 onClick = {
                                     AppConfigEditCache.clear(editCacheKey)
-                                    val details = uiState.catalogAppDetails
-                                    val versionKey = details?.versions?.keys?.firstOrNull()
-                                    val versionData = details?.versions?.get(versionKey)
                                     formState.clear()
-                                    flattenDefaults(versionData?.values ?: emptyMap(), formState)
-                                    flattenDefaults(configState.config ?: emptyMap(), formState)
+                                    baseline.forEach { (key, value) -> formState[key] = value }
                                     onNavigateBack()
                                 },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(56.dp),
-                                shape = RoundedCornerShape(20.dp),
                                 enabled = !configState.isSaving
                             ) {
                                 Icon(
-                                    Icons.Default.Cancel,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(20.dp)
+                                    imageVector = Icons.Default.Close,
+                                    contentDescription = "Cancel editing"
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Discard")
                             }
-
-                            Button(
+                            Spacer(modifier = Modifier.width(4.dp))
+                            IconButton(
+                                onClick = {
+                                    formState.clear()
+                                    baseline.forEach { (key, value) -> formState[key] = value }
+                                },
+                                enabled = hasChanges && !configState.isSaving
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Undo,
+                                    contentDescription = "Undo changes"
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            FilledIconButton(
                                 onClick = {
                                     scope.launch {
-                                        viewModel.updateAppConfig(context, appValues.appName, unflattenMap(formState))
+                                        viewModel.updateAppConfig(
+                                            context,
+                                            appValues.appName,
+                                            unflattenMap(formState)
+                                        )
                                     }
                                 },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(56.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                enabled = !configState.isSaving && configState.config != null && configState.error == null,
-                                colors = when {
-                                    configState.saveSuccess -> ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.primary
-                                    )
-
-                                    configState.saveFailed -> ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-                                    else -> ButtonDefaults.buttonColors()
-                                }
+                                enabled = !configState.isSaving &&
+                                    configState.config != null &&
+                                    configState.error == null,
+                                colors = IconButtonDefaults.filledIconButtonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                                )
                             ) {
                                 when {
                                     configState.isSaving -> CircularProgressIndicator(
-                                        modifier = Modifier.size(
-                                            20.dp
-                                        ),
+                                        modifier = Modifier.size(20.dp),
                                         strokeWidth = 2.dp,
                                         color = MaterialTheme.colorScheme.onPrimary
                                     )
-
-                                    configState.saveSuccess -> {
-                                        Icon(
-                                            Icons.Default.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Saved!")
-                                    }
-
-                                    configState.saveFailed -> {
-                                        Icon(
-                                            Icons.Default.Error,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Failed — Retry")
-                                    }
-
-                                    else -> {
-                                        Icon(
-                                            Icons.Default.Save,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(8.dp))
-                                        Text("Save Changes")
-                                    }
+                                    configState.saveSuccess -> Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = "Saved"
+                                    )
+                                    configState.saveFailed -> Icon(
+                                        imageVector = Icons.Default.Error,
+                                        contentDescription = "Save failed, retry"
+                                    )
+                                    else -> Icon(
+                                        imageVector = Icons.Default.Save,
+                                        contentDescription = "Save changes"
+                                    )
                                 }
                             }
                         }
-                    }
+                    )
                 }
             },
             lazyContent = {
@@ -297,18 +275,24 @@ fun AppConfigScreen(
 
                     else -> {
                         if (schema?.groups != null && schema.questions != null) {
-                            schema.groups.forEach { group ->
+                            schema.groups.forEachIndexed { groupIndex, group ->
                                 val groupQuestions =
                                     schema.questions.filter { it.group == group.name }
                                 if (groupQuestions.isNotEmpty()) {
                                     item(key = group.name) {
-                                        SchemaGroupSection(
-                                            group = group,
-                                            questions = groupQuestions,
-                                            formState = formState,
-                                            manager = manager,
-                                            modifier = Modifier.padding(horizontal = 20.dp)
-                                        )
+                                        CascadeItem(index = groupIndex) {
+                                            SchemaGroupSection(
+                                                group = group,
+                                                questions = groupQuestions,
+                                                formState = formState,
+                                                manager = manager,
+                                                modifier = Modifier.padding(
+                                                    horizontal = 20.dp,
+                                                    vertical = 8.dp
+                                                ),
+                                                flat = true
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -390,145 +374,6 @@ fun AppConfigScreen(
                             modifier = Modifier.padding(horizontal = 16.dp)
                         )
                     }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ConfigEditorRow(
-    key: String,
-    value: Any?,
-    onValueChange: (Any?) -> Unit,
-    modifier: Modifier = Modifier,
-    depth: Int = 0
-) {
-    val shape = RoundedCornerShape(16.dp)
-    val backgroundColor = if (depth == 0) {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerLow
-    }
-
-    Card(
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        modifier = modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = key,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (depth > 0) {
-                    Text(
-                        text = "nested",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            when (value) {
-                is Map<*, *> -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        value.forEach { (subKey, subValue) ->
-                            ConfigEditorRow(
-                                key = subKey.toString(),
-                                value = subValue,
-                                onValueChange = { newSubValue ->
-                                    val updatedMap = (value as Map<String, Any?>).toMutableMap()
-                                    updatedMap[subKey.toString()] = newSubValue
-                                    onValueChange(updatedMap)
-                                },
-                                depth = depth + 1
-                            )
-                        }
-                    }
-                }
-                is List<*> -> {
-                    var listText by remember(value) { mutableStateOf(value.joinToString(separator = ", ")) }
-                    OutlinedTextField(
-                        value = listText,
-                        onValueChange = { newText ->
-                            listText = newText
-                            onValueChange(newText.split(",").map { it.trim() })
-                        },
-                        label = { Text("List (comma separated)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = false
-                    )
-                }
-                is Boolean -> {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .toggleable(value = value, role = Role.Switch, onValueChange = onValueChange),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Enabled", style = MaterialTheme.typography.bodyMedium)
-                        Switch(
-                            checked = value,
-                            onCheckedChange = null
-                        )
-                    }
-                }
-                is Number -> {
-                    OutlinedTextField(
-                        value = value.toString(),
-                        onValueChange = { newText ->
-                            newText.toDoubleOrNull()?.let { num ->
-                                when (value) {
-                                    is Int -> onValueChange(num.toInt())
-                                    is Long -> onValueChange(num.toLong())
-                                    else -> onValueChange(num)
-                                }
-                            }
-                        },
-                        label = { Text(key) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                }
-                is String -> {
-                    OutlinedTextField(
-                        value = value,
-                        onValueChange = onValueChange,
-                        label = { Text(key) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                }
-                null -> {
-                    OutlinedTextField(
-                        value = "",
-                        onValueChange = { newText -> onValueChange(newText.ifBlank { null }) },
-                        label = { Text("$key (null)") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
-                    )
-                }
-                else -> {
-                    var text by remember(value) { mutableStateOf(value.toString()) }
-                    OutlinedTextField(
-                        value = text,
-                        onValueChange = { newText ->
-                            text = newText
-                            onValueChange(newText)
-                        },
-                        label = { Text(key) },
-                        modifier = Modifier.fillMaxWidth()
-                    )
                 }
             }
         }

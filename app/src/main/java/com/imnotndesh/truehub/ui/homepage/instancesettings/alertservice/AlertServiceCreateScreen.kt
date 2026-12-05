@@ -43,6 +43,7 @@ import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.ui.components.ToastManager
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Alerts
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import kotlinx.coroutines.launch
 
@@ -186,6 +187,7 @@ fun AlertServiceCreateScreen(
             onBack = onNavigateBack,
             modifier = Modifier.padding(innerPadding),
             content = {
+            CascadeItem(index = 0) {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -193,7 +195,9 @@ fun AlertServiceCreateScreen(
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
+            }
 
+            CascadeItem(index = 1) {
             ExposedDropdownMenuBox(
                 expanded = typeExpanded,
                 onExpandedChange = { typeExpanded = it }
@@ -221,7 +225,9 @@ fun AlertServiceCreateScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 2) {
             ExposedDropdownMenuBox(
                 expanded = levelExpanded,
                 onExpandedChange = { levelExpanded = it }
@@ -249,7 +255,9 @@ fun AlertServiceCreateScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 3) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth(),
@@ -324,7 +332,9 @@ fun AlertServiceCreateScreen(
                         }
                     }
                 }
+            }
 
+            CascadeItem(index = 4) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -343,7 +353,9 @@ fun AlertServiceCreateScreen(
                 )
                 Switch(checked = enabled, onCheckedChange = null)
             }
+            }
 
+            CascadeItem(index = 5) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -368,6 +380,7 @@ fun AlertServiceCreateScreen(
                     Spacer(Modifier.width(8.dp))
                     Text("Create")
                 }
+            }
             }
             }
         )

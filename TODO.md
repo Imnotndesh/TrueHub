@@ -65,3 +65,11 @@ Work items for future dev sessions. Pick these up in order when picking a new ta
 
 19. **Instance settings lists: icons without circular backgrounds**
     In the Instance settings lists, the symbolic icons sit inside a circular (or rounded) tinted background. Remove the circular background and render the icon directly on the card/row, and make the icons larger. The icon should read as part of the row, not as a badge on top of it.
+
+20. **Adopt Material 3 Expressive for graphs and stat presentation**
+    Move the performance/graph screens and stat blocks to the Material 3 Expressive language (reference: the M3 Expressive steps screen — rounded, tall, wavy-topped bars with a shape marker on the highlighted bar; a big figure with a small unit caption; segmented pill filters; value rows with pill containers and status glyphs).
+    - Replace the plain MPAndroidChart line/bar rendering in `ui/homepage/details/PerformanceScreen.kt` (and any other chart hosts) with an expressive presentation: smooth curved lines or rounded wavy bars, gradient fills in zinc, rounded caps, a highlighted point/bar marked with a `MaterialShapes` shape, no gridline clutter.
+    - Restyle the Day/Week/Month/Year filters as the expressive segmented pill bar (selected segment on a surface pill), replacing the current `SingleChoiceSegmentedButtonRow`.
+    - Present the headline metric as a large figure with a quiet unit caption and a one-line summary, and present breakdown values as expressive rows (pill container, muted label, large value, optional check glyph).
+    - Keep it monochrome: no coloured series unless it is an error. Apply the same treatment to app resource usage and any other graph surfaces.
+    - Verify light and dark, and on the Pixel 8a.

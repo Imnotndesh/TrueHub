@@ -38,6 +38,7 @@ import com.imnotndesh.truehub.ui.adaptive.AdaptiveFormScreen
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ProvideTrueHubWindowForPreview
 import com.imnotndesh.truehub.ui.adaptive.WidthClass
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.theme.TrueHubAppTheme
 
@@ -69,7 +70,10 @@ fun LocalAdminSetupScreen(
         error = uiState.error,
         onDismissError = { viewModel.clearSetupAdminResult() },
         content = {
+            CascadeItem(index = 0) {
             LocalAdminInfoCard()
+            }
+            CascadeItem(index = 1) {
             LocalAdminFormCard(
                 username = username,
                 onUsernameChange = { username = it },
@@ -78,12 +82,15 @@ fun LocalAdminSetupScreen(
                 confirmPassword = confirmPassword,
                 onConfirmPasswordChange = { confirmPassword = it },
             )
+            }
+            CascadeItem(index = 2) {
             LocalAdminActionsRow(
                 isCreating = uiState.isCreating,
                 passwordsMatch = passwordsMatch,
                 onCancel = onNavigateBack,
                 onSetup = onSetup,
             )
+            }
         }
     )
 }

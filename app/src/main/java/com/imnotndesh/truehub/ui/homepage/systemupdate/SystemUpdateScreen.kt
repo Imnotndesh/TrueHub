@@ -79,6 +79,7 @@ import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.GlobalJobTracker
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
 import com.imnotndesh.truehub.ui.utils.AppCache
@@ -143,12 +144,14 @@ fun SystemUpdateScreen(
                 }
             } else {
                 item(key = "updates-header") {
+                    CascadeItem(index = 0) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 7.dp)
                     ) {
                         UpdateHeaderCard(currentVersion = currentVersion)
+                    }
                     }
                 }
 

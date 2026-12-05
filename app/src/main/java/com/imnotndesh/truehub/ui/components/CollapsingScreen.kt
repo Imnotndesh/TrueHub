@@ -53,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -62,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -124,6 +126,7 @@ fun CollapsingScreen(
         else -> progress > 0.5f
     }
 
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         val list: @Composable () -> Unit = {
             LazyColumn(
@@ -262,7 +265,7 @@ fun CollapsingScreen(
         if (statusFade) {
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val fade by animateFloatAsState(
-                targetValue = if (progress >= 1f) 1f else 0f,
+                targetValue = progress.coerceIn(0f, 1f),
                 animationSpec = tween(220),
                 label = "status-fade",
             )
@@ -271,11 +274,13 @@ fun CollapsingScreen(
                 Modifier
                     .align(Alignment.TopCenter)
                     .fillMaxWidth()
-                    .height(statusTop + 28.dp)
+                    .height(statusTop + 40.dp)
                     .graphicsLayer { alpha = fade }
                     .background(
                         Brush.verticalGradient(
-                            listOf(page.copy(alpha = 0.92f), page.copy(alpha = 0f))
+                            0f to page,
+                            0.6f to page.copy(alpha = 0.85f),
+                            1f to page.copy(alpha = 0f),
                         )
                     ),
             )
@@ -313,6 +318,7 @@ fun CollapsingScreen(
                 bottomBar()
             }
         }
+    }
     }
 }
 
