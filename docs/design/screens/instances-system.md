@@ -33,7 +33,19 @@ Subject name > state word > primary value > section header > row labels > metada
 
 ## Outstanding
 
-- Detail hero icon tiles still use the state colour (`statusColor.copy(alpha = 0.12f)`). Change to neutral; keep `error` for locked or revoked.
+Source of truth: [`plans/02-title-and-page-structure.md`](../plans/02-title-and-page-structure.md)
+(in-content hero titles, header retired) and
+[`plans/03-cards-vs-direct-content.md`](../plans/03-cards-vs-direct-content.md) §1 and §6
+(section-header role, direct rows, icon treatment).
+
+- Detail hero icon tiles still use the state colour (`statusColor.copy(alpha = 0.12f)`). `03` §6
+  deletes the tile: the icon sits directly on the row at 24–28 dp, `onSurfaceVariant`, with
+  `error` only where the state is a failure.
 - Several screens still use `FontWeight.Bold` on titles. Remove in favour of the scale.
-- The Advanced and General settings screens were not restructured in this pass; they need section headers and label-value rows.
-- The network and boot screens still have `CircleShape` icon tiles in primary tints.
+- The Advanced and General settings screens were not restructured in this pass; they need
+  section headers and label-value rows. Section titles become the `labelLarge`
+  `onSurfaceVariant` eyebrow (24 dp above, 8–12 dp below), not `titleMedium` `primary` (`03` §6).
+- The network and boot screens still have `CircleShape` icon tiles in primary tints. `03` §6
+  removes the circle background and renders the icon on the row, neutral.
+- Page titles move into the content as the `displaySmall` hero (`02` §2b); the fixed header band
+  and its `headlineMedium` title are retired.

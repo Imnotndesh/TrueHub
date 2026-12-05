@@ -27,5 +27,15 @@ App name > state word > version > origin tags > section content. Resource number
 
 ## Outstanding
 
-- The advanced info screen still uses a dense mix of monospace values and tinted tiles; apply label-value rows and move monospace to values only.
-- The app icon tile is `secondaryContainer`. It is an identity tile, not status; keep, but review against the monochrome palette once the owner decides on the palette question.
+Source of truth: [`plans/02-title-and-page-structure.md`](../plans/02-title-and-page-structure.md)
+(in-content hero titles, header retired) and
+[`plans/03-cards-vs-direct-content.md`](../plans/03-cards-vs-direct-content.md) §1 and §7
+(icon treatment, what stays carded).
+
+- The advanced info screen still uses a dense mix of monospace values and tinted tiles; apply
+  label-value rows, move monospace to values only, and put icons on the row at 24–28 dp in
+  `onSurfaceVariant` with no circular background (`03` §6).
+- The app icon tile is `secondaryContainer`. It is an identity tile, not status; the catalog grid
+  keeps its cards and the icon tile stays neutral (`03` §7). Review the tint against the
+  monochrome palette once the owner decides on the palette question.
+- Detail page titles move into the content as the `displaySmall` hero (`02` §2b).

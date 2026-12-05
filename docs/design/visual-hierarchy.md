@@ -20,12 +20,14 @@ Use a role; do not set a size. Weight comes from the role.
 
 | Role | Use on TrueHub | Weight |
 |---|---|---|
-| `headlineSmall` | Hero title on a detail page (the host name, the app name) | SemiBold |
-| `titleLarge` | Screen title in the header, card title in a hero | SemiBold |
-| `titleMedium` | Section header, list-row title | Medium |
+| `displaySmall` | Page hero title, rendered in the content at the top of every page (the subject name) | SemiBold |
+| `headlineSmall` | Smaller hero title where the subject name is long (for example a long hostname); an opt-down, never the default | SemiBold |
+| `titleLarge` | Card title in a hero; sheet and dialog title | SemiBold |
+| `titleMedium` | List-row title | Medium |
 | `bodyLarge` | List-row primary text when the row has no subtitle | Normal |
 | `bodyMedium` | Values in label-value rows, descriptions, empty-state text | Normal |
 | `bodySmall` | Secondary line under a title (path, id, version) | Normal |
+| `labelLarge` | Section header (an eyebrow, not a title) | Medium |
 | `labelMedium` | Status word, tag, count, metadata | Medium |
 | `labelSmall` | Field label above a value, uppercase-style captions | SemiBold |
 
@@ -35,6 +37,7 @@ Rules:
 - Do not use `FontWeight.Bold` on screens. The scale already carries the emphasis. The remaining explicit `Bold` overrides are candidates for removal.
 - Monospace is for values a user copies or compares (IDs, paths, hashes, IPs), and nothing else.
 - Never put two text roles of the same size side by side to differentiate them. Change the role.
+- **Section header: an eyebrow, not a title.** Use `labelLarge` (14 sp Medium) in `onSurfaceVariant`, with 24 dp of space above the group and 8–12 dp below. It must read smaller and muted against the row titles (`titleMedium` 16 sp `onSurface`) and the hero (`displaySmall` 38 sp), never at the same size and weight as body text. This supersedes the earlier "section header = `titleMedium` `onSurface`" wording in this document and in the screen docs; the source of truth is [`plans/03-cards-vs-direct-content.md`](plans/03-cards-vs-direct-content.md) §1 (TODO 15). The page hero title rule comes from [`plans/02-title-and-page-structure.md`](plans/02-title-and-page-structure.md) §2b: `displaySmall` in the content, not a fixed header.
 
 ## 2. Spacing
 
@@ -60,7 +63,7 @@ Rules:
 
 A group is a set of facts about one thing. Grouping is what makes a page scannable.
 
-- **Section header** above each group. Use `titleMedium`, one line, no decoration. The header names the group ("Status", "Network", "Storage"), not the field.
+- **Section header** above each group. Use `labelLarge` in `onSurfaceVariant` (an eyebrow, not a title), one line, no decoration. The header names the group ("Status", "Network", "Storage"), not the field.
 - **Label-value row** for facts. The label is `bodyMedium` in `onSurfaceVariant`, the value is `bodyMedium` in `onSurface` and right-aligned or in its own line. Use a divider between rows only when the list is long (more than four rows).
 - **Card** around a group only when the group is a unit of navigation (it opens something) or when it needs a boundary on a list page. A card that only holds two lines of text is a section header with a row, not a card.
 - **Hero** at the top of a detail page: the subject (name, icon, one state word, one or two tags). One hero per page. It carries no action buttons beyond the page's primary action.
@@ -82,9 +85,9 @@ Rules:
 
 ## 5. Cards and surfaces
 
-- Card container: `surfaceContainerLow` (or `surface`) with a 1 dp `outlineVariant` border at 40% opacity, radius 20 dp (`largeIncreased`). The reference uses the same radius for entry cards.
+- Card container: `surface` with a 1 dp `outlineVariant` border at 40% opacity, radius 20 dp (`largeIncreased`). The reference uses the same radius for entry cards.
 - Nested tiles use the concentric-corner rule from the reference (`EwtRadius.inner`): inner radius = outer radius minus the gap.
-- No elevation shadows on list cards. Elevation is for sheets and dialogs.
+- No elevation shadows on page cards. Elevation is for sheets, dialogs and floating chrome (the back pill and the nav pill). See [`plans/03-cards-vs-direct-content.md`](plans/03-cards-vs-direct-content.md) §2.
 - A tinted surface (any colour other than neutral) signals an error and nothing else.
 
 ## 6. Touch and density

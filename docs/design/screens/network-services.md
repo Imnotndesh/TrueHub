@@ -27,5 +27,15 @@ Service or interface name > state word > address or PIDs > configuration > actio
 
 ## Outstanding
 
-- The network edit form was not reorganised.
+Source of truth: [`plans/02-title-and-page-structure.md`](../plans/02-title-and-page-structure.md)
+(in-content hero titles, header retired) and
+[`plans/03-cards-vs-direct-content.md`](../plans/03-cards-vs-direct-content.md) §1 and §6
+(section-header role, direct rows, icon treatment).
+
+- The network edit form was not reorganised. Forms sit directly on the page with no wrapping
+  card, 16 dp gaps between label and field (`03` §1).
 - The toggle card on service detail should become a row inside a "Configuration" section.
+  Section headers use the `labelLarge` `onSurfaceVariant` eyebrow (`03` §1).
+- Network and service rows drop the `CircleShape` icon tile: the icon sits on the row at 24–28 dp,
+  `onSurfaceVariant`, with `error` only for failed states (`03` §6).
+- Page and subject titles move into the content as the `displaySmall` hero (`02` §2b).

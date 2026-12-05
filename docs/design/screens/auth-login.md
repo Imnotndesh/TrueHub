@@ -25,5 +25,15 @@ Title > server > fields > primary action > connection word. On the profile, the 
 
 ## Outstanding
 
-- The connection card is still a card; the proposal is to make it a text line under the server field.
-- The account switcher avatar and the active dot have not been changed yet (the active marker is still a dot).
+Source of truth: [`plans/02-title-and-page-structure.md`](../plans/02-title-and-page-structure.md)
+(in-content hero titles, header retired) and
+[`plans/03-cards-vs-direct-content.md`](../plans/03-cards-vs-direct-content.md) §5 (login and
+setup flattening).
+
+- The connection card is still a card; the proposal is to make it a text line under the server
+  field. `03` §5 removes the login form card as well, so the segmented control, fields and
+  autologin switch sit directly on the page with 16 dp gaps.
+- The page title moves into the content as the `displaySmall` hero (`02` §2b), not the header's
+  `headlineSmall`; the header is retired.
+- The account switcher avatar and the active dot have not been changed yet (the active marker is
+  still a dot).

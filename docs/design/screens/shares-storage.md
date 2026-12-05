@@ -30,6 +30,17 @@ Name > state word > primary capacity value > health details > secondary capacity
 
 ## Outstanding
 
+Source of truth: [`plans/02-title-and-page-structure.md`](../plans/02-title-and-page-structure.md)
+(in-content hero titles, header retired) and
+[`plans/03-cards-vs-direct-content.md`](../plans/03-cards-vs-direct-content.md) §1–2 (section
+headers, flat cards, no state tint).
+
 - The disk and share screens still use `FontWeight.Bold` on values and some titles.
-- The health banners on the disk and performance screens still tint their container by state. Convert to neutral cards with the error tint only for failure.
-- Create-share form was not restructured; it needs label-value summary and section headers.
+- The health banners on the disk and performance screens still tint their container by state.
+  Convert to neutral content with the error tint only for failure; page cards keep no elevation
+  and carry a 1 dp `outlineVariant` border at 40% (`03` §2).
+- Create-share form was not restructured; it needs label-value summary and section headers. Forms
+  sit directly on the page with no wrapping card, and section headers use the `labelLarge`
+  `onSurfaceVariant` eyebrow (`03` §1).
+- Detail page titles (pool, disk, share, dataset) move into the content as the `displaySmall`
+  hero (`02` §2b).

@@ -31,6 +31,23 @@ Hostname > connection word > storage state > primary storage value (used) > shar
 
 ## Outstanding
 
-- The section headers ("Storage", "Shares") are still the card titles in `primary` colour. Move to `titleMedium` in `onSurface` to match the header rule.
-- The hero still uses `FontWeight.Bold` on the hostname; switch to the role's weight.
-- The glass-style card background (`surface.copy(alpha = 0.35f)`) and the gradient border are decorative and do not match the reference's flat card. Decide whether to keep them.
+The replication plans are the source of truth where they change the approach below:
+[`plans/02-title-and-page-structure.md`](../plans/02-title-and-page-structure.md) (in-content hero,
+header retired) and [`plans/03-cards-vs-direct-content.md`](../plans/03-cards-vs-direct-content.md)
+(direct content, section-header role, storage rows, icon treatment).
+
+- The section headers ("Storage", "Shares") are still the card titles in `primary` colour. Move
+  them to the section-header role: `labelLarge` (14 sp Medium) in `onSurfaceVariant`, an eyebrow
+  with 24 dp above and 8–12 dp below — not `titleMedium` `onSurface` (`03` §1, which supersedes
+  the earlier wording here).
+- The hero still uses `FontWeight.Bold` on the hostname; switch to the role's weight. The page
+  title ("Dashboard") becomes the in-content `displaySmall` hero and the hostname block becomes
+  body content under it (`02` §2b, `03` §3).
+- The glass-style card background (`surface.copy(alpha = 0.35f)`) and the gradient border are
+  decorative and do not match the reference's flat card. `03` §3 removes the card wrapper and
+  `ExpressiveScreenBackground`; the system overview sits directly on the page.
+- Storage: `03` §3 (TODO 14) supersedes item 3 above — one row per pool with a single 8 dp bar;
+  the Used, Free, Total and Fragmentation value rows are deleted from the Dashboard and remain
+  only on the pool detail screen.
+- Shares: `03` §4 un-cards the share list into two sections of transparent rows; the count stays
+  plain text and the icon tile is dropped by default (a neutral 24 dp icon is the alternative).

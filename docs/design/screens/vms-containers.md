@@ -26,5 +26,15 @@ Name > state word > type or image > resource values > devices and volumes > acti
 
 ## Outstanding
 
-- The list-card shape-box is still used in the grid; decide whether the grid keeps the icon (it is the only visual difference between object types).
-- The VM and container forms were not reorganised; they should follow `visual-hierarchy.md` section headers.
+Source of truth: [`plans/02-title-and-page-structure.md`](../plans/02-title-and-page-structure.md)
+(in-content hero titles, header retired) and
+[`plans/03-cards-vs-direct-content.md`](../plans/03-cards-vs-direct-content.md) §1 and §7
+(section-header role, what stays carded, icon treatment).
+
+- The list-card shape-box is still used in the grid. `03` §7 keeps the catalog grid cards and the
+  icon tile as identity, neutral; the type is also written as a muted tag ("VM", "Docker",
+  "LXC"), so the grid keeps its icon.
+- The VM and container forms were not reorganised; they should follow the form pattern in
+  `visual-hierarchy.md`, with section headers as the `labelLarge` `onSurfaceVariant` eyebrow and
+  fields directly on the page (`03` §1).
+- Detail page titles move into the content as the `displaySmall` hero (`02` §2b).

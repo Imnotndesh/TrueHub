@@ -26,5 +26,12 @@ Service name > state word > destination > per-class levels > actions.
 
 ## Outstanding
 
-- The alert classes config list was not reorganised into section headers.
+Source of truth: [`plans/02-title-and-page-structure.md`](../plans/02-title-and-page-structure.md)
+(in-content hero titles, header retired) and
+[`plans/03-cards-vs-direct-content.md`](../plans/03-cards-vs-direct-content.md) §1 and §6
+(section-header role, direct rows, icon treatment).
+
+- The alert classes config list was not reorganised into section headers. Use the `labelLarge`
+  `onSurfaceVariant` eyebrow (`03` §1); list rows are transparent with icons on the row, 24–28 dp
+  neutral, no circle (`03` §6).
 - The bell badge (`AlertBellButton`) is a count, kept as is.

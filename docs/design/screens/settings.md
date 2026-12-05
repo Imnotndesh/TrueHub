@@ -26,5 +26,14 @@ Section header > row label > value. The selected theme is the trailing check, no
 
 ## Outstanding
 
-- The theme picker still uses preview cards; convert to rows (the decision is the owner's; see `monochrome-theme.md`).
-- The settings root has not been restructured into section headers yet.
+Source of truth: [`plans/02-title-and-page-structure.md`](../plans/02-title-and-page-structure.md)
+(in-content hero titles, header retired) and
+[`plans/03-cards-vs-direct-content.md`](../plans/03-cards-vs-direct-content.md) §1 and §7
+(section-header role, what stays carded).
+
+- The theme picker keeps its preview cards: the swatch is data, and `03` §7 deliberately leaves
+  the theme picker preview swatches carded. The earlier "convert to rows" proposal is
+  superseded; the decision to review colour is the owner's (see `monochrome-theme.md`).
+- The settings root has not been restructured into section headers yet. Section headers use the
+  `labelLarge` `onSurfaceVariant` eyebrow, not `titleMedium` (`03` §1).
+- The page title moves into the content as the `displaySmall` hero (`02` §2b).
