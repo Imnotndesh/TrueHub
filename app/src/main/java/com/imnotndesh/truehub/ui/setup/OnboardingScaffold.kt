@@ -49,19 +49,6 @@ import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.background.ExpressiveScreenBackground
 
-/**
- * Adaptive container for the first-run onboarding flow (Welcome / Server setup / Login).
- *
- * - Compact width (phones portrait): a single centered, scrollable column — [brand] sits at the
- *   top, then [content], with an optional [compactLeading] (e.g. a back button) above and
- *   [actions] pinned to the bottom.
- * - Medium width and up (tablets/foldables/landscape): the window is split edge-to-edge into a
- *   coloured brand pane on the start side and the task content on the end side, so the extra
- *   space is used deliberately instead of leaving a narrow column marooned in whitespace.
- *
- * Content and state are shared between both forms; only the arrangement changes, so nothing is
- * lost when the window is resized, folded, or rotated.
- */
 @Composable
 fun OnboardingScaffold(
     brand: @Composable () -> Unit,
@@ -76,12 +63,11 @@ fun OnboardingScaffold(
     ExpressiveScreenBackground {
         if (window.isAtLeastMedium) {
             Row(modifier.fillMaxSize()) {
-                // Brand pane — full-height, edge-to-edge expressive surface.
                 Column(
                     modifier = Modifier
                         .weight(0.9f)
                         .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .systemBarsPadding()
                         .imePadding()
                         .padding(horizontal = 48.dp, vertical = 40.dp)
@@ -98,7 +84,6 @@ fun OnboardingScaffold(
                     }
                 }
 
-                // Task pane — full-height, edge-to-edge.
                 Column(
                     modifier = Modifier
                         .weight(1.1f)
@@ -147,10 +132,6 @@ fun OnboardingScaffold(
     }
 }
 
-/**
- * Shared brand block used inside [OnboardingScaffold]. Renders an animated Material shape holding
- * the app icon, the product name, and a one-line tagline.
- */
 @Composable
 fun OnboardingBrand(
     title: String,
@@ -185,7 +166,6 @@ fun OnboardingBrand(
         Text(
             text = title,
             style = titleStyle,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center
         )
@@ -199,10 +179,6 @@ fun OnboardingBrand(
     }
 }
 
-/**
- * The expressive Material shape behind the brand icon. The shape slowly rotates and gently
- * "breathes" while the icon stays upright; motion is decorative and non-blocking.
- */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun AnimatedBrandShape(

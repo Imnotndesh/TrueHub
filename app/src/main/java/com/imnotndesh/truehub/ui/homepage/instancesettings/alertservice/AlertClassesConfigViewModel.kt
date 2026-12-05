@@ -36,6 +36,10 @@ class AlertClassesConfigViewModel @Inject constructor(
     private val manager: TrueNASApiManager
 ) : ViewModel() {
 
+    companion object {
+        private const val CACHE_KEY = "instance-settings/alert-classes"
+    }
+
     private val _uiState = MutableStateFlow(AlertClassesConfigUiState())
     val uiState: StateFlow<AlertClassesConfigUiState> = _uiState.asStateFlow()
 
@@ -43,7 +47,18 @@ class AlertClassesConfigViewModel @Inject constructor(
         loadAll()
     }
 
-    fun loadAll() {
+    fun loadAll(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<AlertClassesConfigUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isSaving = false,
+                    error = null,
+                    saveSuccess = false
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
 
@@ -87,6 +102,7 @@ class AlertClassesConfigViewModel @Inject constructor(
                     isLoading = false
                 )
             }
+            manager.contentCache.put(CACHE_KEY, _uiState.value)
         }
     }
 
@@ -128,6 +144,7 @@ class AlertClassesConfigViewModel @Inject constructor(
             when (val result = manager.alertsService.updateAlertClassesWithResult(update)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(isSaving = false, saveSuccess = true) }
+                    manager.contentCache.invalidate(CACHE_KEY)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isSaving = false, error = result.message) }

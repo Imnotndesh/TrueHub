@@ -45,11 +45,11 @@ object Prefs {
 
     fun loadTheme(context: Context): AppTheme {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val themeName = prefs.getString(APP_THEME, AppTheme.TRUEHUB.name)
+        val themeName = prefs.getString(APP_THEME, AppTheme.MONOCHROME.name)
         return try {
-            AppTheme.valueOf(themeName ?: AppTheme.TRUEHUB.name)
+            AppTheme.valueOf(themeName ?: AppTheme.MONOCHROME.name)
         } catch (e: IllegalArgumentException) {
-            AppTheme.TRUEHUB
+            AppTheme.MONOCHROME
         }
     }
 }

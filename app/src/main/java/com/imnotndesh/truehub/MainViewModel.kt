@@ -61,7 +61,6 @@ class MainViewModel @Inject constructor(
     private val _manager = MutableStateFlow<TrueNASApiManager?>(null)
     val manager: StateFlow<TrueNASApiManager?> = _manager.asStateFlow()
 
-    // Active user key used to scope personalization (theme, navbar, etc.).
     private val _currentUserKey = MutableStateFlow<String?>(null)
     val currentUserKey: StateFlow<String?> = _currentUserKey.asStateFlow()
 
@@ -81,7 +80,6 @@ class MainViewModel @Inject constructor(
         _pendingNavigation.value = null
     }
 
-    /** Set the active user and load their personalization from disk. */
     fun setActiveUser(context: Context, accountId: String?) {
         val key = accountId ?: PersonalizationManager.DEFAULT_USER_KEY
         _currentUserKey.value = key
@@ -94,6 +92,12 @@ class MainViewModel @Inject constructor(
             }
         }
     }
+    suspend fun hasSavedSetup(context: Context): Boolean {
+        val appContext = context.applicationContext
+        return MultiAccountPrefs.getAccounts(appContext).isNotEmpty() ||
+            !Prefs.load(appContext).first.isNullOrBlank()
+    }
+
     fun initializeApp(context: Context, force: Boolean = false) {
         val applicationContext = context.applicationContext
         startConnectivityRecovery(applicationContext)
@@ -130,7 +134,6 @@ class MainViewModel @Inject constructor(
                         val token = MultiAccountPrefs.getTokenForLastUsed(applicationContext)
                         var manager: TrueNASApiManager? = null
 
-                        // Phase 1: try saved token
                         if (token != null) {
                             manager = attemptLoginWithToken(applicationContext, server, account, token)
                             if (manager != null) {
@@ -147,7 +150,6 @@ class MainViewModel @Inject constructor(
                             }
                         }
 
-                        // Phase 2: token failed or missing — try loginEx with saved password
                         val totpManager = attemptTotpAutoLogin(applicationContext, server, account)
                         if (totpManager != null) {
                             when (totpManager.second) {
@@ -325,12 +327,6 @@ class MainViewModel @Inject constructor(
         return snapshot.serverId == serverId && snapshot.accountId == accountId
     }
 
-    /**
-     * Connects to server, fires loginEx with saved password credentials.
-     * Returns Pair(manager, TotpResult.OTP_REQUIRED) if the server asks for TOTP.
-     * Returns Pair(manager, TotpResult.SUCCESS) if login succeeds and a fresh token is generated.
-     * Returns null on any other failure.
-     */
     private suspend fun attemptTotpAutoLogin(
         context: Context,
         server: SavedServer,
@@ -365,7 +361,6 @@ class MainViewModel @Inject constructor(
                     result is ApiResult.Success && result.data is LoginExResult.AuthRespOTPRequired ->
                         Pair(manager, TotpResult.OTP_REQUIRED)
                     result is ApiResult.Success && result.data is LoginExResult.AuthRespSuccess -> {
-                        // loginEx succeeded directly — generate token and save
                         val tokenResult = manager.auth.generateTokenWithResult(
                             Auth.TokenRequest(ttl = MultiAccountPrefs.LONG_TOKEN_TTL_SECONDS)
                         )
@@ -374,7 +369,6 @@ class MainViewModel @Inject constructor(
                                 context, server.id, account.id, tokenResult.data,
                                 MultiAccountPrefs.LONG_TOKEN_TTL_SECONDS
                             )
-                            // Also save credentials to make sure they're persisted
                             MultiAccountPrefs.saveAccountCredentials(
                                 context, account.id, account.loginMethod,
                                 username = cred1, password = cred2

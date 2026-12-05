@@ -37,7 +37,23 @@ class TrueNasConnectViewModel @Inject constructor(
 
     fun refresh() = load(forceRefresh = true)
 
-    private fun load(forceRefresh: Boolean = false) {
+    companion object {
+        private const val CACHE_KEY = "instance-settings/truenas-connect"
+    }
+
+    fun load(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<TrueNasConnectUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isActing = false,
+                    error = null,
+                    actionMessage = null
+                )
+                return
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
@@ -48,6 +64,7 @@ class TrueNasConnectViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(isLoading = false, isRefreshing = false, config = result.data)
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
@@ -71,6 +88,7 @@ class TrueNasConnectViewModel @Inject constructor(
                             actionMessage = "TrueNAS Connect updated"
                         )
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isActing = false, error = result.message) }
@@ -88,6 +106,7 @@ class TrueNasConnectViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(isActing = false, claimToken = result.data, actionMessage = "Claim token generated")
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isActing = false, error = result.message) }
@@ -105,6 +124,7 @@ class TrueNasConnectViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(isActing = false, registrationUri = result.data, actionMessage = "Registration URI fetched")
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isActing = false, error = result.message) }

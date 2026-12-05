@@ -43,7 +43,7 @@ class NetworkConnectivityObserver(private val context: Context) {
             }
 
             override fun onLost(network: Network) {
-                if (!isNetworkAvailable()) { // Check if ALL networks are lost
+                if (!isNetworkAvailable()) {
                     trySend(ConnectionState.Disconnected)
                 }
             }
@@ -67,7 +67,6 @@ class NetworkConnectivityObserver(private val context: Context) {
 
         connectivityManager.registerNetworkCallback(networkRequest, networkCallback)
 
-        // Initial check immediately
         trySend(
             when {
                 isNetworkAvailable() -> ConnectionState.Connected

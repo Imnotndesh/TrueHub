@@ -30,7 +30,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 
-/** Standard confirmation (default AlertDialog width is already within the 560dp cap). */
 @Composable
 fun ConfirmDialog(
     title: String,
@@ -56,10 +55,6 @@ fun ConfirmDialog(
     )
 }
 
-/**
- * Compact: bottom sheet (Material default max width 640dp). Medium and up: centered dialog capped at
- * [AdaptiveTokens.DialogMaxWidth], scrollable, Esc/outside click dismisses.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AdaptiveSheetOrDialog(

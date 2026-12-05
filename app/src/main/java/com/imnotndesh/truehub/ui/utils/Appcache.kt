@@ -24,7 +24,6 @@ object AppCache {
         appContext = context.applicationContext
     }
 
-    /** Points the cache at a server and hydrates the in-memory flows from disk. */
     fun bindServer(context: Context, serverId: String) {
         appContext = context.applicationContext
         this.serverId = serverId

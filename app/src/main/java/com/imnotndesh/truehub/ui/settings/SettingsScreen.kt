@@ -1,27 +1,18 @@
 package com.imnotndesh.truehub.ui.settings
 
 import android.app.Application
-import androidx.compose.foundation.background
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.AccountCircle
@@ -54,9 +45,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -65,7 +57,9 @@ import androidx.compose.material.icons.filled.BugReport
 import com.imnotndesh.truehub.BuildConfig
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.LoggingPrefs
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.alerts.AlertsBellButton
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import kotlinx.coroutines.launch
 
 @Composable
@@ -108,32 +102,13 @@ fun SettingsScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            // True OLED black in black mode — solid canvas instead of a grey-ish gradient.
-            .background(MaterialTheme.colorScheme.background)
-            .padding(WindowInsets.systemBars.asPaddingValues())
-    ) {
-        UnifiedScreenHeader(
-            title = "Settings",
-            subtitle = "Manage your account and preferences",
-            isLoading = uiState.isLoading,
-            isRefreshing = false,
-            error = null,
-            onDismissError = {},
-            manager = manager!!,
-            onBackPressed = onNavigateBack
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(WindowInsets.systemBars.asPaddingValues())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp)
-        ) {
+    CollapsingScreen(
+        title = "Settings",
+        subtitle = "Manage your account and preferences",
+        onBack = onNavigateBack,
+        headerTrailing = { manager?.let { AlertsBellButton(it) } },
+        content = {
+            CascadeItem(index = 0) {
             SettingsSection(
                 title = "Account",
                 items = listOf(
@@ -153,9 +128,11 @@ fun SettingsScreen(
                     )
                 )
             )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 1) {
             SettingsSection(
                 title = "Application",
                 items = listOf(
@@ -179,9 +156,11 @@ fun SettingsScreen(
                     )
                 )
             )
+            }
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 2) {
             SettingsSection(
                 title = "Session",
                 items = listOf(
@@ -213,8 +192,10 @@ fun SettingsScreen(
                     )
                 )
             )
+            }
             Spacer(modifier = Modifier.height(16.dp))
 
+            CascadeItem(index = 3) {
             SettingsSection(
                 title = "About",
                 items = buildList {
@@ -234,8 +215,6 @@ fun SettingsScreen(
                             onClick = { onNavigateToLicenses() }
                         )
                     )
-                    // Hidden entry, revealed by tapping the "Performance Tracking" feature
-                    // card in About 5 times. Not reset on app launch.
                     if (LoggingPrefs.isVisible(LocalContext.current)) {
                         add(
                             SettingItem(
@@ -248,6 +227,7 @@ fun SettingsScreen(
                     }
                 }
             )
+            }
             if (uiState.showAutoLoginDialog) {
                 AutoLoginConfigDialog(
                     dialogType = uiState.autoLoginDialogType,
@@ -273,7 +253,7 @@ fun SettingsScreen(
                 )
             }
         }
-    }
+    )
 }
 
 @Composable
@@ -290,9 +270,9 @@ private fun SettingsSection(
         ) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.primary
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         items.forEach { item ->
@@ -307,7 +287,7 @@ private fun SettingCard(item: SettingItem) {
 
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(20.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         colors = CardDefaults.cardColors(
@@ -321,27 +301,19 @@ private fun SettingCard(item: SettingItem) {
                 .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                if (item.isLoading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
-                } else {
-                    Icon(
-                        imageVector = item.icon,
-                        contentDescription = item.name,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+            if (item.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(28.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Icon(
+                    imageVector = item.icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(28.dp)
+                )
             }
 
             Spacer(modifier = Modifier.width(16.dp))

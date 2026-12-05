@@ -13,10 +13,6 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/**
- * Window width classes (Google breakpoints, see docs/adaptive-ui/03-window-size-classes.md).
- * Declared in ascending order so `>=` comparisons are valid.
- */
 enum class WidthClass { Compact, Medium, Expanded, Large, ExtraLarge }
 
 enum class HeightClass { Compact, Medium, Expanded }
@@ -35,10 +31,6 @@ fun heightClassFor(heightDp: Float): HeightClass = when {
     else -> HeightClass.Compact
 }
 
-/**
- * Everything a screen may know about its window. Computed once at the root by
- * [ProvideTrueHubWindow]; screens read [LocalTrueHubWindow] and pass values down as parameters.
- */
 @Immutable
 data class TrueHubWindow(
     val width: WidthClass,
@@ -55,7 +47,6 @@ data class TrueHubWindow(
     val isAtLeastLarge: Boolean get() = width >= WidthClass.Large
     val isCompactHeight: Boolean get() = height == HeightClass.Compact
 
-    /** Two or more panes are allowed. */
     val allowsMultiPane: Boolean get() = isAtLeastExpanded
 }
 
@@ -63,7 +54,6 @@ val LocalTrueHubWindow = staticCompositionLocalOf<TrueHubWindow> {
     error("TrueHubWindow not provided. Wrap content in ProvideTrueHubWindow at the root.")
 }
 
-/** Builds a [TrueHubWindow] for previews and tests. */
 fun fakeTrueHubWindow(
     width: WidthClass = WidthClass.Compact,
     height: HeightClass = HeightClass.Medium,
@@ -85,7 +75,6 @@ fun fakeTrueHubWindow(
     return TrueHubWindow(width, height, w, h, false, hasPrecisePointer, hasPhysicalKeyboard)
 }
 
-/** Preview/test helper. */
 @Composable
 fun ProvideTrueHubWindowForPreview(
     width: WidthClass = WidthClass.Compact,
@@ -95,11 +84,6 @@ fun ProvideTrueHubWindowForPreview(
     CompositionLocalProvider(LocalTrueHubWindow provides fakeTrueHubWindow(width, height), content = content)
 }
 
-/**
- * Call once, at the root of the activity content, inside the theme.
- * Window size comes from the actual window container (not the physical screen), so it updates
- * live on split-screen, desktop-window resize, fold/unfold.
- */
 @Composable
 fun ProvideTrueHubWindow(content: @Composable () -> Unit) {
     val density = LocalDensity.current
@@ -109,7 +93,6 @@ fun ProvideTrueHubWindow(content: @Composable () -> Unit) {
     val configuration = LocalConfiguration.current
     val hasKeyboard = configuration.keyboard != Configuration.KEYBOARD_NOKEYS &&
         configuration.hardKeyboardHidden == Configuration.HARDKEYBOARDHIDDEN_NO
-    // Recomputed when the configuration (keyboard/mouse attach) or size changes.
     val hasPointer = remember(configuration, size) { detectPrecisePointer() }
 
     val value = remember(widthDp, heightDp, hasKeyboard, hasPointer) {
@@ -118,7 +101,7 @@ fun ProvideTrueHubWindow(content: @Composable () -> Unit) {
             height = heightClassFor(heightDp.value),
             widthDp = widthDp,
             heightDp = heightDp,
-            isTabletop = false, // TODO(adaptive): fill from posture when the adaptive library is added
+            isTabletop = false,
             hasPrecisePointer = hasPointer,
             hasPhysicalKeyboard = hasKeyboard,
         )

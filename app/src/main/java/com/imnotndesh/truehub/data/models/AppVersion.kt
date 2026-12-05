@@ -29,8 +29,6 @@ data class AppVersion(
         private val PATTERN =
             Regex("""[vV]?(\d+)\.(\d+)\.(\d+)(?:[-_ ]?([A-Za-z]+)\.?(\d+)?)?""")
 
-        // Only explicit rc/beta tags rank below a release; "Alpha" is used as a
-        // released channel label in this project, so it sorts with stable builds.
         private val STAGE_RANKS = mapOf(
             "beta" to STAGE_BETA,
             "rc" to STAGE_RC

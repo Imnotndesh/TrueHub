@@ -5,7 +5,6 @@ import com.imnotndesh.truehub.data.models.Virt
 import com.squareup.moshi.Types
 
 class VirtService(val manager: TrueNASApiManager) {
-    // Get all instance
     suspend fun getAllInstancesWithResult(): ApiResult<List<Virt.ContainerResponse>>{
         val type = Types.newParameterizedType(List::class.java, Virt.ContainerResponse::class.java)
         return manager.callWithResult(
@@ -15,7 +14,6 @@ class VirtService(val manager: TrueNASApiManager) {
         )
     }
 
-    // Start Instance
     suspend fun startVirtInstanceWithResult(id : String): ApiResult<Double>{
         return manager.callWithResult(
             method = ApiMethods.Virt.START_INSTANCE,
@@ -23,7 +21,6 @@ class VirtService(val manager: TrueNASApiManager) {
             resultType = Double::class.java
         )
     }
-    // Stop Instance
     suspend fun stopVirtInstanceWithResult(id : String,timeout : Int? = -1, force : Boolean? = false): ApiResult<Double>{
         return manager.callWithResult(
             method = ApiMethods.Virt.STOP_INSTANCE,
@@ -31,7 +28,6 @@ class VirtService(val manager: TrueNASApiManager) {
             resultType = Double::class.java
         )
     }
-    // Restart Instance
     suspend fun restartVirtInstanceWithResult(id : String,timeout : Int? = -1, force : Boolean? = false): ApiResult<Double>{
         return manager.callWithResult(
             method = ApiMethods.Virt.RESTART_INSTANCE,
@@ -39,7 +35,6 @@ class VirtService(val manager: TrueNASApiManager) {
             resultType = Double::class.java
         )
     }
-    // Delete virt instance
     suspend fun deleteVirtInstanceWithResult(id : String): ApiResult<Int>{
         return manager.callWithResult(
             method = ApiMethods.Virt.DELETE_INSTANCE,
@@ -48,7 +43,6 @@ class VirtService(val manager: TrueNASApiManager) {
         )
     }
 
-    // Update Instance
     suspend fun updateVirtInstanceWithResult(id : String,newInstanceInfo: Virt.ContainerUpdate): ApiResult<Int> {
         return manager.callWithResult(
             method = ApiMethods.Virt.UPDATE_INSTANCE,
@@ -56,7 +50,6 @@ class VirtService(val manager: TrueNASApiManager) {
             resultType = Int::class.java
         )
     }
-    // Delete virt instance device
     suspend fun deleteVirtInstanceDeviceWithResult(id: String,deviceName: String): ApiResult<Boolean>{
         return manager.callWithResult(
             method = ApiMethods.Virt.DELETE_INSTANCE_DEVICE,
@@ -65,7 +58,6 @@ class VirtService(val manager: TrueNASApiManager) {
         )
     }
 
-    // Get Virt image choices
     suspend fun getVirtImageChoicesWithResult(): ApiResult<Map<String, Virt.ImageChoice>> {
         val type = Types.newParameterizedType(
             Map::class.java,
@@ -82,7 +74,6 @@ class VirtService(val manager: TrueNASApiManager) {
     private fun choiceType(valueType: Class<*>) =
         Types.newParameterizedType(Map::class.java, String::class.java, valueType)
 
-    // ── virt.device ──
     suspend fun getDeviceDiskChoicesWithResult(): ApiResult<Map<String, String>> =
         manager.callWithResult(ApiMethods.Virt.DEVICE_DISK_CHOICES, listOf(), choiceType(String::class.java))
 
@@ -104,7 +95,6 @@ class VirtService(val manager: TrueNASApiManager) {
     suspend fun importDiskImageWithResult(payload: Map<String, Any?>): ApiResult<Int> =
         manager.callWithResult(ApiMethods.Virt.DEVICE_IMPORT_DISK_IMAGE, listOf(payload), Int::class.java)
 
-    // ── virt.global ──
     suspend fun getGlobalConfigWithResult(): ApiResult<Virt.GlobalEntry> =
         manager.callWithResult(ApiMethods.Virt.GLOBAL_CONFIG, listOf(), Virt.GlobalEntry::class.java)
 
@@ -120,7 +110,6 @@ class VirtService(val manager: TrueNASApiManager) {
     suspend fun getGlobalPoolChoicesWithResult(): ApiResult<Map<String, String>> =
         manager.callWithResult(ApiMethods.Virt.GLOBAL_POOL_CHOICES, listOf(), choiceType(String::class.java))
 
-    // ── virt.instance ──
     suspend fun createInstanceWithResult(payload: Map<String, Any?>): ApiResult<Int> =
         manager.callWithResult(
             method = ApiMethods.Virt.CREATE_INSTANCE,
@@ -149,7 +138,6 @@ class VirtService(val manager: TrueNASApiManager) {
     suspend fun setBootableDiskWithResult(id: String, disk: String): ApiResult<Unit> =
         manager.callWithResult(ApiMethods.Virt.SET_BOOTABLE_DISK, listOf(id, disk), Unit::class.java)
 
-    // ── virt.volume ──
     private fun volumeListType() = Types.newParameterizedType(List::class.java, Virt.VolumeEntry::class.java)
 
     suspend fun queryVolumesWithResult(filters: List<Any> = emptyList()): ApiResult<List<Virt.VolumeEntry>> =

@@ -1,10 +1,7 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.general
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,20 +9,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SettingsEthernet
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -38,7 +32,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -58,8 +51,27 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
+
+private data class GeneralFormValues(
+    val uiPort: String,
+    val uiHttpsPort: String,
+    val uiHttpsRedirect: Boolean,
+    val uiConsoleMsg: Boolean,
+    val uiXFrameOptions: String,
+    val timezone: String,
+    val kbdMap: String,
+    val uiAddress: String,
+    val uiV6Address: String,
+    val uiAllowlist: String,
+    val httpsProtocols: String,
+    val dsAuth: Boolean
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,95 +125,121 @@ fun GeneralSystemSettingsEditScreen(
     }
     var dsAuth by remember(config) { mutableStateOf(config?.dsAuth ?: false) }
 
+    var baseline by remember(config) {
+        mutableStateOf(
+            config?.let {
+                GeneralFormValues(
+                    uiPort = uiPort,
+                    uiHttpsPort = uiHttpsPort,
+                    uiHttpsRedirect = uiHttpsRedirect,
+                    uiConsoleMsg = uiConsoleMsg,
+                    uiXFrameOptions = uiXFrameOptions,
+                    timezone = selectedTimezone,
+                    kbdMap = selectedKbdMap,
+                    uiAddress = uiAddressText,
+                    uiV6Address = uiV6AddressText,
+                    uiAllowlist = uiAllowlistText,
+                    httpsProtocols = selectedHttpsProtocols,
+                    dsAuth = dsAuth
+                )
+            }
+        )
+    }
+
+    val current = GeneralFormValues(
+        uiPort = uiPort,
+        uiHttpsPort = uiHttpsPort,
+        uiHttpsRedirect = uiHttpsRedirect,
+        uiConsoleMsg = uiConsoleMsg,
+        uiXFrameOptions = uiXFrameOptions,
+        timezone = selectedTimezone,
+        kbdMap = selectedKbdMap,
+        uiAddress = uiAddressText,
+        uiV6Address = uiV6AddressText,
+        uiAllowlist = uiAllowlistText,
+        httpsProtocols = selectedHttpsProtocols,
+        dsAuth = dsAuth
+    )
+    val baselineValues = baseline
+    val hasChanges = baselineValues != null && current != baselineValues
+
+    val onSave: () -> Unit = {
+        val settings = buildSettings(
+            uiPort = uiPort,
+            uiHttpsPort = uiHttpsPort,
+            uiHttpsRedirect = uiHttpsRedirect,
+            uiConsoleMsg = uiConsoleMsg,
+            uiXFrameOptions = uiXFrameOptions,
+            uiAddress = uiAddressText,
+            uiV6Address = uiV6AddressText,
+            uiAllowlist = uiAllowlistText,
+            timezone = selectedTimezone,
+            kbdMap = selectedKbdMap,
+            httpsProtocols = selectedHttpsProtocols,
+            dsAuth = dsAuth
+        )
+        vm.updateSettings(settings)
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize(),
         snackbarHost = { SnackbarHost(snackbarHostState) { data -> Snackbar(snackbarData = data) } },
-        bottomBar = {
-            if (config != null) {
-                Surface(
-                    shadowElevation = 8.dp,
-                    color = MaterialTheme.colorScheme.surface
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onNavigateBack,
-                            modifier = Modifier.weight(1f).height(56.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            enabled = !uiState.isSaving
-                        ) {
-                            Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Discard", fontWeight = FontWeight.SemiBold)
-                        }
-                        Button(
-                            onClick = {
-                                val settings = buildSettings(
-                                    uiPort = uiPort,
-                                    uiHttpsPort = uiHttpsPort,
-                                    uiHttpsRedirect = uiHttpsRedirect,
-                                    uiConsoleMsg = uiConsoleMsg,
-                                    uiXFrameOptions = uiXFrameOptions,
-                                    uiAddress = uiAddressText,
-                                    uiV6Address = uiV6AddressText,
-                                    uiAllowlist = uiAllowlistText,
-                                    timezone = selectedTimezone,
-                                    kbdMap = selectedKbdMap,
-                                    httpsProtocols = selectedHttpsProtocols,
-                                    dsAuth = dsAuth
-                                )
-                                vm.updateSettings(settings)
-                            },
-                            modifier = Modifier.weight(1f).height(56.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            enabled = !uiState.isSaving
-                        ) {
-                            if (uiState.isSaving) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            } else {
-                                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Save Changes", fontWeight = FontWeight.Bold)
+    ) { _ ->
+        CollapsingScreen(
+            title = "Edit General Settings",
+            subtitle = "Modify system general configuration",
+            onBack = onNavigateBack,
+            modifier = Modifier.fillMaxSize(),
+            bottomBar = if (config != null) {
+                {
+                    FormActionToolbar(
+                        onCancel = onNavigateBack,
+                        onUndo = {
+                            baselineValues?.let { values ->
+                                uiPort = values.uiPort
+                                uiHttpsPort = values.uiHttpsPort
+                                uiHttpsRedirect = values.uiHttpsRedirect
+                                uiConsoleMsg = values.uiConsoleMsg
+                                uiXFrameOptions = values.uiXFrameOptions
+                                selectedTimezone = values.timezone
+                                selectedKbdMap = values.kbdMap
+                                uiAddressText = values.uiAddress
+                                uiV6AddressText = values.uiV6Address
+                                uiAllowlistText = values.uiAllowlist
+                                selectedHttpsProtocols = values.httpsProtocols
+                                dsAuth = values.dsAuth
                             }
+                        },
+                        onSave = onSave,
+                        undoEnabled = hasChanges,
+                        saveEnabled = config != null,
+                        isSaving = uiState.isSaving,
+                        saveSuccess = uiState.saveSuccess
+                    )
+                }
+            } else {
+                null
+            },
+            content = {
+                when {
+                    uiState.isLoading -> {
+                        Column(Modifier.fillMaxWidth().height(320.dp)) {
+                            LoadingScreen("Loading settings...")
                         }
                     }
-                }
-            }
-        }
-    ) { innerPadding ->
-        Column(modifier = Modifier.fillMaxSize().padding(bottom = innerPadding.calculateBottomPadding())) {
-            UnifiedScreenHeader(
-                title = "Edit General Settings",
-                subtitle = "Modify system general configuration",
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = null,
-                onDismissError = {},
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-            when {
-                uiState.isLoading -> LoadingScreen("Loading settings...")
-                config != null -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(24.dp)
-                    ) {
+                    config != null -> {
                         if (uiState.checkinWaiting != null) {
-                            item { RollbackInfoBanner(seconds = uiState.checkinWaiting!!, onCheckIn = { vm.doCheckin() }) }
+                            CascadeItem(index = 0) {
+                                ExpressiveSection(title = "Rollback Pending", icon = Icons.Default.Timer) {
+                                    ExpressiveInfoCard {
+                                        RollbackInfoBanner(seconds = uiState.checkinWaiting!!, onCheckIn = { vm.doCheckin() })
+                                    }
+                                }
+                            }
                         }
 
-                        item {
+                        CascadeItem(index = 1) {
                             ExpressiveSection(title = "Web Interface", icon = Icons.Default.Visibility) {
                                 ExpressiveInfoCard {
                                     OutlinedTextField(
@@ -261,7 +299,7 @@ fun GeneralSystemSettingsEditScreen(
                             }
                         }
 
-                        item {
+                        CascadeItem(index = 2) {
                             ExpressiveSection(title = "Network Addresses", icon = Icons.Default.SettingsEthernet) {
                                 ExpressiveInfoCard {
                                     OutlinedTextField(
@@ -297,7 +335,7 @@ fun GeneralSystemSettingsEditScreen(
                             }
                         }
 
-                        item {
+                        CascadeItem(index = 3) {
                             ExpressiveSection(title = "Localization", icon = Icons.Default.Language) {
                                 ExpressiveInfoCard {
                                     SearchableDropdown(
@@ -319,7 +357,7 @@ fun GeneralSystemSettingsEditScreen(
                             }
                         }
 
-                        item {
+                        CascadeItem(index = 4) {
                             ExpressiveSection(title = "Other", icon = Icons.Default.Security) {
                                 ExpressiveInfoCard {
                                     ToggleRow(
@@ -331,49 +369,36 @@ fun GeneralSystemSettingsEditScreen(
                                 }
                             }
                         }
-
-                        item { Spacer(modifier = Modifier.height(8.dp)) }
                     }
                 }
             }
-        }
+        )
     }
 }
 
 @Composable
 private fun RollbackInfoBanner(seconds: Int, onCheckIn: () -> Unit) {
-    ExpressiveSection(title = "Rollback Pending", icon = Icons.Default.Info) {
-        androidx.compose.material3.Card(
-            colors = androidx.compose.material3.CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.4f)
-            ),
-            shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "UI changes require a restart",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                    Text(
-                        "Automatic rollback in ${seconds}s if unreachable.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = onCheckIn, shape = RoundedCornerShape(12.dp)) {
-                    Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Check in", style = MaterialTheme.typography.labelSmall)
-                }
-            }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                "UI changes require a restart",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                "Automatic rollback in ${seconds}s if unreachable.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Spacer(modifier = Modifier.width(8.dp))
+        OutlinedButton(onClick = onCheckIn, shape = RoundedCornerShape(12.dp)) {
+            Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp))
+            Spacer(modifier = Modifier.width(4.dp))
+            Text("Check in", style = MaterialTheme.typography.labelSmall)
         }
     }
 }

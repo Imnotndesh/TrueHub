@@ -15,17 +15,6 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
-/**
- * Single source of truth for widget-facing cached data.
- *
- * Sections
- * ─────────
- * Apps  – upgradable app list (pre-existing, unchanged)
- * Pools – full pool list fetched by [AppsRefreshWorker] alongside apps
- *
- * Both sections share the same DataStore file so one [edit] block can
- * atomically update everything in a single worker pass.
- */
 object WidgetDataStore {
 
     private val UPGRADABLE_APPS_KEY  = stringPreferencesKey("widget_upgradable_apps_json")
@@ -95,10 +84,6 @@ object WidgetDataStore {
         return prefs[APPS_LAST_SYNC_KEY] ?: 0L
     }
 
-
-    /**
-     * Reactive flow of all pools — consumed by [PoolsWidget] via [collectAsState].
-     */
     fun poolsFlow(context: Context): Flow<List<System.Pool>> =
         context.dataStore.data
             .map { prefs ->
@@ -107,9 +92,6 @@ object WidgetDataStore {
             }
             .catch { emit(emptyList()) }
 
-    /**
-     * Persist the full pool list in one edit (called from the worker alongside apps).
-     */
     suspend fun savePools(
         context: Context,
         pools: List<System.Pool>
@@ -120,10 +102,6 @@ object WidgetDataStore {
         }
     }
 
-    /**
-     * Combined atomic save – use this from the worker so both caches are
-     * written in a single DataStore transaction.
-     */
     suspend fun saveAppsAndPools(
         context: Context,
         apps: List<Apps.AppQueryResponse>,

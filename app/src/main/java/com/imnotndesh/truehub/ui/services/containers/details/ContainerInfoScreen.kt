@@ -72,7 +72,7 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveEntryCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerSheet
@@ -206,19 +206,16 @@ fun ContainerInfoScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Devices,
                                     title = "Devices",
-                                    subtitle = "Attached hardware, NICs and passthrough",
                                     onClick = onManageDevices
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Storage,
                                     title = "Volumes",
-                                    subtitle = "Virtual disks and importable media",
                                     onClick = onManageVolumes
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Edit,
                                     title = "Edit configuration",
-                                    subtitle = "CPU, memory, VNC and boot settings",
                                     onClick = onEdit
                                 )
                             },
@@ -226,7 +223,6 @@ fun ContainerInfoScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Upload,
                                     title = "Export boot image",
-                                    subtitle = "Export a container disk/volume to a disk image file",
                                     onClick = { showExportSheet = true },
                                     enabled = operation == null
                                 )
@@ -306,7 +302,6 @@ private fun ContainerHeroCard(
 
     DetailHeroCard(
         title = container.name,
-        subtitle = "ID: ${container.id.take(12)}",
         leading = {
             ExpressiveShapeBox(
                 shape = containerShape(container.type),
@@ -322,7 +317,7 @@ private fun ContainerHeroCard(
             }
         },
         badge = {
-            ExpressiveStatusChip(
+            ExpressiveStatusText(
                 label = containerStatusLabel(container.status),
                 tone = containerStatusTone(container.status),
                 icon = containerStatusIcon(container.status)
@@ -396,8 +391,7 @@ private fun ContainerDangerZone(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "Deleting… ${deletingPercent ?: 0}%",
-                            fontWeight = FontWeight.Bold
+                            text = "Deleting… ${deletingPercent ?: 0}%"
                         )
                     } else {
                         Icon(
@@ -406,7 +400,7 @@ private fun ContainerDangerZone(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Delete Container", fontWeight = FontWeight.Bold)
+                        Text(text = "Delete Container")
                     }
                 }
                 if (!canDelete) {
@@ -450,8 +444,7 @@ private fun ExportImageSheet(
         ) {
             Text(
                 text = "Export boot image",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveChoiceField(
                 label = "Format",

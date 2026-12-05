@@ -19,13 +19,6 @@ import com.imnotndesh.truehub.data.models.LoginMethod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * TrueHub's [AppFunction]s for the Android intelligence system.
- *
- * These let an agent (e.g. Gemini or another authorized caller) query the
- * connected TrueNAS server's current version and update installed apps
- * directly from natural-language prompts, without the user navigating the UI.
- */
 @RequiresApi(36)
 @AppFunctionServiceEntryPoint(
     serviceName = "TrueHubAppFunctionService",
@@ -34,15 +27,6 @@ import kotlinx.coroutines.withContext
 @SuppressLint("LongLogTag")
 abstract class BaseTrueHubAppFunctionService : AppFunctionService() {
 
-    /**
-     * Reports the currently connected TrueNAS server details.
-     *
-     * Resolves the last-used saved TrueNAS account and returns its hostname,
-     * software version and product type. Callers should call this first to
-     * learn which server they're talking to before performing actions.
-     *
-     * @return The [TruenasServerInfo] describing the connected TrueNAS server.
-     */
     @AppFunction(isDescribedByKDoc = true)
     suspend fun getTruenasVersion(): TruenasServerInfo = withContext(Dispatchers.IO) {
         val ctx = applicationContext
@@ -83,15 +67,6 @@ abstract class BaseTrueHubAppFunctionService : AppFunctionService() {
         }
     }
 
-    /**
-     * Returns the update status of an installed app, if any.
-     *
-     * Look up whether a specific installed app on the TrueNAS server has an
-     * update available and, if so, which newer version is the target.
-     *
-     * @param appName The name of the installed app to inspect (e.g. "plex").
-     * @return The [AppUpdateStatus] describing whether an update is available.
-     */
     @AppFunction(isDescribedByKDoc = true)
     suspend fun getAppUpdateStatus(
         appName: String,
@@ -128,16 +103,6 @@ abstract class BaseTrueHubAppFunctionService : AppFunctionService() {
         }
     }
 
-    /**
-     * Updates an installed TrueNAS app to the latest version.
-     *
-     * This is a mutating action. Use [getAppUpdateStatus] first to confirm an
-     * update is actually available. The app should be RUNNING; if it is
-     * stopped, the update may still be attempted (TrueHub will try to start it).
-     *
-     * @param appName The name of the installed app to update (e.g. "plex").
-     * @return The [AppUpgradeResult] describing the outcome.
-     */
     @AppFunction(isDescribedByKDoc = true)
     suspend fun upgradeApp(
         appName: String,
@@ -185,7 +150,6 @@ abstract class BaseTrueHubAppFunctionService : AppFunctionService() {
         }
     }
 
-    /** Connects and authenticates the last-used TrueNAS account. Returns null on failure. */
     private suspend fun connectClient(
         serverId: String,
         accountId: String,
@@ -207,49 +171,27 @@ abstract class BaseTrueHubAppFunctionService : AppFunctionService() {
     }
 }
 
-/**
- * Information about the connected TrueNAS server.
- */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class TruenasServerInfo(
-    /** The display name or URL of the TrueNAS server. */
     val name: String,
-    /** The URL used to reach the server. */
     val serverUrl: String,
-    /** The full TrueNAS software version string, if available. */
     val version: String?,
-    /** The short TrueNAS software version string, if available. */
     val versionShort: String?,
-    /** The product type (e.g. COMMUNITY_EDITION or ENTERPRISE). */
     val productType: String?,
 )
 
-/**
- * Update status of an installed TrueNAS app.
- */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class AppUpdateStatus(
-    /** The name of the installed app. */
     val appName: String,
-    /** The current runtime state of the app (e.g. RUNNING or STOPPED). */
     val state: String?,
-    /** The currently installed human-readable version. */
     val installedVersion: String?,
-    /** Whether an update is available for this app. */
     val upgradeAvailable: Boolean,
-    /** The newer version available for upgrade, if any. */
     val targetVersion: String?,
 )
 
-/**
- * Outcome of an app upgrade request.
- */
 @AppFunctionSerializable(isDescribedByKDoc = true)
 data class AppUpgradeResult(
-    /** The name of the app that was updated. */
     val appName: String,
-    /** Whether the upgrade was submitted successfully. */
     val success: Boolean,
-    /** The TrueNAS job id that tracks the upgrade, if known. */
     val jobId: Int?,
 )

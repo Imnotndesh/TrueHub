@@ -11,7 +11,6 @@ object Docker {
         val size: Int? = null
     )
 
-    /** `docker.config` / `docker.update` result. */
     @JsonClass(generateAdapter = true)
     data class DockerEntry(
         val id: Int,
@@ -25,7 +24,6 @@ object Docker {
         @field:Json("insecure_registry_mirrors") val insecureRegistryMirrors: List<String> = emptyList()
     )
 
-    /** `docker.update` payload (all fields optional). */
     @JsonClass(generateAdapter = true)
     data class Update(
         @field:Json("enable_image_updates") val enableImageUpdates: Boolean? = null,
@@ -38,14 +36,12 @@ object Docker {
         @field:Json("insecure_registry_mirrors") val insecureRegistryMirrors: List<String>? = null
     )
 
-    /** `docker.status` result. */
     @JsonClass(generateAdapter = true)
     data class Status(
         val description: String,
         val status: String
     )
 
-    /** `docker.network.get_instance` / `docker.network.query` item. */
     @JsonClass(generateAdapter = true)
     data class Network(
         val ipam: Map<String, Any?>? = null,
@@ -58,7 +54,6 @@ object Docker {
         @field:Json("short_id") val shortId: String? = null
     )
 
-    /** One application entry inside a docker backup. */
     @JsonClass(generateAdapter = true)
     data class BackupApp(
         val id: String,
@@ -66,7 +61,6 @@ object Docker {
         val state: String
     )
 
-    /** A value of the `docker.list_backups` map. */
     @JsonClass(generateAdapter = true)
     data class Backup(
         val name: String,

@@ -20,21 +20,14 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 
-/**
- * Defines all types of searchable items in the app.
- * Navigation: the [route] property tells the navigation handler where to go.
- * Data holders: relevant data is carried in the result for pre-loading before navigation.
- */
 sealed class SearchResult {
     abstract val id: String
     abstract val title: String
     abstract val subtitle: String
     abstract val category: SearchCategory
     abstract val relevanceScore: Float
-    /** The base route for navigation (without arguments). Arguments are carried in the result itself. */
     abstract val route: String
 
-    // ── Storage ──────────────────────────────────────────────
     data class PoolResult(
         override val id: String,
         override val title: String,
@@ -57,7 +50,6 @@ sealed class SearchResult {
         override val route = Screen.DiskInfo.route
     }
 
-    // ── Services ─────────────────────────────────────────────
     data class ServiceResult(
         override val id: String,
         override val title: String,
@@ -69,7 +61,6 @@ sealed class SearchResult {
         override val route = Screen.ServicesScreen.route
     }
 
-    // ── Shares ───────────────────────────────────────────────
     data class ShareResult(
         override val id: String,
         override val title: String,
@@ -92,7 +83,6 @@ sealed class SearchResult {
         override val route = Screen.ShareInfo.route
     }
 
-    // ── System Info ──────────────────────────────────────────
     data class SystemInfoResult(
         override val id: String,
         override val title: String,
@@ -104,33 +94,29 @@ sealed class SearchResult {
         override val category = SearchCategory.SYSTEM
     }
 
-    // ── Actions ──────────────────────────────────────────────
     data class ActionResult(
         override val id: String,
         override val title: String,
         override val subtitle: String,
         override val relevanceScore: Float,
         val action: AppAction,
-        override val route: String = ""  // actions don't navigate to a screen
+        override val route: String = ""
     ) : SearchResult() {
         override val category = SearchCategory.ACTIONS
     }
 
-    // ── Navigation / Screen shortcuts ────────────────────────
     data class NavigationResult(
         override val id: String,
         override val title: String,
         override val subtitle: String,
         override val relevanceScore: Float,
         val destinationRoute: String,
-        /** Optional data setter lambda — called before navigation to pre-load any needed data. */
         val preNavigate: (suspend (TrueNASApiManager) -> Unit)? = null
     ) : SearchResult() {
         override val category = SearchCategory.NAVIGATION
         override val route = destinationRoute
     }
 
-    // ── Installed Apps ───────────────────────────────────────
     data class InstalledAppResult(
         override val id: String,
         override val title: String,
@@ -142,7 +128,6 @@ sealed class SearchResult {
         override val route = Screen.AppDetailsScreen.route
     }
 
-    // ── Marketplace / Catalog Apps ───────────────────────────
     data class MarketplaceAppResult(
         override val id: String,
         override val title: String,
@@ -154,7 +139,6 @@ sealed class SearchResult {
         override val route = Screen.MarketplaceAppDetails.route
     }
 
-    // ── Containers ───────────────────────────────────────────
     data class ContainerResult(
         override val id: String,
         override val title: String,
@@ -166,7 +150,6 @@ sealed class SearchResult {
         override val route = Screen.ContainerInfo.route
     }
 
-    // ── VMs ──────────────────────────────────────────────────
     data class VmResult(
         override val id: String,
         override val title: String,
@@ -178,7 +161,6 @@ sealed class SearchResult {
         override val route = Screen.VmDetails.route
     }
 
-    // ── Instance Settings ────────────────────────────────────
     data class InstanceSettingsResult(
         override val id: String,
         override val title: String,
@@ -230,14 +212,6 @@ class SearchViewModelFactory(private val apiManager: TrueNASApiManager) :
     }
 }
 
-/**
- * Comprehensive app-wide search ViewModel.
- *
- * Searches across:
- *  1. Static screen/subsection registry (instant, always available)
- *  2. Cached data from AppCache: pools, disks, shares, installed apps, containers, VMs
- *  3. Marketplace API (debounced remote queries)
- */
 @OptIn(FlowPreview::class)
 class SearchViewModel(
     private val apiManager: TrueNASApiManager
@@ -248,12 +222,10 @@ class SearchViewModel(
 
     private val _searchQuery = MutableStateFlow("")
 
-    // Cached marketplace data loaded once
     private var cachedMarketplaceApps: List<Apps.AppAvailableItem> = emptyList()
     private var marketplaceLoaded = false
 
     init {
-        // Debounce local search
         viewModelScope.launch {
             _searchQuery
                 .debounce(300)
@@ -262,7 +234,6 @@ class SearchViewModel(
                     performSearch(query)
                 }
         }
-        // Read from AppCache immediately; lazy-load marketplace on first search
         refreshFromCache()
     }
 
@@ -283,7 +254,7 @@ class SearchViewModel(
                     cachedMarketplaceApps = result.data
                     marketplaceLoaded = true
                 }
-            } catch (_: Exception) { /* keep going */ }
+            } catch (_: Exception) { }
         }
     }
 
@@ -329,17 +300,10 @@ class SearchViewModel(
         _searchState.value = _searchState.value.copy(recentSearches = emptyList())
     }
 
-    /**
-     * Flush caches and re-fetch from AppCache (called when data changes).
-     */
     fun refreshCaches() {
         cachedMarketplaceApps = AppCache.cachedMarketplaceApps.value
         marketplaceLoaded = cachedMarketplaceApps.isNotEmpty()
     }
-
-    // ═══════════════════════════════════════════════════════════
-    //  SEARCH ENGINE
-    // ═══════════════════════════════════════════════════════════
 
     private fun performSearch(query: String) {
         if (query.isBlank()) {
@@ -355,17 +319,14 @@ class SearchViewModel(
             val lowerQuery = query.lowercase().trim()
             val selectedCategory = _searchState.value.selectedCategory
 
-            // ── 1. Static Screen / Subsection Registry ────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.NAVIGATION) {
                 results.addAll(searchScreenRegistry(lowerQuery))
             }
 
-            // ── 1.5 Instance Settings registry ────────────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.INSTANCE_SETTINGS) {
                 results.addAll(searchInstanceSettingsRegistry(lowerQuery))
             }
 
-            // ── 2. Pools ──────────────────────────────────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.STORAGE) {
                 val pools = AppCache.cachedPools.value
                 pools.forEach { pool ->
@@ -383,7 +344,6 @@ class SearchViewModel(
                     }
                 }
 
-                // Disks
                 val disks = AppCache.cachedDisks.value
                 disks.forEach { disk ->
                     val relevance = calculateRelevance(lowerQuery, disk.name, disk.model ?: "", disk.serial)
@@ -400,7 +360,6 @@ class SearchViewModel(
                     }
                 }
 
-                // Shares
                 if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.SHARES) {
                     AppCache.cachedSmbShares.value.forEach { share ->
                         val shareName = share.name.orEmpty()
@@ -434,7 +393,6 @@ class SearchViewModel(
                 }
             }
 
-            // ── 3. System Info ───────────────────────────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.SYSTEM) {
                 AppCache.cachedSystemInfo.value?.let { info ->
                     listOf(
@@ -459,7 +417,6 @@ class SearchViewModel(
                 }
             }
 
-            // ── 3.5 Services ─────────────────────────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.SERVICES) {
                 AppCache.cachedServices.value.forEach { svc ->
                     val relevance = calculateRelevance(lowerQuery, svc.service, svc.state)
@@ -477,7 +434,6 @@ class SearchViewModel(
                 }
             }
 
-            // ── 4. Installed Apps ─────────────────────────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.APPS) {
                 val installedApps = AppCache.cachedApps.value
                 installedApps.forEach { app ->
@@ -504,7 +460,6 @@ class SearchViewModel(
                 }
             }
 
-            // ── 5. Marketplace Apps ───────────────────────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.MARKETPLACE) {
                 ensureMarketplaceLoaded()
                 cachedMarketplaceApps.forEach { app ->
@@ -531,7 +486,6 @@ class SearchViewModel(
                 }
             }
 
-            // ── 6. Containers ─────────────────────────────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.CONTAINERS) {
                 AppCache.cachedContainers.value.forEach { container ->
                     val relevance = calculateRelevance(
@@ -560,7 +514,6 @@ class SearchViewModel(
                 }
             }
 
-            // ── 7. VMs ────────────────────────────────────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.VMS) {
                 AppCache.cachedVms.value.forEach { vm ->
                     val relevance = calculateRelevance(
@@ -587,7 +540,6 @@ class SearchViewModel(
                 }
             }
 
-            // ── 8. Actions ────────────────────────────────────
             if (selectedCategory == SearchCategory.ALL || selectedCategory == SearchCategory.ACTIONS) {
                 val actions = listOf(
                     Triple("shutdown", "Shutdown system", AppAction.SHUTDOWN),
@@ -610,7 +562,6 @@ class SearchViewModel(
                 }
             }
 
-            // Sort by relevance descending
             val sortedResults = results.sortedByDescending { it.relevanceScore }
 
             _searchState.value = _searchState.value.copy(
@@ -619,10 +570,6 @@ class SearchViewModel(
             )
         }
     }
-
-    // ═══════════════════════════════════════════════════════════
-    //  SCREEN REGISTRY — static list of every navigable screen
-    // ═══════════════════════════════════════════════════════════
 
     private data class ScreenEntry(
         val id: String,
@@ -633,7 +580,6 @@ class SearchViewModel(
     )
 
     private val screenRegistry: List<ScreenEntry> = listOf(
-        // Top-level tabs
         ScreenEntry("nav_home", "Dashboard", "Home tab", Screen.Home.route,
             listOf("dashboard", "home", "overview", "main")),
         ScreenEntry("nav_apps", "Applications", "Installed applications", Screen.Apps.route,
@@ -643,11 +589,9 @@ class SearchViewModel(
         ScreenEntry("nav_vms", "Virtual Machines", "Manage VMs", Screen.Vms.route,
             listOf("vms", "virtual machines", "kvm", "vm")),
 
-        // Marketplace
         ScreenEntry("nav_marketplace", "Marketplace", "Discover and install apps", Screen.Marketplace.route,
             listOf("marketplace", "catalog", "discover", "store", "install")),
 
-        // Settings & sub-screens
         ScreenEntry("nav_settings", "Settings", "App preferences", Screen.Settings.route,
             listOf("settings", "preferences", "config")),
         ScreenEntry("nav_about", "About", "About TrueHub", Screen.About.route,
@@ -657,7 +601,6 @@ class SearchViewModel(
         ScreenEntry("nav_licenses", "Licenses", "Open source licenses", Screen.Licenses.route,
             listOf("licenses", "open source", "oss")),
 
-        // Home sub-screens
         ScreenEntry("nav_pools", "Storage Pools", "ZFS pools list", Screen.Home.route,
             listOf("pools", "storage", "zfs", "pool")),
         ScreenEntry("nav_disks", "Disks", "Disk information", Screen.DiskInfo.route,
@@ -675,7 +618,6 @@ class SearchViewModel(
         ScreenEntry("nav_hardware_info", "Hardware Information", "CPU, memory, physical", Screen.HardwareInformationScreen.route,
             listOf("hardware", "cpu model", "memory", "physical", "serial")),
 
-        // Instance config sub-screens
         ScreenEntry("nav_instance_config", "Instance Configuration", "TrueNAS instance settings", Screen.InstanceConfigScreen.route,
             listOf("instance", "configuration", "truenas settings", "server config")),
         ScreenEntry("nav_services", "TrueNAS Services", "Manage system services", Screen.ServicesScreen.route,
@@ -701,13 +643,11 @@ class SearchViewModel(
         ScreenEntry("nav_truecommand", "TrueCommand", "TrueCommand management", Screen.TrueCommandScreen.route,
             listOf("truecommand", "fleet", "management")),
 
-        // Account
         ScreenEntry("nav_account", "Account Switcher", "Switch accounts or servers", Screen.AccountSwitcher.route,
             listOf("account", "login", "logout", "switch", "profile")),
         ScreenEntry("nav_change_password", "Change Password", "Change your password", Screen.ChangePassword.route,
             listOf("change password", "password", "credentials")),
 
-        // App images, cloud sync, boot, virtualization, files
         ScreenEntry("nav_app_image_management", "App Image Management", "Docker images and iX volumes", Screen.AppImageManagementScreen.route,
             listOf("app images", "docker images", "ix volumes", "image management")),
         ScreenEntry("nav_docker_images", "Docker Images", "Docker image library", Screen.DockerImageListScreen.route,
@@ -736,9 +676,7 @@ class SearchViewModel(
             listOf("create vm", "new vm", "virtual machine", "kvm")),
     )
 
-    // ── Instance Settings registry — every section reachable from InstanceConfigScreen ──
     private val instanceSettingsRegistry: List<ScreenEntry> = listOf(
-        // Core configuration
         ScreenEntry("is_general", "General Settings", "Hostname, timezone, base options",
             Screen.GeneralSystemSettingsScreen.route,
             listOf("general settings", "hostname", "timezone", "gui", "https", "language", "console", "motd")),
@@ -761,7 +699,6 @@ class SearchViewModel(
             Screen.ApiKeyListScreen.route,
             listOf("api keys", "keys", "tokens", "bearer", "access")),
 
-        // Monitoring & compliance
         ScreenEntry("is_alerts", "Alert Settings", "Notification levels and delivery",
             Screen.AlertServicesList.route,
             listOf("alerts", "alert services", "notifications", "email", "webhook")),
@@ -772,7 +709,6 @@ class SearchViewModel(
             Screen.AuditLogsScreen.route,
             listOf("audit logs", "logs", "audit entries", "export")),
 
-        // System information
         ScreenEntry("is_truenas_connect", "TrueNAS Connect", "Configure the TrueNAS cloud connection",
             Screen.TrueNasConnectScreen.route,
             listOf("truenas connect", "cloud", "connect", "ixsystems")),
@@ -783,7 +719,6 @@ class SearchViewModel(
             Screen.SystemInformationScreen.route,
             listOf("system information", "system info", "version", "platform", "hardware", "uuid")),
 
-        // Editable sub-screens and creators
         ScreenEntry("is_general_edit", "Edit General Settings", "Edit GUI, HTTPS and timezone",
             Screen.GeneralSystemSettingsEditScreen.route,
             listOf("edit general", "general settings edit", "gui", "https", "timezone")),
@@ -833,16 +768,12 @@ class SearchViewModel(
                     id = entry.id,
                     title = entry.title,
                     subtitle = entry.subtitle,
-                    relevanceScore = relevance + 0.5f, // slight boost for screen nav
+                    relevanceScore = relevance + 0.5f,
                     destinationRoute = entry.route
                 )
             } else null
         }
     }
-
-    // ═══════════════════════════════════════════════════════════
-    //  RELEVANCE SCORING
-    // ═══════════════════════════════════════════════════════════
 
     private fun calculateRelevance(query: String, vararg fields: String): Float {
         var score = 0f

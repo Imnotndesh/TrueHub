@@ -1,39 +1,29 @@
 package com.imnotndesh.truehub.ui.settings.screens
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.widthIn
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,12 +37,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.NavbarDestination
 import com.imnotndesh.truehub.data.helpers.PersonalizationManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.theme.AppTheme
 import com.imnotndesh.truehub.ui.theme.ForestDarkColors
 import com.imnotndesh.truehub.ui.theme.ForestLightColors
@@ -64,8 +56,6 @@ import com.imnotndesh.truehub.ui.theme.OceanDarkColors
 import com.imnotndesh.truehub.ui.theme.OceanLightColors
 import com.imnotndesh.truehub.ui.theme.SunsetDarkColors
 import com.imnotndesh.truehub.ui.theme.SunsetLightColors
-import com.imnotndesh.truehub.ui.theme.TrueHubDarkColors
-import com.imnotndesh.truehub.ui.theme.TrueHubLightColors
 
 @Composable
 fun ThemeScreen(
@@ -83,73 +73,27 @@ fun ThemeScreen(
     val personalization by PersonalizationManager.state.collectAsState()
     val enabledDestinations = personalization.navbarDestinations
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .statusBarsPadding()
-    ) {
-        UnifiedScreenHeader(
-            title = "Theme",
-            subtitle = "Choose your color scheme",
-            onDismissError = {},
-            onBackPressed = onNavigateBack,
-            isLoading = false,
-            isRefreshing = false,
-            error = null,
-            manager = manager!!,
-        )
-
-        Column(
-            modifier = Modifier
-                .align(Alignment.CenterHorizontally)
-                .widthIn(max = 840.dp)
-                .fillMaxWidth()
-                .fillMaxHeight()
-                .verticalScroll(rememberScrollState())
-                .navigationBarsPadding()
-                .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Palette,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(28.dp)
-                        )
-                    }
-                }
-                Column {
-                    Text(
-                        text = "Color Scheme",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+    CollapsingScreen(
+        title = "Theme",
+        subtitle = "Choose your color scheme",
+        onBack = onNavigateBack,
+        content = {
+            CascadeItem(index = 0) {
+            Text(
+                text = "Color Scheme",
+                modifier = Modifier.semantics { heading() },
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             }
 
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            CascadeItem(index = 1) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 AppTheme.entries.forEach { theme ->
-                    ThemePreviewCard(
+                    ThemeRow(
                         theme = theme,
                         isSelected = theme == selectedTheme,
                         onClick = {
@@ -159,13 +103,15 @@ fun ThemeScreen(
                     )
                 }
             }
+            }
 
-
+            CascadeItem(index = 2) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Row(
@@ -179,7 +125,6 @@ fun ThemeScreen(
                         Text(
                             text = "Black",
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Text(
@@ -197,57 +142,21 @@ fun ThemeScreen(
                     )
                 }
             }
-
-            // ── Search bar alignment ─────────────────────────
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
-                ),
-                shape = RoundedCornerShape(20.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Search Bar at Bottom",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Align the unified search field to the bottom of the screen",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Switch(
-                        checked = personalization.searchBarBottom,
-                        onCheckedChange = { isChecked ->
-                            PersonalizationManager.saveSearchBarBottom(context, userKey, isChecked)
-                        }
-                    )
-                }
             }
 
-            // ── Navbar customization ──────────────────────────
+            CascadeItem(index = 3) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                    containerColor = MaterialTheme.colorScheme.surface
                 ),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
                 shape = RoundedCornerShape(20.dp)
             ) {
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text(
                         text = "Navbar Customization",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -259,7 +168,6 @@ fun ThemeScreen(
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    // Compact mode toggle
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -269,7 +177,6 @@ fun ThemeScreen(
                             Text(
                                 "Compact mode",
                                 style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
@@ -291,12 +198,11 @@ fun ThemeScreen(
                         color = MaterialTheme.colorScheme.outlineVariant
                     )
 
-                    // Destinations
                     Text(
                         "Destinations",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        modifier = Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
                         "Choose up to ${PersonalizationManager.MAX_NAVBAR_ITEMS} items. Home is always included.",
@@ -306,7 +212,6 @@ fun ThemeScreen(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    // Home is always present and locked first.
                     DestinationRow(
                         title = NavbarDestination.HOME.title,
                         enabled = true,
@@ -351,8 +256,9 @@ fun ThemeScreen(
                     }
                 }
             }
+            }
         }
-    }
+    )
 }
 
 private fun moveDestination(
@@ -364,7 +270,7 @@ private fun moveDestination(
     val index = mutable.indexOfFirst { it == destination }
     if (index < 0) return list
     val target = index + delta
-    if (target < 1 || target >= mutable.size) return list // never move over required Home (index 0)
+    if (target < 1 || target >= mutable.size) return list
     val item = mutable.removeAt(index)
     mutable.add(target, item)
     return mutable
@@ -423,18 +329,15 @@ private fun DestinationRow(
 }
 
 @Composable
-private fun ThemePreviewCard(
+private fun ThemeRow(
     theme: AppTheme,
     isSelected: Boolean,
     onClick: () -> Unit
 ) {
-
     val isSystemDark = androidx.compose.foundation.isSystemInDarkTheme()
-
 
     val samplePrimary = when(theme) {
         AppTheme.DYNAMIC -> MaterialTheme.colorScheme.primary
-        AppTheme.TRUEHUB -> if (isSystemDark) TrueHubDarkColors.primary else TrueHubLightColors.primary
         AppTheme.OCEAN -> if (isSystemDark) OceanDarkColors.primary else OceanLightColors.primary
         AppTheme.FOREST -> if (isSystemDark) ForestDarkColors.primary else ForestLightColors.primary
         AppTheme.SUNSET -> if (isSystemDark) SunsetDarkColors.primary else SunsetLightColors.primary
@@ -442,19 +345,8 @@ private fun ThemePreviewCard(
         AppTheme.MONOCHROME -> if (isSystemDark) MonochromeDarkColors.primary else MonochromeLightColors.primary
     }
 
-    val sampleSecondary = when(theme) {
-        AppTheme.DYNAMIC -> MaterialTheme.colorScheme.secondary
-        AppTheme.TRUEHUB -> if (isSystemDark) TrueHubDarkColors.secondary else TrueHubLightColors.secondary
-        AppTheme.OCEAN -> if (isSystemDark) OceanDarkColors.secondary else OceanLightColors.secondary
-        AppTheme.FOREST -> if (isSystemDark) ForestDarkColors.secondary else ForestLightColors.secondary
-        AppTheme.SUNSET -> if (isSystemDark) SunsetDarkColors.secondary else SunsetLightColors.secondary
-        AppTheme.LAVENDER -> if (isSystemDark) LavenderDarkColors.secondary else LavenderLightColors.secondary
-        AppTheme.MONOCHROME -> if (isSystemDark) MonochromeDarkColors.secondary else MonochromeLightColors.secondary
-    }
-
     val sampleSurface = when(theme) {
         AppTheme.DYNAMIC -> MaterialTheme.colorScheme.surfaceVariant
-        AppTheme.TRUEHUB -> if (isSystemDark) Color(0xFF1E1E1E) else Color(0xFFEAEAEA)
         AppTheme.OCEAN -> if (isSystemDark) Color(0xFF1A2230) else Color(0xFFE5ECF4)
         AppTheme.FOREST -> if (isSystemDark) Color(0xFF1B221A) else Color(0xFFE6EFE5)
         AppTheme.SUNSET -> if (isSystemDark) Color(0xFF261812) else Color(0xFFFBECE6)
@@ -462,85 +354,55 @@ private fun ThemePreviewCard(
         AppTheme.MONOCHROME -> if (isSystemDark) Color(0xFF222222) else Color(0xFFEEEEEE)
     }
 
-    Column(
-        horizontalAlignment = Alignment.Start,
-        modifier = Modifier.width(130.dp)
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
-        Card(
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(170.dp)
-                .clickable(onClick = onClick),
-            shape = RoundedCornerShape(24.dp),
-            border = if (isSelected) androidx.compose.foundation.BorderStroke(2.dp, samplePrimary) else null,
-            colors = CardDefaults.cardColors(containerColor = sampleSurface)
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
+            Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .size(28.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(sampleSurface),
+                contentAlignment = Alignment.Center
             ) {
-
-                Text(
-                    text = "Abc",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = samplePrimary
-                )
-
-
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth(0.7f)
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .size(12.dp)
+                        .clip(CircleShape)
                         .background(samplePrimary)
                 )
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(10.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(samplePrimary.copy(alpha = 0.6f))
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = theme.displayName,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(24.dp)
-                            .clip(CircleShape)
-                            .background(if (isSelected) samplePrimary else sampleSecondary.copy(alpha = 0.3f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isSelected) {
-                            Icon(
-                                imageVector = Icons.Default.Check,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                    }
-                }
+                Text(
+                    text = theme.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (isSelected) {
+                Icon(
+                    imageVector = Icons.Default.Check,
+                    contentDescription = "Selected",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp)
+                )
             }
         }
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = theme.displayName,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.padding(start = 4.dp)
-        )
     }
 }

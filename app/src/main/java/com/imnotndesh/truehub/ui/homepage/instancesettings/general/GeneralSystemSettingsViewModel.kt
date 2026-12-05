@@ -67,6 +67,8 @@ class GeneralSystemSettingsViewModel @Inject constructor(
     fun refresh() = loadAll(forceRefresh = true)
 
     companion object {
+        private const val CACHE_KEY = "instance-settings/general"
+
         private var cachedTimezoneChoices: Map<String, String>? = null
         private var cachedKbdmapChoices: Map<String, String>? = null
         private var cachedUiAddressChoices: Map<String, String>? = null
@@ -75,7 +77,6 @@ class GeneralSystemSettingsViewModel @Inject constructor(
         private var cachedUiHttpsProtocolsChoices: Map<String, String>? = null
         private var cachedCountryChoices: Map<String, String>? = null
 
-        /** Clears all cached choice data (e.g. after logout or theme change). */
         fun clearChoicesCache() {
             cachedTimezoneChoices = null
             cachedKbdmapChoices = null
@@ -88,20 +89,30 @@ class GeneralSystemSettingsViewModel @Inject constructor(
     }
 
     fun loadAll(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<GeneralSystemSettingsUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isSaving = false,
+                    error = null,
+                    saveSuccess = false
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
                 else it.copy(isLoading = true, error = null)
             }
             try {
-                // Load config (always fresh)
                 val configResult = manager.system.generalConfig()
                 if (configResult is ApiResult.Error) {
                     _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = configResult.message) }
                     return@launch
                 }
 
-                // ── Load choices, using cache when available ──
                 if (cachedTimezoneChoices == null) {
                     cachedTimezoneChoices =
                         (manager.system.generalTimezoneChoices() as? ApiResult.Success)?.data
@@ -131,7 +142,6 @@ class GeneralSystemSettingsViewModel @Inject constructor(
                         (manager.system.generalCountryChoices() as? ApiResult.Success)?.data
                 }
 
-                // Always-fresh data
                 val localUrlResult = manager.system.generalLocalUrl()
                 val checkinResult = manager.system.generalCheckinWaiting()
                 if (cachedTimezoneChoices == null) prefetchChoices()
@@ -152,6 +162,7 @@ class GeneralSystemSettingsViewModel @Inject constructor(
                         checkinWaiting = (checkinResult as? ApiResult.Success)?.data
                     )
                 }
+                manager.contentCache.put(CACHE_KEY, _uiState.value)
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = e.message ?: "Unknown error") }
             }
@@ -170,11 +181,12 @@ class GeneralSystemSettingsViewModel @Inject constructor(
                             saveSuccess = true
                         )
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isSaving = false, error = result.message) }
                 }
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -185,7 +197,7 @@ class GeneralSystemSettingsViewModel @Inject constructor(
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(error = result.message) }
                 }
-                else -> { /* success - no-op */ }
+                else -> { }
             }
         }
     }

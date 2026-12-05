@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -100,7 +101,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
-import com.imnotndesh.truehub.data.helpers.PersonalizationManager
 import com.imnotndesh.truehub.ui.Screen
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,10 +120,7 @@ fun ExpressiveSearchAppBar(
     var isSearchActive by remember { mutableStateOf(startSearchActive) }
     val searchState by searchViewModel.searchState.collectAsState()
     val focusRequester = remember { FocusRequester() }
-    val personalization by PersonalizationManager.state.collectAsState()
-    val alignBottom = personalization.searchBarBottom
 
-    // ── Entire-screen search mode ─────────────────────────────
     if (isSearchActive) {
         val handleClose: () -> Unit = {
             searchViewModel.clearSearch()
@@ -145,17 +142,22 @@ fun ExpressiveSearchAppBar(
             color = MaterialTheme.colorScheme.surface
         ) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (alignBottom) {
-                    Spacer(modifier = Modifier.height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding()))
-                    Spacer(modifier = Modifier.height(4.dp))
-                    SearchResultsContent(
-                        searchState = searchState,
-                        onResultClick = handleResult,
-                        onRecentSearchClick = { searchViewModel.updateSearchQuery(it) },
-                        onDeleteRecentSearch = { searchViewModel.removeRecentSearch(it) },
-                        onClearRecentSearches = { searchViewModel.clearRecentSearches() },
-                        modifier = Modifier.weight(1f)
-                    )
+                Spacer(modifier = Modifier.height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding()))
+                Spacer(modifier = Modifier.height(8.dp))
+                SearchResultsContent(
+                    searchState = searchState,
+                    onResultClick = handleResult,
+                    onRecentSearchClick = { searchViewModel.updateSearchQuery(it) },
+                    onDeleteRecentSearch = { searchViewModel.removeRecentSearch(it) },
+                    onClearRecentSearches = { searchViewModel.clearRecentSearches() },
+                    modifier = Modifier.weight(1f)
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .imePadding()
+                ) {
                     SearchCategoryChipsRow(
                         selectedCategory = searchState.selectedCategory,
                         onCategorySelected = { searchViewModel.selectCategory(it) }
@@ -168,27 +170,6 @@ fun ExpressiveSearchAppBar(
                         focusRequester = focusRequester
                     )
                     Spacer(modifier = Modifier.height(12.dp))
-                    Spacer(modifier = Modifier.navigationBarsPadding())
-                } else {
-                    Spacer(modifier = Modifier.height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding()))
-                    SearchTopBar(
-                        query = searchState.query,
-                        onQueryChange = { searchViewModel.updateSearchQuery(it) },
-                        onClose = handleClose,
-                        focusRequester = focusRequester
-                    )
-                    SearchCategoryChipsRow(
-                        selectedCategory = searchState.selectedCategory,
-                        onCategorySelected = { searchViewModel.selectCategory(it) }
-                    )
-                    SearchResultsContent(
-                        searchState = searchState,
-                        onResultClick = handleResult,
-                        onRecentSearchClick = { searchViewModel.updateSearchQuery(it) },
-                        onDeleteRecentSearch = { searchViewModel.removeRecentSearch(it) },
-                        onClearRecentSearches = { searchViewModel.clearRecentSearches() },
-                        modifier = Modifier.weight(1f)
-                    )
                 }
             }
         }
@@ -199,7 +180,6 @@ fun ExpressiveSearchAppBar(
         return
     }
 
-    // ── Normal top bar (search inactive) ──────────────────────
     TopAppBar(
         title = {
             Text(
@@ -232,10 +212,6 @@ fun ExpressiveSearchAppBar(
         )
     )
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  Search input row
-// ═══════════════════════════════════════════════════════════════
 
 @Composable
 private fun SearchTopBar(
@@ -310,10 +286,6 @@ private fun SearchTopBar(
     }
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  Horizontally scrolling filter chips (M3 Expressive style)
-// ═══════════════════════════════════════════════════════════════
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SearchCategoryChipsRow(
@@ -379,10 +351,6 @@ private fun SearchCategoryChipsRow(
     }
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  Quick actions grid (shown when search is empty)
-// ═══════════════════════════════════════════════════════════════
-
 private data class QuickAction(
     val title: String,
     val icon: ImageVector,
@@ -440,50 +408,47 @@ private val quickActions: List<QuickAction> = listOf(
     ),
 )
 
+private val quickActionShapes = listOf(
+    RoundedCornerShape(28.dp, 28.dp, 12.dp, 28.dp),
+    RoundedCornerShape(12.dp, 28.dp, 28.dp, 28.dp),
+    RoundedCornerShape(28.dp, 12.dp, 28.dp, 28.dp),
+    RoundedCornerShape(28.dp, 28.dp, 28.dp, 12.dp)
+)
+
 @Composable
 private fun QuickActionCard(
     action: QuickAction,
+    index: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = modifier
+        shape = quickActionShapes[index % quickActionShapes.size],
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = modifier.height(104.dp)
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = action.icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-            Spacer(modifier = Modifier.width(12.dp))
+            Icon(
+                imageVector = action.icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(modifier = Modifier.weight(1f))
             Text(
                 text = action.title,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  Results content (recent searches, loading, empty, results)
-// ═══════════════════════════════════════════════════════════════
 
 @Composable
 private fun SearchResultsContent(
@@ -495,53 +460,24 @@ private fun SearchResultsContent(
     modifier: Modifier = Modifier
 ) {
     val expandedCategories = remember { mutableMapOf<SearchCategory, Boolean>() }
+    val emptyQuery = searchState.query.isEmpty()
 
-    LazyColumn(
+    Box(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = 24.dp)
+        contentAlignment = if (emptyQuery) Alignment.BottomCenter else Alignment.TopCenter
     ) {
-        // ── Empty query → Quick actions + Recent searches ────
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(bottom = if (emptyQuery) 12.dp else 24.dp)
+    ) {
         if (searchState.query.isEmpty()) {
-            // Quick actions grid
             item {
-                Text(
-                    text = "Quick Actions",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                )
-            }
-            items(quickActions.chunked(2)) { rowActions ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    rowActions.forEach { action ->
-                        QuickActionCard(
-                            action = action,
-                            onClick = { onResultClick(action.result) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    // If odd number, fill the empty slot
-                    if (rowActions.size < 2) {
-                        Spacer(modifier = Modifier.weight(1f))
-                    }
-                }
-            }
-
-            // Recent searches section
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = "Recent Searches",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
                 )
             }
 
@@ -550,7 +486,7 @@ private fun SearchResultsContent(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 24.dp),
+                            .padding(vertical = 16.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -584,8 +520,37 @@ private fun SearchResultsContent(
                     }
                 }
             }
+
+            item {
+                Text(
+                    text = "Quick Actions",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                )
+            }
+            itemsIndexed(quickActions.chunked(2)) { rowIndex, rowActions ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 5.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    rowActions.forEachIndexed { columnIndex, action ->
+                        QuickActionCard(
+                            action = action,
+                            index = rowIndex * 2 + columnIndex,
+                            onClick = { onResultClick(action.result) },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    if (rowActions.size < 2) {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
+            }
         } else if (searchState.isSearching) {
-            // ── Loading ───────────────────────────────────────
             item {
                 Box(
                     modifier = Modifier
@@ -597,12 +562,10 @@ private fun SearchResultsContent(
                 }
             }
         } else if (searchState.results.isEmpty()) {
-            // ── No results ───────────────────────────────────
             item {
                 NoResultsView(query = searchState.query)
             }
         } else {
-            // ── Results grouped by category with expand/collapse ──
             val grouped = searchState.results.groupBy { it.category }
             val collapsedLimit = 4
 
@@ -631,7 +594,6 @@ private fun SearchResultsContent(
                     )
                 }
 
-                // "Show all N" expander
                 if (results.size > collapsedLimit) {
                     val remaining = results.size - collapsedLimit
                     item {
@@ -662,7 +624,6 @@ private fun SearchResultsContent(
                     }
                 }
 
-                // Divider between categories
                 item {
                     HorizontalDivider(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -673,11 +634,8 @@ private fun SearchResultsContent(
             }
         }
     }
+    }
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  Recent search row
-// ═══════════════════════════════════════════════════════════════
 
 @Composable
 private fun RecentSearchItem(
@@ -719,10 +677,6 @@ private fun RecentSearchItem(
     }
 }
 
-// ═══════════════════════════════════════════════════════════════
-//  Single search result row
-// ═══════════════════════════════════════════════════════════════
-
 @Composable
 private fun SearchResultItem(
     result: SearchResult,
@@ -737,7 +691,6 @@ private fun SearchResultItem(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Icon slot — use actual app icon for app results, fallback to vector icon
         Box(
             modifier = Modifier
                 .size(40.dp)
@@ -820,10 +773,6 @@ private fun AppFallbackIcon(result: SearchResult) {
         modifier = Modifier.size(20.dp)
     )
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  Empty state
-// ═══════════════════════════════════════════════════════════════
 
 @Composable
 private fun NoResultsView(query: String) {

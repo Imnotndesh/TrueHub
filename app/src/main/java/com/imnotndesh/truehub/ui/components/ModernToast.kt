@@ -50,24 +50,6 @@ import com.imnotndesh.truehub.ui.components.expressive.color
 
 import kotlinx.coroutines.launch
 
-/**
- * A Composable that observes the current toast state from [ToastManager] and displays it.
- *
- * This component is responsible for showing and hiding the toast with a slide-in/slide-out animation.
- * It acts as a host for the [ModernToast] Composable, which renders the actual toast content.
- * It should be placed at a high level in the UI hierarchy, typically within your app's main
- * Scaffold, to ensure toasts can be displayed over any screen.
- *
- * The `AnimatedVisibility` handles the appearance and disappearance of the toast.
- * - The `enter` animation is a `slideInVertically` with a bouncy spring effect.
- * - The `exit` animation is a simple `slideOutVertically`.
- *
- * When a toast is shown, this Composable passes the toast data and a dismiss callback to
- * the `ModernToast` component.
- *
- * @see ToastManager
- * @see ModernToast
- */
 @Composable
 fun ModernToastHost() {
     val currentToast = ToastManager.currentToast
@@ -130,7 +112,6 @@ private fun ModernToast(
                     .padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Icon
                 Icon(
                     imageVector = getToastIcon(toast.type),
                     contentDescription = null,
@@ -140,7 +121,6 @@ private fun ModernToast(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Content
                 Column(
                     modifier = Modifier.weight(1f)
                 ) {
@@ -157,7 +137,6 @@ private fun ModernToast(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
-                    // Action button if provided
                     toast.actionText?.let { actionText ->
                         TextButton(
                             onClick = {
@@ -176,7 +155,6 @@ private fun ModernToast(
                     }
                 }
 
-                // Dismiss button
                 IconButton(onClick = onDismiss) {
                     Icon(
                         imageVector = Icons.Default.Close,

@@ -47,21 +47,12 @@ class AlertsWorker @AssistedInject constructor(
     companion object {
         const val WORK_NAME = "TrueNAS_Alerts_Sync"
 
-        // Channels we expose to users for independent toggling.
         const val CHANNEL_SYSTEM = "truehub_system_channel"
         const val CHANNEL_INFORMATIONAL = "truehub_informational_channel"
         const val CHANNEL_WARNING = "truehub_warning_channel"
 
         private val SEEN_ALERTS_KEY = stringSetPreferencesKey("seen_alerts_ids")
 
-        /**
-         * Routes a TrueNAS alert to the correct channel based on its level and text.
-         *
-         * - Warning/critical levels → dedicated high-priority warning channel.
-         * - System updates: text mentions "truenas version" or "system update".
-         * - Application updates: text mentions "applications" or "updates are available".
-         * - Everything else falls back to informational.
-         */
         fun channelForAlert(alert: System.AlertResponse): String {
             val level = alert.level.lowercase()
             if (level == "warning" || level == "critical") {
@@ -171,7 +162,6 @@ class AlertsWorker @AssistedInject constructor(
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-        // Independently-toggleable channels, matching the user-facing grouping we want.
         val systemChannel = NotificationChannel(
             CHANNEL_SYSTEM, "System", NotificationManager.IMPORTANCE_HIGH
         ).apply { description = "System-level update and maintenance notifications" }

@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.annotation.RequiresPermission
 import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.data.ConnectionState
+import com.imnotndesh.truehub.data.cache.ContentCache
 import com.imnotndesh.truehub.data.TrueNASClient
 import com.imnotndesh.truehub.data.TrueNASRpcException
 import com.imnotndesh.truehub.data.helpers.SessionProvider
@@ -63,6 +64,8 @@ class TrueNASApiManager(
     )
 
     private var boundSessionProfile: BoundSessionProfile? = null
+
+    val contentCache = ContentCache()
 
     val auth: AuthService by lazy { AuthService(this) }
     val system: SystemService by lazy { SystemService(this) }
@@ -133,7 +136,9 @@ class TrueNASApiManager(
     }
 
     fun bindSessionProfile(serverId: String, accountId: String) {
-        boundSessionProfile = BoundSessionProfile(serverId, accountId)
+        val next = BoundSessionProfile(serverId, accountId)
+        if (boundSessionProfile != next) contentCache.clear()
+        boundSessionProfile = next
     }
 
     fun boundProfileKey(): String? = boundSessionProfile?.let { "${it.serverId}:${it.accountId}" }
@@ -198,7 +203,6 @@ class TrueNASApiManager(
         return client.callWithResult(method, params, resultType)
     }
 
-    /** Proactively refreshes a near-expiry token so most calls never hit a 401. */
     private suspend fun ensureFreshSession() {
         val snapshot = runCatching { MultiAccountPrefs.getSessionSnapshot(applicationContext) }.getOrNull()
             ?: return
@@ -250,6 +254,5 @@ class TrueNASApiManager(
     fun disconnect() = client.disconnect()
     fun isConnected(): Boolean = client.getCurrentConnectionState() == ConnectionState.Connected
 
-    /** HTTP(S) base of the server this manager is connected to, e.g. "http://192.168.1.100:80". */
     val serverBaseHttpUrl: String get() = client.baseHttpUrl
 }

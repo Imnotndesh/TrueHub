@@ -8,11 +8,6 @@ import com.imnotndesh.truehub.data.TrueNASClient
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Config.ClientConfig
 
-/**
- * Shared, session-aware bootstrap for background work. Reuses a still-valid stored token when
- * possible, otherwise delegates to [SessionProvider] for a credential-based login — so the
- * worker auth path is identical to the UI's.
- */
 object WorkerSession {
 
     const val KEY_SERVER_ID = "worker_server_id"
@@ -36,9 +31,7 @@ object WorkerSession {
             val manager: TrueNASApiManager,
             val client: TrueNASClient
         ) : Result
-        /** No usable saved profile / credentials; caller should stop quietly or fail. */
         data object Unauthenticated : Result
-        /** Transient failure (connect / auth); caller should retry with backoff. */
         data object Retryable : Result
     }
 

@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val CACHE_KEY_PREFIX = "instance-settings/service-detail/"
+
 data class ServiceDetailUiState(
     val service: System.ServiceQueryResponse,
     val isLoading: Boolean = false,
@@ -23,11 +25,6 @@ data class ServiceDetailUiState(
     val error: String? = null
 )
 
-/**
- * Owns a single service's live state. Initialized with the snapshot passed
- * from the list screen, then immediately re-fetches the live instance so
- * state/pids aren't stale by the time this screen renders.
- */
 @HiltViewModel(assistedFactory = ServiceDetailViewModel.Factory::class)
 class ServiceDetailViewModel @AssistedInject constructor(
     @Assisted initialService: System.ServiceQueryResponse,
@@ -41,19 +38,35 @@ class ServiceDetailViewModel @AssistedInject constructor(
         refreshInstance()
     }
 
-    private fun refreshInstance() {
+    private fun cacheKey() = "$CACHE_KEY_PREFIX${_uiState.value.service.id}"
+
+    fun refresh() = refreshInstance(forceRefresh = true)
+
+    private fun refreshInstance(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<ServiceDetailUiState>(cacheKey())?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isControlling = false,
+                    isSavingStartOnBoot = false,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             when (val result = manager.system.getInstanceServiceInstance(_uiState.value.service.id)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(service = result.data, isLoading = false) }
+                    if (_uiState.value.error == null) {
+                        manager.contentCache.put(cacheKey(), _uiState.value)
+                    }
                 }
                 is ApiResult.Error -> {
-                    // Keep showing the snapshot we already have; surface the
-                    // error without blanking the screen.
                     _uiState.update { it.copy(isLoading = false, error = result.message) }
                 }
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -74,26 +87,21 @@ class ServiceDetailViewModel @AssistedInject constructor(
                 return@launch
             }
 
-            // Re-pull the instance so state/pids reflect the actual result
-            // of the control call rather than optimistically flipping state.
             when (val instanceResult = manager.system.getInstanceServiceInstance(service.id)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(service = instanceResult.data, isControlling = false) }
+                    if (_uiState.value.error == null) {
+                        manager.contentCache.put(cacheKey(), _uiState.value)
+                    }
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isControlling = false, error = instanceResult.message) }
                 }
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
 
-    /**
-     * Toggles "start on boot" via System.updateService. The endpoint accepts
-     * either the service name (String) or id (Int) as the identifier; the
-     * service name is used here since it's the more stable/readable choice
-     * and matches what controlService already keys off of.
-     */
     fun setStartOnBoot(enabled: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(isSavingStartOnBoot = true) }
@@ -112,13 +120,16 @@ class ServiceDetailViewModel @AssistedInject constructor(
                             isSavingStartOnBoot = false
                         )
                     }
+                    if (_uiState.value.error == null) {
+                        manager.contentCache.put(cacheKey(), _uiState.value)
+                    }
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
                         it.copy(isSavingStartOnBoot = false, error = result.message)
                     }
                 }
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }

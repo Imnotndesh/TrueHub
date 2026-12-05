@@ -92,9 +92,6 @@ object Alerts {
         val chat_ids: List<Int>? = null,
         val routing_key: String? = null
     )
-    /**
-     * Request body for alertclasses.update.
-     */
     @JsonClass(generateAdapter = false)
     data class AlertClassUpdate(
         val classes: Map<String, Alerts.AlertClassConfiguration>

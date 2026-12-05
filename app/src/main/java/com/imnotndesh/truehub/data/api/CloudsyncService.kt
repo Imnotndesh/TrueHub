@@ -11,7 +11,6 @@ class CloudsyncService(private val manager: TrueNASApiManager) {
     private fun mapType() = Types.newParameterizedType(Map::class.java, String::class.java, Any::class.java)
     private fun strListType() = Types.newParameterizedType(List::class.java, String::class.java)
 
-    // ── tasks ──
     suspend fun queryTasks(filters: List<Any> = emptyList()): ApiResult<List<Cloudsync.Entry>> =
         manager.callWithResult(ApiMethods.Cloudsync.QUERY, listOf(filters), entryListType())
 
@@ -60,7 +59,6 @@ class CloudsyncService(private val manager: TrueNASApiManager) {
         return manager.callWithResult(ApiMethods.Cloudsync.PROVIDERS, listOf(), type)
     }
 
-    // ── credentials ──
     suspend fun queryCredentials(filters: List<Any> = emptyList()): ApiResult<List<Cloudsync.CredentialEntry>> =
         manager.callWithResult(ApiMethods.Cloudsync.CREDENTIALS_QUERY, listOf(filters), credListType())
 

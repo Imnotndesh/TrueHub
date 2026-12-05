@@ -75,7 +75,6 @@ object Virt {
         val uid: Uid,
         val gid: Gid
     )
-    // virt.instance.query
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class ContainerResponse(
@@ -99,18 +98,17 @@ object Virt {
         val root_disk_io_bus: RootDiskIOBus? = null,
         val storage_pool : String? = null,
     )
-    // virt.instance.update
     @Suppress("PropertyName")
     data class ContainerUpdate(
         val environment: Map<String,String>? = null,
         val autostart : Boolean? = null,
         val cpu: String? = null,
         val memory: Long? = null,
-        val vnc_port : Int? = null, // remember to set UI to limit this to between  greater or equal to 5900 and lesser or equal to 65535
+        val vnc_port : Int? = null,
         val vnc_enabled : Boolean,
         val vnc_password : String? = null,
         val secure_boot: Boolean,
-        val root_disk_size: Int? = null, // set this to greater or equal to 5
+        val root_disk_size: Int? = null,
         val root_disk_io_bus: RootDiskIOBus? = null,
     )
     enum class InstanceType(string: String){
@@ -120,8 +118,6 @@ object Virt {
         VM("VM")
     }
 
-    // Image repo Query
-    // Provide choices for instance image from a remote repository.
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class ImageQueryResponse(
@@ -134,7 +130,6 @@ object Virt {
         val secureboot: Boolean?
     )
 
-    // Device responses
     @Suppress("PropertyName")
     data class DiskDevice(
         val name: String? = null,
@@ -241,10 +236,6 @@ object Virt {
 
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
-    /**
-     * Maps to call :
-     * @see com.imnotndesh.truehub.data.api.ApiMethods.Virt.GET_IMAGE_CHOICES
-     */
     data class ImageChoice(
         val label: String? = null,
         val os: String? = null,

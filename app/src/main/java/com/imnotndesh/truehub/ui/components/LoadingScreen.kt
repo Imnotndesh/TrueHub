@@ -94,7 +94,6 @@ fun ServerRackAnimation(
     Canvas(modifier = modifier.size(size.dp)) {
         val scale = this.size.width / 48f
 
-        // Rack Frame
         drawRoundRect(
             color = primary.copy(alpha = 0.15f),
             topLeft = Offset(12f * scale, 8f * scale),
@@ -110,7 +109,6 @@ fun ServerRackAnimation(
             cornerRadius = CornerRadius(1f * scale)
         )
 
-        // Server 1
         drawRoundRect(
             color = primary.copy(alpha = 0.3f),
             topLeft = Offset(14f * scale, 10f * scale),
@@ -128,7 +126,6 @@ fun ServerRackAnimation(
             center = Offset(28f * scale, 13f * scale)
         )
 
-        // Server 2
         drawRoundRect(
             color = primaryVariant.copy(alpha = 0.4f),
             topLeft = Offset(14f * scale, 18f * scale),
@@ -146,7 +143,6 @@ fun ServerRackAnimation(
             center = Offset(28f * scale, 21f * scale)
         )
 
-        // Server 3
         drawRoundRect(
             color = primary.copy(alpha = 0.25f),
             topLeft = Offset(14f * scale, 26f * scale),
@@ -166,7 +162,6 @@ fun ServerRackAnimation(
     }
 }
 
-// Compact version for use anywhere in the app
 @Composable
 fun ServerRackIcon(
     modifier: Modifier = Modifier,
@@ -176,7 +171,6 @@ fun ServerRackIcon(
     Canvas(modifier = modifier.size(size.dp)) {
         val scale = this.size.width / 48f
 
-        // Rack Frame
         drawRoundRect(
             color = tint.copy(alpha = 0.2f),
             topLeft = Offset(12f * scale, 8f * scale),
@@ -185,7 +179,6 @@ fun ServerRackIcon(
             style = Stroke(width = 1f * scale)
         )
 
-        // Server 1
         drawRoundRect(
             color = tint.copy(alpha = 0.6f),
             topLeft = Offset(14f * scale, 10f * scale),
@@ -193,7 +186,6 @@ fun ServerRackIcon(
             cornerRadius = CornerRadius(0.5f * scale)
         )
 
-        // Server 2
         drawRoundRect(
             color = tint.copy(alpha = 0.8f),
             topLeft = Offset(14f * scale, 18f * scale),
@@ -201,7 +193,6 @@ fun ServerRackIcon(
             cornerRadius = CornerRadius(0.5f * scale)
         )
 
-        // Server 3
         drawRoundRect(
             color = tint,
             topLeft = Offset(14f * scale, 26f * scale),

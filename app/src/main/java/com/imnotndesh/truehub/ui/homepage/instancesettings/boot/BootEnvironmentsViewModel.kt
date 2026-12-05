@@ -24,13 +24,6 @@ data class BootEnvironmentsUiState(
     val actionMessage: String? = null
 )
 
-/**
- * Backs the boot environments list and detail screens.
- *
- * Uses a companion-level static cache of the freshly loaded list, plus a transient
- * `lastFetchedEnvironments` copy so detail screens can stay responsive when re-created
- * while also allowing a network refresh. Loading is debounced-free and cheap on entry.
- */
 @HiltViewModel
 class BootEnvironmentsViewModel @Inject constructor(
     private val manager: TrueNASApiManager
@@ -42,6 +35,18 @@ class BootEnvironmentsViewModel @Inject constructor(
     init { loadEnvironments() }
 
     fun loadEnvironments(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<BootEnvironmentsUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isActing = false,
+                    error = null,
+                    actionMessage = null
+                )
+                return
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
@@ -60,6 +65,9 @@ class BootEnvironmentsViewModel @Inject constructor(
                     environments = cachedEnvironments ?: emptyList(),
                     activeId = cachedEnvironments?.firstOrNull { env -> env.active == true }?.id
                 )
+            }
+            if (_uiState.value.error == null) {
+                manager.contentCache.put(CACHE_KEY, _uiState.value)
             }
         }
     }
@@ -147,9 +155,10 @@ class BootEnvironmentsViewModel @Inject constructor(
     }
 
     companion object {
+        private const val CACHE_KEY = "instance-settings/boot-environments"
+
         private var cachedEnvironments: List<System.BootEnvironmentQueryResultItem>? = null
 
-        /** Clears cached environment data (e.g. after logout). */
         fun clearEnvironmentsCache() {
             cachedEnvironments = null
         }

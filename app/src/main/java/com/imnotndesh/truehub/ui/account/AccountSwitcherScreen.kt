@@ -48,11 +48,9 @@ fun AccountSwitcherScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    // Use systemBars to automatically add padding below the status bar
                     .padding(WindowInsets.systemBars.asPaddingValues())
                     .padding(horizontal = 24.dp)
             ) {
-                // Header
                 Text(
                     text = "Select Account",
                     fontSize = 32.sp,
@@ -99,13 +97,11 @@ fun AccountSwitcherScreen(
                     }
                 }
 
-                // Split button: primary action + dropdown of additional options
                 Box(modifier = Modifier.fillMaxWidth()) {
                     SplitButtonRow(
                         primaryText = "Add New Account",
                         primaryIcon = Icons.Default.Add,
                         onPrimaryClick = {
-                            // If multiple saved servers exist, ask the user which server to add an account to.
                             if (uiState.savedServers.size > 1) {
                                 showServerPicker = true
                             } else {
@@ -156,7 +152,6 @@ fun AccountSwitcherScreen(
             }
         }
 
-        // ── Delete a single account ─────────────────────────────
         showDeleteDialog?.let { profile ->
             AlertDialog(
                 onDismissRequest = { showDeleteDialog = null },
@@ -182,7 +177,6 @@ fun AccountSwitcherScreen(
             )
         }
 
-        // ── Delete all saved credentials ────────────────────────
         if (showDeleteAllDialog) {
             AlertDialog(
                 onDismissRequest = { showDeleteAllDialog = false },
@@ -208,7 +202,6 @@ fun AccountSwitcherScreen(
             )
         }
 
-        // ── Server picker for adding an account ────────────────
         if (showServerPicker) {
             ServerPickerDialog(
                 servers = uiState.savedServers,
@@ -220,7 +213,6 @@ fun AccountSwitcherScreen(
             )
         }
 
-        // ── Add a new server (setup screen) ────────────────────
         if (showSetupSheet) {
             ServerConfigBottomSheet(
                 onDismiss = { showSetupSheet = false },
@@ -266,8 +258,7 @@ private fun SplitButtonRow(
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 primaryText,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
+                fontSize = 16.sp
             )
         }
         Button(
@@ -328,13 +319,13 @@ private fun ServerPickerDialog(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     Icons.Default.Dns,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
@@ -342,8 +333,7 @@ private fun ServerPickerDialog(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = server.nickname ?: "Unnamed Server",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
+                                    style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 server.serverUrl.let {
@@ -397,12 +387,11 @@ private fun AccountProfileCard(
                 .padding(20.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Avatar
             Box(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -412,19 +401,17 @@ private fun AccountProfileCard(
                         LoginMethod.PAIRED -> Icons.Default.Devices
                     },
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(28.dp)
                 )
             }
 
             Spacer(modifier = Modifier.width(16.dp))
 
-            // Account Info
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = profile.account.username,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -444,7 +431,7 @@ private fun AccountProfileCard(
                     )
                     Text(
                         text = profile.server.nickname ?: profile.server.serverUrl,
-                        fontSize = 14.sp,
+                        style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -460,20 +447,18 @@ private fun AccountProfileCard(
                         Icon(
                             imageVector = Icons.Default.Timer,
                             contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(14.dp)
                         )
                         Text(
                             text = "Auto-login enabled",
-                            fontSize = 12.sp,
-                            color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Medium
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
 
-            // Action Icons (Delete and Chevron)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onDelete) {
                     Icon(

@@ -96,7 +96,6 @@ fun AlertsBottomSheet(
                 .statusBarsPadding()
         ) {
 
-            // Header
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -109,7 +108,6 @@ fun AlertsBottomSheet(
                     Text(
                         text = "Alerts",
                         style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     if (uiState.unreadCount > 0) {
@@ -143,7 +141,6 @@ fun AlertsBottomSheet(
                 }
             }
 
-            // Filter Chips
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -174,7 +171,6 @@ fun AlertsBottomSheet(
                 }
             }
 
-            // Error Message
             if (uiState.error != null) {
                 Card(
                     modifier = Modifier
@@ -215,7 +211,6 @@ fun AlertsBottomSheet(
                 }
             }
 
-            // Content
             when {
                 uiState.isLoading -> {
                     Box(
@@ -332,7 +327,6 @@ private fun AlertItem(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
             ) {
-                // Alert Level Indicator
                 Box(
                     modifier = Modifier
                         .size(40.dp)
@@ -363,7 +357,6 @@ private fun AlertItem(
                             Text(
                                 text = alert.level.uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
                                 color = getAlertLevelColor(alert.level),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                             )
@@ -402,7 +395,6 @@ private fun AlertItem(
                         }
                     }
 
-                    // Additional Info when expanded
                     if (expanded) {
                         Spacer(modifier = Modifier.height(8.dp))
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -427,7 +419,6 @@ private fun AlertItem(
                 }
             }
 
-            // Action Buttons
             Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),

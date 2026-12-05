@@ -123,18 +123,10 @@ private fun formatBytes(bytes: Long): String {
     return "${DecimalFormat("#.#").format(size)} ${units[unitIndex]}"
 }
 
-/**
- * Safely creates a ColorProvider manually from a static Compose Color
- * to bypass library-group restriction lint rules.
- */
 private fun createSafeColorProvider(color: Color): ColorProvider = object : ColorProvider {
     override fun getColor(context: Context): Color = color
 }
 
-/**
- * 1x1 Mode
- * Only triggers if shrunk to a 1x1 tile footprint.
- */
 @Composable
 private fun PoolsSmallWidget(pools: List<System.Pool>, context: Context) {
     val unhealthy = pools.count { !it.healthy }
@@ -172,10 +164,6 @@ private fun PoolsSmallWidget(pools: List<System.Pool>, context: Context) {
     }
 }
 
-/**
- * Single-Row (x1 Height) Mode
- * Rearranged: Text Top-Left, Storage Counter Top-Right, Progress Bar full-width Bottom.
- */
 @Composable
 private fun PoolsWideShortWidget(pools: List<System.Pool>, currentIndex: Int, context: Context) {
     if (pools.isEmpty()) {

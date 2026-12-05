@@ -70,7 +70,6 @@ fun HalfCircleGauge(
                     val arcSize = size.width - strokeWidth
                     val topLeft = Offset(strokeWidth / 2, strokeWidth / 2)
 
-                    // Track Arc (180° Semicircle)
                     drawArc(
                         color = trackColor,
                         startAngle = 180f,
@@ -81,7 +80,6 @@ fun HalfCircleGauge(
                         style = Stroke(width = strokeWidth, cap = StrokeCap.Round)
                     )
 
-                    // Progress Arc
                     drawArc(
                         color = gaugeColor,
                         startAngle = 180f,
@@ -93,7 +91,6 @@ fun HalfCircleGauge(
                     )
                 }
 
-                // Icon wrapped in a themed background container
                 Box(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier

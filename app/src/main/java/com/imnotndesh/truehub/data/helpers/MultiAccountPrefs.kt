@@ -23,10 +23,8 @@ val Context.multiAccountDataStore: DataStore<Preferences> by preferencesDataStor
 )
 
 object MultiAccountPrefs {
-    /** Fallback TTL used when a token was stored before metadata tracking existed. */
     const val DEFAULT_TOKEN_TTL_SECONDS = 600
 
-    /** Generous TTL requested for interactive sessions; the server caps it as it sees fit. */
     const val LONG_TOKEN_TTL_SECONDS = 31_536_000
 
     private val moshi = Moshi.Builder()
@@ -44,7 +42,6 @@ object MultiAccountPrefs {
     private val ACCOUNTS_KEY = stringPreferencesKey("saved_accounts")
     private val LAST_USED_PROFILE_KEY = stringPreferencesKey("last_used_profile")
 
-    // Server Management
     suspend fun saveServer(context: Context, server: SavedServer) {
         val servers = getServers(context).toMutableList()
         val existingIndex = servers.indexOfFirst { it.id == server.id }
@@ -82,7 +79,6 @@ object MultiAccountPrefs {
             prefs[ACCOUNTS_KEY] = accountsAdapter.toJson(accounts)
         }
 
-        // Clear credentials for deleted accounts
         deletedAccounts.forEach { account ->
             clearAccountCredentials(context, account.id)
             removeAccountToken(context, account.id)
@@ -93,7 +89,6 @@ object MultiAccountPrefs {
         }
     }
 
-    // Account Management
     suspend fun saveAccount(context: Context, account: SavedAccount) {
         val accounts = getAccounts(context).toMutableList()
         val existingIndex = accounts.indexOfFirst { it.id == account.id }
@@ -139,7 +134,6 @@ object MultiAccountPrefs {
         }
     }
 
-    // Credential Storage (encrypted)
     private fun getCredentialKey(accountId: String, type: String) =
         stringPreferencesKey("cred_${accountId}_$type")
 
@@ -203,13 +197,11 @@ object MultiAccountPrefs {
         }
     }
 
-    // Last Used Profile
     suspend fun saveLastUsedProfile(context: Context, serverId: String, accountId: String) {
         context.multiAccountDataStore.edit { prefs ->
             prefs[LAST_USED_PROFILE_KEY] = "$serverId:$accountId"
         }
 
-        // Update last used timestamps
         getServer(context, serverId)?.let { server ->
             saveServer(context, server.copy(lastUsed = System.currentTimeMillis()))
         }
@@ -252,7 +244,6 @@ object MultiAccountPrefs {
 
         val (currentServerId, currentAccountId, token) = getCurrentSession(context) ?: return null
 
-        // Ensure the active session matches the last used profile
         return if (lastServerId == currentServerId && lastAccountId == currentAccountId) {
             token
         } else {
@@ -260,16 +251,11 @@ object MultiAccountPrefs {
         }
     }
 
-    /**
-     * Saves a new authentication token for the most recently used account.
-     * This updates the active session keys (CURRENT_SESSION_KEY and CURRENT_TOKEN_KEY).
-     */
     suspend fun saveTokenForLastUsed(context: Context, token: String, ttlSeconds: Int = DEFAULT_TOKEN_TTL_SECONDS) {
         val (serverId, accountId) = getLastUsedProfile(context) ?: return
         saveCurrentSession(context, serverId, accountId, token, ttlSeconds)
     }
 
-    // Session Management (current active session)
     private val CURRENT_SESSION_KEY = stringPreferencesKey("current_session")
     private val CURRENT_TOKEN_KEY = stringPreferencesKey("current_token")
     private val TOKEN_ACQUIRED_AT_KEY = stringPreferencesKey("current_token_acquired_at")
@@ -317,7 +303,6 @@ object MultiAccountPrefs {
             elapsedFraction(nowMs) >= safetyFraction
     }
 
-    /** A persisted session plus the metadata we need to reason about token freshness. */
     data class SessionSnapshot(
         val serverId: String,
         val accountId: String,
@@ -325,12 +310,10 @@ object MultiAccountPrefs {
         val acquiredAtEpochMs: Long,
         val ttlSeconds: Int
     ) {
-        /** Fraction of the token lifetime already elapsed (1.0 == expired). */
         fun elapsedFraction(nowMs: Long = System.currentTimeMillis()): Float {
             return tokenElapsedFraction(acquiredAtEpochMs, ttlSeconds, nowMs)
         }
 
-        /** True once the token is close enough to expiry that we should refresh proactively. */
         fun isExpiringSoon(nowMs: Long = System.currentTimeMillis(), safetyFraction: Float = 0.8f): Boolean =
             elapsedFraction(nowMs) >= safetyFraction
     }
@@ -400,7 +383,6 @@ object MultiAccountPrefs {
         }
     }
 
-    /** Full session snapshot with freshness metadata, or null when nothing is stored. */
     suspend fun getSessionSnapshot(context: Context): SessionSnapshot? {
         val prefs = context.dataStore.data.first()
         val session = prefs[CURRENT_SESSION_KEY] ?: return null
@@ -430,7 +412,6 @@ object MultiAccountPrefs {
         }
     }
 
-    // Clear all data
     suspend fun clearAll(context: Context) {
         context.multiAccountDataStore.edit { it.clear() }
         context.dataStore.edit { it.clear() }

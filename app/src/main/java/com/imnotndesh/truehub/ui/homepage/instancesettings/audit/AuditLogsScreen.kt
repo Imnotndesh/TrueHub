@@ -1,27 +1,22 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.audit
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.widthIn
 
 import android.os.SystemClock
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -35,18 +30,15 @@ import androidx.compose.material.icons.filled.Timelapse
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -57,10 +49,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -71,20 +59,13 @@ import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.ErrorState
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.expressive.ActionFab
 import kotlinx.coroutines.launch
 
 private val AUDIT_SERVICES = listOf("MIDDLEWARE", "SMB", "SUDO", "SYSTEM")
 
-/**
- * Screen for viewing and exporting audit logs.
- *
- * Mirrors the App/Services screens' [UnifiedScreenHeader] + pull-to-refresh pattern and uses
- * the ExpressiveSection-style cards to stay visually consistent with the other
- * instance settings pages.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuditLogsScreen(
@@ -124,112 +105,84 @@ fun AuditLogsScreen(
     val showContent = uiState.logs.isNotEmpty()
 
     Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Audit Logs",
-                subtitle = "${uiState.logs.size} entries · $selectedService",
-                isLoading = uiState.isLoading && uiState.logs.isEmpty(),
-                isRefreshing = uiState.isRefreshing,
-                error = uiState.error,
-                onDismissError = { viewModel.clearError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        floatingActionButton = {
-            if (showContent && !uiState.isRefreshing) {
-                val downloadState = uiState.downloadState
-                FloatingActionButton(
-                    modifier = if (downloadState == DownloadState.Downloading || downloadState == DownloadState.Generating) {
-                        Modifier.semantics { contentDescription = "Exporting logs" }
-                    } else Modifier,
-                    onClick = {
-                        when {
-                            downloadState == DownloadState.Idle || downloadState == DownloadState.Error -> {
-                                scope.launch { viewModel.startAuditExport(selectedService, context) }
-                            }
-                            downloadState == DownloadState.Success -> {
-                                viewModel.resetAuditExport()
-                            }
-                        }
-                    },
-                    shape = RoundedCornerShape(16.dp),
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    when (downloadState) {
-                        DownloadState.Downloading, DownloadState.Generating -> {
-                            CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 4.dp, color = MaterialTheme.colorScheme.onPrimary)
-                        }
-                        DownloadState.Success -> {
-                            Icon(Icons.Default.CheckCircle, contentDescription = "Export complete")
-                        }
-                        else -> {
-                            Icon(Icons.Default.Download, contentDescription = "Export logs")
-                        }
-                    }
-                }
-            }
-        },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        PullToRefreshContent(
-            isRefreshing = uiState.isRefreshing,
+        CollapsingScreen(
+            title = "Audit Logs",
+            subtitle = "${uiState.logs.size} entries · $selectedService",
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { viewModel.clearError() },
             onRefresh = { viewModel.refresh() },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when {
-                uiState.logs.isEmpty() && uiState.isLoading && !uiState.isRefreshing -> {
-                    LoadingScreen("Loading audit logs…")
-                }
-                uiState.logs.isEmpty() && !uiState.isLoading && uiState.error != null ->
-                    ErrorState(uiState.error ?: "Couldn't load audit logs", onRetry = { viewModel.refresh() })
-                uiState.logs.isEmpty() -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Timelapse,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "No audit entries found",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .widthIn(max = 840.dp)
-                            .fillMaxWidth()
-                            .fillMaxHeight(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 12.dp,
-                            bottom = 88.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        item {
-                            ServiceFilterBar(
-                                selected = selectedService,
-                                onSelect = { service ->
-                                    selectedService = service
-                                    viewModel.queryLogs(service)
+            refreshing = uiState.isRefreshing,
+            modifier = Modifier.padding(padding),
+            fab = {
+                if (showContent && !uiState.isRefreshing) {
+                    val downloadState = uiState.downloadState
+                    ActionFab(
+                        onClick = {
+                            when {
+                                downloadState == DownloadState.Idle || downloadState == DownloadState.Error -> {
+                                    scope.launch { viewModel.startAuditExport(selectedService, context) }
                                 }
+                                downloadState == DownloadState.Success -> {
+                                    viewModel.resetAuditExport()
+                                }
+                            }
+                        },
+                        icon = if (downloadState == DownloadState.Success) Icons.Default.CheckCircle else Icons.Default.Download,
+                        contentDescription = when (downloadState) {
+                            DownloadState.Downloading, DownloadState.Generating -> "Exporting logs"
+                            DownloadState.Success -> "Export complete"
+                            else -> "Export logs"
+                        }
+                    )
+                }
+            },
+            lazyContent = {
+                when {
+                    uiState.logs.isEmpty() && uiState.isLoading && !uiState.isRefreshing -> item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            LoadingScreen("Loading audit logs…")
+                        }
+                    }
+                    uiState.logs.isEmpty() && !uiState.isLoading && uiState.error != null -> item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            ErrorState(uiState.error ?: "Couldn't load audit logs", onRetry = { viewModel.refresh() })
+                        }
+                    }
+                    uiState.logs.isEmpty() -> item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Timelapse,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "No audit entries found",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    else -> {
+                        item {
+                            Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                                ServiceFilterBar(
+                                    selected = selectedService,
+                                    onSelect = { service ->
+                                        selectedService = service
+                                        viewModel.queryLogs(service)
+                                    }
+                                )
+                            }
                         }
 
                         items(uiState.logs, key = { item ->
@@ -240,7 +193,7 @@ fun AuditLogsScreen(
                     }
                 }
             }
-        }
+        )
     }
 }
 
@@ -252,8 +205,9 @@ private fun ServiceFilterBar(
     Card(
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            containerColor = MaterialTheme.colorScheme.surface
         ),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -295,11 +249,10 @@ private fun AuditLogCard(item: System.AuditQueryResultItem) {
 
     Card(
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth()
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 6.dp)
     ) {
         Row(
             modifier = Modifier
@@ -307,20 +260,13 @@ private fun AuditLogCard(item: System.AuditQueryResultItem) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(statusColor.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = statusIcon,
-                    contentDescription = null,
-                    tint = statusColor,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Icon(
+                imageVector = statusIcon,
+                contentDescription = null,
+                tint = if (succeeded) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(24.dp)
+            )
 
             Spacer(Modifier.width(16.dp))
 
@@ -350,18 +296,12 @@ private fun AuditLogCard(item: System.AuditQueryResultItem) {
                         )
                     }
                     item.service?.let { svc ->
-                        Surface(
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            shape = RoundedCornerShape(100.dp)
-                        ) {
-                            Text(
-                                svc,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                            )
-                        }
+                        Text(
+                            svc,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
 

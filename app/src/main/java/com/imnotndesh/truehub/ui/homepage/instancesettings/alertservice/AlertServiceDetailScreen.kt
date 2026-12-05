@@ -1,47 +1,34 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.alertservice
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,20 +42,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.imnotndesh.truehub.ui.components.expressive.StatusTone
-import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Alerts
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.expressive.FloatingActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarAction
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarActionEmphasis
 import com.imnotndesh.truehub.ui.homepage.instancesettings.alertsservice.AlertServiceDetailViewModel
+
+private data class ServiceEditValues(
+    val name: String,
+    val level: Alerts.AlertLevels,
+    val enabled: Boolean,
+    val attrs: Alerts.AlertServiceAttributes
+)
 
 @Composable
 fun AlertServiceDetailScreen(
@@ -85,12 +78,14 @@ fun AlertServiceDetailScreen(
     var editLevel by remember { mutableStateOf(Alerts.AlertLevels.WARNING) }
     var editEnabled by remember { mutableStateOf(true) }
     var editAttrs by remember { mutableStateOf(Alerts.AlertServiceAttributes()) }
+    var baseline by remember { mutableStateOf<ServiceEditValues?>(null) }
 
     fun enterEditMode(service: Alerts.AlertServiceEntry) {
         editName = service.name
         editLevel = service.level
         editEnabled = service.enabled
         editAttrs = service.attributes
+        baseline = ServiceEditValues(service.name, service.level, service.enabled, service.attributes)
         isEditing = true
     }
 
@@ -119,160 +114,151 @@ fun AlertServiceDetailScreen(
     val current = uiState.service
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val statusColor by animateColorAsState(
-        targetValue = if (current?.enabled == true) StatusTone.POSITIVE.color()
-        else MaterialTheme.colorScheme.outline,
-        label = "statusColor"
-    )
+    val editValues = ServiceEditValues(editName, editLevel, editEnabled, editAttrs)
+    val hasChanges = baseline != null && editValues != baseline
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        UnifiedScreenHeader(
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { innerPadding ->
+        CollapsingScreen(
             title = current?.name ?: "Alert Service",
             subtitle = current?.type__title ?: "Service details",
-            isLoading = uiState.isLoading,
-            isRefreshing = false,
+            onBack = onNavigateBack,
+            modifier = Modifier.padding(innerPadding),
             error = uiState.error,
             onDismissError = { viewModel.clearError() },
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        Box(modifier = Modifier.weight(1f)) {
-            when {
-                uiState.error != null && current == null && !uiState.isLoading ->
-                    ErrorState(uiState.error!!, onRetry = { viewModel.loadService() })
-                uiState.isLoading -> LoadingScreen("Loading service details")
-                current != null -> Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    DetailHeroCard(
-                        title = current.name,
-                        subtitle = current.type__title,
-                        leading = {
-                            DetailHeroIcon(
-                                icon = Icons.Default.NotificationsActive,
-                                containerColor = statusColor.copy(alpha = 0.12f),
-                                contentColor = statusColor
+            bottomBar = {
+                when {
+                    isEditing -> FormActionToolbar(
+                        onCancel = { isEditing = false },
+                        onUndo = {
+                            baseline?.let {
+                                editName = it.name
+                                editLevel = it.level
+                                editEnabled = it.enabled
+                                editAttrs = it.attrs
+                            }
+                        },
+                        onSave = {
+                            viewModel.updateService(
+                                Alerts.AlertServiceUpdate(
+                                    name = editName,
+                                    attributes = editAttrs,
+                                    level = editLevel,
+                                    enabled = editEnabled
+                                )
                             )
                         },
-                        badge = {
-                            Surface(color = statusColor.copy(alpha = 0.12f), shape = RoundedCornerShape(100.dp)) {
-                                Row(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Box(modifier = Modifier.size(8.dp).clip(CircleShape).background(statusColor))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        if (current.enabled) "Enabled" else "Disabled",
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = statusColor,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
+                        undoEnabled = hasChanges,
+                        saveEnabled = editName.isNotBlank(),
+                        isSaving = uiState.isUpdating
                     )
-
-                    if (isEditing) {
-                        EditServiceForm(
-                            name = editName, onNameChange = { editName = it },
-                            level = editLevel, onLevelChange = { editLevel = it },
-                            enabled = editEnabled, onEnabledChange = { editEnabled = it },
-                            attrs = editAttrs, onAttrsChange = { editAttrs = it }
-                        )
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedButton(onClick = { isEditing = false }, modifier = Modifier.weight(1f)) {
-                                Text("Cancel")
-                            }
-                            Button(
+                    current != null -> FloatingActionToolbar(
+                        actions = listOf(
+                            ToolbarAction(
+                                icon = Icons.Default.Edit,
+                                contentDescription = "Edit service",
+                                onClick = { enterEditMode(current) },
+                                emphasis = ToolbarActionEmphasis.Primary
+                            ),
+                            ToolbarAction(
+                                icon = Icons.Default.Send,
+                                contentDescription = "Send test alert",
                                 onClick = {
-                                    viewModel.updateService(
-                                        Alerts.AlertServiceUpdate(
-                                            name = editName, attributes = editAttrs,
-                                            level = editLevel, enabled = editEnabled
+                                    viewModel.testService(
+                                        Alerts.AlertServiceCreate(
+                                            current.name,
+                                            current.attributes,
+                                            current.level,
+                                            current.enabled
                                         )
                                     )
                                 },
-                                enabled = !uiState.isUpdating && editName.isNotBlank(),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                if (uiState.isUpdating) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                else Icon(Icons.Default.Save, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Save")
-                            }
-                        }
-                    } else {
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                        ) {
-                            Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("Attributes", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                                AlertServiceAttributesSummary(current.attributes)
-                            }
-                        }
-
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(20.dp),
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-                        ) {
-                            Row(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Minimum Level", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                                Spacer(modifier = Modifier.weight(1f))
-                                Text(current.level.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedButton(onClick = { enterEditMode(current) }, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Edit")
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    viewModel.testService(
-                                        Alerts.AlertServiceCreate(current.name, current.attributes, current.level, current.enabled)
-                                    )
-                                },
-                                enabled = !uiState.isTesting,
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                if (uiState.isTesting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                else Icon(Icons.Default.Send, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Test")
-                            }
-                            OutlinedButton(
+                                enabled = !uiState.isTesting
+                            ),
+                            ToolbarAction(
+                                icon = Icons.Default.Delete,
+                                contentDescription = "Delete service",
                                 onClick = { showDeleteDialog = true },
                                 enabled = !uiState.isDeleting,
-                                colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                if (uiState.isDeleting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                else Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Delete")
+                                emphasis = ToolbarActionEmphasis.Destructive
+                            )
+                        )
+                    )
+                }
+            },
+            content = {
+                when {
+                    uiState.error != null && current == null && !uiState.isLoading ->
+                        Box(Modifier.fillMaxWidth().height(320.dp)) {
+                            ErrorState(uiState.error!!, onRetry = { viewModel.loadService() })
+                        }
+                    uiState.isLoading -> Box(Modifier.fillMaxWidth().height(320.dp)) {
+                        LoadingScreen("Loading service details")
+                    }
+                    current != null -> {
+                        if (isEditing) {
+                            CascadeItem(index = 0) {
+                                ExpressiveSection(title = "Edit Service", icon = Icons.Default.Edit) {
+                                    ExpressiveInfoCard {
+                                        EditServiceForm(
+                                            name = editName, onNameChange = { editName = it },
+                                            level = editLevel, onLevelChange = { editLevel = it },
+                                            enabled = editEnabled, onEnabledChange = { editEnabled = it },
+                                            attrs = editAttrs, onAttrsChange = { editAttrs = it }
+                                        )
+                                    }
+                                }
+                            }
+                        } else {
+                            CascadeItem(index = 0) {
+                                ExpressiveSection(title = "Configuration", icon = Icons.Default.Tune) {
+                                    ExpressiveInfoCard {
+                                        InfoRow(label = "Type", value = current.type__title)
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 12.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        )
+                                        InfoRow(label = "Minimum Level", value = current.level.name)
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 12.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        )
+                                        InfoRow(label = "Enabled", value = if (current.enabled) "Yes" else "No")
+                                    }
+                                }
+                            }
+
+                            CascadeItem(index = 1) {
+                                ExpressiveSection(title = "Attributes", icon = Icons.Default.NotificationsActive) {
+                                    ExpressiveInfoCard {
+                                        val rows = alertServiceAttributeRows(current.attributes)
+                                        if (rows.isEmpty()) {
+                                            Text(
+                                                text = "No attributes configured",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        } else {
+                                            rows.forEachIndexed { index, (label, value) ->
+                                                InfoRow(label = label, value = value)
+                                                if (index < rows.lastIndex) {
+                                                    HorizontalDivider(
+                                                        modifier = Modifier.padding(vertical = 12.dp),
+                                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-        }
+        )
     }
 
     if (showDeleteDialog) {
@@ -301,123 +287,134 @@ private fun EditServiceForm(
 ) {
     var levelExpanded by remember { mutableStateOf(false) }
 
-    Card(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        OutlinedTextField(
+            value = name, onValueChange = onNameChange,
+            label = { Text("Service Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+        )
+
+        ExposedDropdownMenuBox(expanded = levelExpanded, onExpandedChange = { levelExpanded = it }) {
             OutlinedTextField(
-                value = name, onValueChange = onNameChange,
-                label = { Text("Service Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+                value = level.name, onValueChange = {}, readOnly = true,
+                label = { Text("Minimum Level") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = levelExpanded) },
+                modifier = Modifier.menuAnchor().fillMaxWidth()
             )
-
-            ExposedDropdownMenuBox(expanded = levelExpanded, onExpandedChange = { levelExpanded = it }) {
-                OutlinedTextField(
-                    value = level.name, onValueChange = {}, readOnly = true,
-                    label = { Text("Minimum Level") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = levelExpanded) },
-                    modifier = Modifier.menuAnchor().fillMaxWidth()
-                )
-                ExposedDropdownMenu(expanded = levelExpanded, onDismissRequest = { levelExpanded = false }) {
-                    Alerts.AlertLevels.entries.forEach { lvl ->
-                        DropdownMenuItem(text = { Text(lvl.name) }, onClick = { onLevelChange(lvl); levelExpanded = false })
-                    }
+            ExposedDropdownMenu(expanded = levelExpanded, onDismissRequest = { levelExpanded = false }) {
+                Alerts.AlertLevels.entries.forEach { lvl ->
+                    DropdownMenuItem(text = { Text(lvl.name) }, onClick = { onLevelChange(lvl); levelExpanded = false })
                 }
-            }
-
-            // Per-type attribute fields — mirrors AlertServiceCreateScreen's pattern
-            when (attrs.type) {
-                "Slack" -> OutlinedTextField(value = attrs.url ?: "", onValueChange = { onAttrsChange(attrs.copy(url = it)) }, label = { Text("Webhook URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                "Mail" -> OutlinedTextField(value = attrs.email ?: "", onValueChange = { onAttrsChange(attrs.copy(email = it)) }, label = { Text("Email Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                "Mattermost" -> {
-                    OutlinedTextField(value = attrs.url ?: "", onValueChange = { onAttrsChange(attrs.copy(url = it)) }, label = { Text("Webhook URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.username ?: "", onValueChange = { onAttrsChange(attrs.copy(username = it)) }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.channel ?: "", onValueChange = { onAttrsChange(attrs.copy(channel = it)) }, label = { Text("Channel (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                "PagerDuty" -> {
-                    OutlinedTextField(value = attrs.service_key ?: "", onValueChange = { onAttrsChange(attrs.copy(service_key = it)) }, label = { Text("Service Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.client_name ?: "", onValueChange = { onAttrsChange(attrs.copy(client_name = it)) }, label = { Text("Client Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                "Telegram" -> {
-                    OutlinedTextField(value = attrs.bot_token ?: "", onValueChange = { onAttrsChange(attrs.copy(bot_token = it)) }, label = { Text("Bot Token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(
-                        value = attrs.chat_ids?.joinToString(", ") ?: "",
-                        onValueChange = { onAttrsChange(attrs.copy(chat_ids = it.split(",").mapNotNull { id -> id.trim().toIntOrNull() })) },
-                        label = { Text("Chat IDs (comma-separated)") }, modifier = Modifier.fillMaxWidth(), singleLine = true
-                    )
-                }
-                "OpsGenie" -> {
-                    OutlinedTextField(value = attrs.api_key ?: "", onValueChange = { onAttrsChange(attrs.copy(api_key = it)) }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.api_url ?: "", onValueChange = { onAttrsChange(attrs.copy(api_url = it)) }, label = { Text("API URL (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                "VictorOps" -> {
-                    OutlinedTextField(value = attrs.api_key ?: "", onValueChange = { onAttrsChange(attrs.copy(api_key = it)) }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.routing_key ?: "", onValueChange = { onAttrsChange(attrs.copy(routing_key = it)) }, label = { Text("Routing Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                "AWSSNS" -> {
-                    OutlinedTextField(value = attrs.region ?: "", onValueChange = { onAttrsChange(attrs.copy(region = it)) }, label = { Text("Region") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.topic_arn ?: "", onValueChange = { onAttrsChange(attrs.copy(topic_arn = it)) }, label = { Text("Topic ARN") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.aws_access_key_id ?: "", onValueChange = { onAttrsChange(attrs.copy(aws_access_key_id = it)) }, label = { Text("Access Key ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.aws_secret_access_key ?: "", onValueChange = { onAttrsChange(attrs.copy(aws_secret_access_key = it)) }, label = { Text("Secret Access Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                "InfluxDB" -> {
-                    OutlinedTextField(value = attrs.host ?: "", onValueChange = { onAttrsChange(attrs.copy(host = it)) }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.username ?: "", onValueChange = { onAttrsChange(attrs.copy(username = it)) }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.password ?: "", onValueChange = { onAttrsChange(attrs.copy(password = it)) }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.database ?: "", onValueChange = { onAttrsChange(attrs.copy(database = it)) }, label = { Text("Database") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.series_name ?: "", onValueChange = { onAttrsChange(attrs.copy(series_name = it)) }, label = { Text("Series Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                "SNMPTrap" -> {
-                    OutlinedTextField(value = attrs.host ?: "", onValueChange = { onAttrsChange(attrs.copy(host = it)) }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.port?.toString() ?: "", onValueChange = { onAttrsChange(attrs.copy(port = it.toIntOrNull())) }, label = { Text("Port") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                    OutlinedTextField(value = attrs.community ?: "", onValueChange = { onAttrsChange(attrs.copy(community = it)) }, label = { Text("Community") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                else -> Text("No editable fields for type: ${attrs.type}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = enabled,
-                        role = Role.Switch,
-                        onValueChange = onEnabledChange
-                    ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("Enabled", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
-                Switch(checked = enabled, onCheckedChange = null)
             }
         }
-    }
-}
 
-@Composable
-private fun AlertServiceAttributesSummary(attrs: Alerts.AlertServiceAttributes) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         when (attrs.type) {
-            "AWSSNS" -> { DetailRow("Region", attrs.region); DetailRow("Topic ARN", attrs.topic_arn) }
-            "InfluxDB" -> { DetailRow("Host", attrs.host); DetailRow("Username", attrs.username); DetailRow("Database", attrs.database); DetailRow("Series Name", attrs.series_name) }
-            "Mail" -> DetailRow("Email", attrs.email)
-            "Mattermost" -> { DetailRow("URL", attrs.url); DetailRow("Username", attrs.username); DetailRow("Channel", attrs.channel) }
-            "OpsGenie" -> { DetailRow("API Key", attrs.api_key?.take(8) + "..."); DetailRow("API URL", attrs.api_url) }
-            "PagerDuty" -> { DetailRow("Service Key", attrs.service_key?.take(8) + "..."); DetailRow("Client Name", attrs.client_name) }
-            "Slack" -> DetailRow("Webhook URL", attrs.url)
-            "SNMPTrap" -> { DetailRow("Host", attrs.host); DetailRow("Port", attrs.port?.toString()); DetailRow("v3", attrs.v3?.toString()) }
-            "Telegram" -> { DetailRow("Bot Token", attrs.bot_token?.take(8) + "..."); DetailRow("Chat IDs", attrs.chat_ids?.joinToString(", ")) }
-            "VictorOps" -> { DetailRow("API Key", attrs.api_key?.take(8) + "..."); DetailRow("Routing Key", attrs.routing_key) }
-            else -> DetailRow("Type", attrs.type ?: "Unknown")
+            "Slack" -> OutlinedTextField(value = attrs.url ?: "", onValueChange = { onAttrsChange(attrs.copy(url = it)) }, label = { Text("Webhook URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            "Mail" -> OutlinedTextField(value = attrs.email ?: "", onValueChange = { onAttrsChange(attrs.copy(email = it)) }, label = { Text("Email Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            "Mattermost" -> {
+                OutlinedTextField(value = attrs.url ?: "", onValueChange = { onAttrsChange(attrs.copy(url = it)) }, label = { Text("Webhook URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.username ?: "", onValueChange = { onAttrsChange(attrs.copy(username = it)) }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.channel ?: "", onValueChange = { onAttrsChange(attrs.copy(channel = it)) }, label = { Text("Channel (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            }
+            "PagerDuty" -> {
+                OutlinedTextField(value = attrs.service_key ?: "", onValueChange = { onAttrsChange(attrs.copy(service_key = it)) }, label = { Text("Service Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.client_name ?: "", onValueChange = { onAttrsChange(attrs.copy(client_name = it)) }, label = { Text("Client Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            }
+            "Telegram" -> {
+                OutlinedTextField(value = attrs.bot_token ?: "", onValueChange = { onAttrsChange(attrs.copy(bot_token = it)) }, label = { Text("Bot Token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    value = attrs.chat_ids?.joinToString(", ") ?: "",
+                    onValueChange = { onAttrsChange(attrs.copy(chat_ids = it.split(",").mapNotNull { id -> id.trim().toIntOrNull() })) },
+                    label = { Text("Chat IDs (comma-separated)") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+                )
+            }
+            "OpsGenie" -> {
+                OutlinedTextField(value = attrs.api_key ?: "", onValueChange = { onAttrsChange(attrs.copy(api_key = it)) }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.api_url ?: "", onValueChange = { onAttrsChange(attrs.copy(api_url = it)) }, label = { Text("API URL (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            }
+            "VictorOps" -> {
+                OutlinedTextField(value = attrs.api_key ?: "", onValueChange = { onAttrsChange(attrs.copy(api_key = it)) }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.routing_key ?: "", onValueChange = { onAttrsChange(attrs.copy(routing_key = it)) }, label = { Text("Routing Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            }
+            "AWSSNS" -> {
+                OutlinedTextField(value = attrs.region ?: "", onValueChange = { onAttrsChange(attrs.copy(region = it)) }, label = { Text("Region") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.topic_arn ?: "", onValueChange = { onAttrsChange(attrs.copy(topic_arn = it)) }, label = { Text("Topic ARN") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.aws_access_key_id ?: "", onValueChange = { onAttrsChange(attrs.copy(aws_access_key_id = it)) }, label = { Text("Access Key ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.aws_secret_access_key ?: "", onValueChange = { onAttrsChange(attrs.copy(aws_secret_access_key = it)) }, label = { Text("Secret Access Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            }
+            "InfluxDB" -> {
+                OutlinedTextField(value = attrs.host ?: "", onValueChange = { onAttrsChange(attrs.copy(host = it)) }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.username ?: "", onValueChange = { onAttrsChange(attrs.copy(username = it)) }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.password ?: "", onValueChange = { onAttrsChange(attrs.copy(password = it)) }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.database ?: "", onValueChange = { onAttrsChange(attrs.copy(database = it)) }, label = { Text("Database") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.series_name ?: "", onValueChange = { onAttrsChange(attrs.copy(series_name = it)) }, label = { Text("Series Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            }
+            "SNMPTrap" -> {
+                OutlinedTextField(value = attrs.host ?: "", onValueChange = { onAttrsChange(attrs.copy(host = it)) }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.port?.toString() ?: "", onValueChange = { onAttrsChange(attrs.copy(port = it.toIntOrNull())) }, label = { Text("Port") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(value = attrs.community ?: "", onValueChange = { onAttrsChange(attrs.copy(community = it)) }, label = { Text("Community") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            }
+            else -> Text("No editable fields for type: ${attrs.type}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .toggleable(
+                    value = enabled,
+                    role = Role.Switch,
+                    onValueChange = onEnabledChange
+                ),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("Enabled", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            Switch(checked = enabled, onCheckedChange = null)
         }
     }
 }
 
-@Composable
-private fun DetailRow(label: String, value: String?) {
-    if (value != null) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-        }
+private fun alertServiceAttributeRows(attrs: Alerts.AlertServiceAttributes): List<Pair<String, String>> {
+    return when (attrs.type) {
+        "AWSSNS" -> listOfNotNull(
+            attrs.region?.let { "Region" to it },
+            attrs.topic_arn?.let { "Topic ARN" to it }
+        )
+        "InfluxDB" -> listOfNotNull(
+            attrs.host?.let { "Host" to it },
+            attrs.username?.let { "Username" to it },
+            attrs.database?.let { "Database" to it },
+            attrs.series_name?.let { "Series Name" to it }
+        )
+        "Mail" -> listOfNotNull(attrs.email?.let { "Email" to it })
+        "Mattermost" -> listOfNotNull(
+            attrs.url?.let { "URL" to it },
+            attrs.username?.let { "Username" to it },
+            attrs.channel?.let { "Channel" to it }
+        )
+        "OpsGenie" -> listOfNotNull(
+            attrs.api_key?.let { "API Key" to it.take(8) + "..." },
+            attrs.api_url?.let { "API URL" to it }
+        )
+        "PagerDuty" -> listOfNotNull(
+            attrs.service_key?.let { "Service Key" to it.take(8) + "..." },
+            attrs.client_name?.let { "Client Name" to it }
+        )
+        "Slack" -> listOfNotNull(attrs.url?.let { "Webhook URL" to it })
+        "SNMPTrap" -> listOfNotNull(
+            attrs.host?.let { "Host" to it },
+            attrs.port?.let { "Port" to it.toString() },
+            attrs.v3?.let { "v3" to it.toString() }
+        )
+        "Telegram" -> listOfNotNull(
+            attrs.bot_token?.let { "Bot Token" to it.take(8) + "..." },
+            attrs.chat_ids?.let { "Chat IDs" to it.joinToString(", ") }
+        )
+        "VictorOps" -> listOfNotNull(
+            attrs.api_key?.let { "API Key" to it.take(8) + "..." },
+            attrs.routing_key?.let { "Routing Key" to it }
+        )
+        else -> listOfNotNull("Type" to (attrs.type ?: "Unknown"))
     }
 }

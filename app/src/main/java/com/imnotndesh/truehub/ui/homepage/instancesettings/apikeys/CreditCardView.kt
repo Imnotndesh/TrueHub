@@ -75,11 +75,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
 
-/**
- * Remembers a smoothed device-tilt reading (roughly -1f..1f per axis) driven by the
- * accelerometer, so the calling composable can use it to move a "light sheen" across
- * a card surface the way a real plastic/metal card catches light when tilted in hand.
- */
 @Composable
 private fun rememberDeviceTilt(): Pair<Float, Float> {
     val context = LocalContext.current
@@ -98,7 +93,6 @@ private fun rememberDeviceTilt(): Pair<Float, Float> {
                 val rawX = (event.values.getOrElse(0) { 0f } / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
                 val rawY = (event.values.getOrElse(1) { 0f } / SensorManager.GRAVITY_EARTH).coerceIn(-1f, 1f)
 
-                // Low-pass filter for a smooth, natural glide rather than a jittery snap
                 smoothX += (rawX - smoothX) * 0.12f
                 smoothY += (rawY - smoothY) * 0.12f
 
@@ -142,11 +136,8 @@ fun CreditCardKeyDialog(
         }
     }
 
-    // Real accelerometer-driven tilt -> used to slide a specular highlight across the card
     val (deviceTiltX, deviceTiltY) = rememberDeviceTilt()
 
-    // --- Entrance: a genuine "card flip" — rotates in around the Y axis while
-    // sliding up and scaling, instead of a flat fade/scale ---
     val entranceProgress by animateFloatAsState(
         targetValue = if (visible) 1f else 0f,
         animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
@@ -173,11 +164,8 @@ fun CreditCardKeyDialog(
         label = "scrim"
     )
 
-    // A gentle idle wobble that settles out shortly after the card lands, on top of
-    // whatever the accelerometer is doing, so the card feels alive from the first frame
     val settleWobble = (1f - entranceProgress) * 10f
 
-    // Combine the settle wobble with live device tilt for the final 3D rotation.
     val liveRotationX = (deviceTiltY * -8f) + (settleWobble * 0.3f)
     val liveRotationY = (deviceTiltX * 10f) + flipRotationY
 
@@ -284,7 +272,6 @@ fun CreditCardKeyDialog(
                             }
                     )
 
-                    // Faint diagonal texture for a brushed-card feel
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
@@ -306,7 +293,6 @@ fun CreditCardKeyDialog(
                             .padding(horizontal = 22.dp, vertical = 20.dp),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        // --- Top row: chip + brand mark ---
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -330,7 +316,6 @@ fun CreditCardKeyDialog(
                             }
                         }
 
-                        // --- Middle: the key itself, formatted like an embossed card number ---
                         Column {
                             Text(
                                 if (showKeyText) formatAsCardGroups(keyValue) else maskedCardNumber(keyValue),
@@ -349,7 +334,6 @@ fun CreditCardKeyDialog(
                             )
                         }
 
-                        // --- Bottom row: key name + actions, like a cardholder/expiry row ---
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -479,13 +463,11 @@ private fun ChipGraphic() {
     }
 }
 
-/** Masks a raw key the way a card number is masked, preserving the last 4 characters. */
 private fun maskedCardNumber(key: String): String {
     val tail = key.takeLast(4)
     return "••••  ••••  ••••  $tail"
 }
 
-/** Breaks a revealed key into readable 4-character groups, card-number style. */
 private fun formatAsCardGroups(key: String): String {
     return key.chunked(4).joinToString("  ")
 }

@@ -170,7 +170,6 @@ object Apps {
         val gateway: String? = null
     )
 
-    // Update options
     @Suppress("PropertyName")
     data class UpgradeOptions(
         val app_version : String = "latest",
@@ -178,8 +177,6 @@ object Apps {
         val snapshot_hostpaths : Boolean = false
     )
 
-
-    // Upgrade Summary
     @Suppress("PropertyName")
     @JsonClass(generateAdapter = true)
     data class AppUpgradeSummaryResult(
@@ -240,9 +237,6 @@ object Apps {
         @field:Json(name = "limit") val limit: Int = 0,
         @field:Json(name = "force_sql_filters") val forceSqlFilters: Boolean = false
     )
-    /**
-     * Response item for app.similar
-     */
     @JsonClass(generateAdapter = true)
     data class AppSimilarResponse(
         @field:Json(name = "app_readme") val appReadme: String? = null,
@@ -387,10 +381,6 @@ object Apps {
         STOPPING
     }
 
-    /**
-     * Rich per-instance model returned by `app.get_instance`.
-     * Mirrors the `AppEntry`/`AppQueryResponse` shape used across the app.
-     */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AppInstanceResponse(
@@ -419,17 +409,9 @@ object Apps {
         val custom_compose_config_string : String = ""
     )
 
-    // (2026-02-13) The datapoint from the server arrives as a bare integer (bytes).
-    // Keep a thin model here so callers/UI have a single, typed representation of the
-    // available (consumable-by-apps) storage in the configured apps pool.
     @Suppress("PropertyName")
     data class AvailableAppStorage(val availableBytes: Long = 0L)
 
-    // ─────────────────────────────────────────────────────────────
-    // Container images (app.image.*)
-    // ─────────────────────────────────────────────────────────────
-
-    /** `app.image.get_instance` → a single container image. */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AppImageEntry(
@@ -445,7 +427,6 @@ object Apps {
         @field:Json("parsed_repo_tags") val parsedRepoTags: List<AppImageParsedRepoTags>? = null
     )
 
-    /** One item returned by `app.image.query`. */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AppImageQueryResultItem(
@@ -461,7 +442,6 @@ object Apps {
         @field:Json("parsed_repo_tags") val parsedRepoTags: List<AppImageParsedRepoTags>? = null
     )
 
-    /** Parsed tag breakdown for an image reference (docker.io/library/nginx:1.25 → parts). */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AppImageParsedRepoTags(
@@ -473,7 +453,6 @@ object Apps {
         @field:Json("reference_is_digest") val referenceIsDigest: Boolean = false
     )
 
-    /** Credentials for pulling from a private registry. */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AppImageAuthConfig(
@@ -482,7 +461,6 @@ object Apps {
         @field:Json("registry_uri") val registryUri: String? = null
     )
 
-    /** Arguments for `app.image.pull`. */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AppImagePullArgs(
@@ -490,12 +468,10 @@ object Apps {
         @field:Json("auth_config") val authConfig: AppImageAuthConfig? = null
     )
 
-    /** Options for `app.image.delete`. */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AppImageDeleteOptions(val force: Boolean = false)
 
-    /** `app.image.dockerhub_rate_limit` → Docker Hub rate limit info. */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class ContainerImagesDockerhubRateLimitResult(
@@ -506,11 +482,6 @@ object Apps {
         val error: String? = null
     )
 
-    // ─────────────────────────────────────────────────────────────
-    // iX volumes (app.ix_volume.*)
-    // ─────────────────────────────────────────────────────────────
-
-    /** One item returned by `app.ix_volume.query`. */
     @JsonClass(generateAdapter = true)
     @Suppress("PropertyName")
     data class AppIxVolumeQueryResultItem(
@@ -518,11 +489,6 @@ object Apps {
         val name: String? = null
     )
 
-    // ─────────────────────────────────────────────────────────────
-    // Catalog / choices / metadata
-    // ─────────────────────────────────────────────────────────────
-
-    /** A single entry of `app.gpu_choices`. */
     @JsonClass(generateAdapter = true)
     data class AppGpu(
         val vendor: String? = null,
@@ -533,23 +499,16 @@ object Apps {
         @field:Json("pci_slot") val pciSlot: String? = null
     )
 
-    /** Options for `app.container_ids`. */
     @JsonClass(generateAdapter = true)
     data class ContainerIdsOptions(
         @field:Json("alive_only") val aliveOnly: Boolean = true
     )
 
-    /** Options for `app.pull_images`. */
     @JsonClass(generateAdapter = true)
     data class PullImagesOptions(
         val redeploy: Boolean = true
     )
 
-    // ─────────────────────────────────────────────────────────────
-    // Container registries (app.registry.*)
-    // ─────────────────────────────────────────────────────────────
-
-    /** A registry entry returned by `app.registry.*`. */
     @JsonClass(generateAdapter = true)
     data class AppRegistryEntry(
         val id: Int,
@@ -560,7 +519,6 @@ object Apps {
         val uri: String
     )
 
-    /** Payload for `app.registry.create` / `app.registry.update`. */
     @JsonClass(generateAdapter = true)
     data class AppRegistryUpsert(
         val name: String? = null,
@@ -570,11 +528,6 @@ object Apps {
         val uri: String? = null
     )
 
-    // ─────────────────────────────────────────────────────────────
-    // Catalog (catalog.*)
-    // ─────────────────────────────────────────────────────────────
-
-    /** Catalog config returned by `catalog.config` / `catalog.update`. */
     @JsonClass(generateAdapter = true)
     data class CatalogEntry(
         val id: String,
@@ -583,43 +536,22 @@ object Apps {
         val location: String
     )
 
-    /** Payload for `catalog.update`. */
     @JsonClass(generateAdapter = true)
     data class CatalogUpdateArgs(
         @field:Json("preferred_trains") val preferredTrains: List<String> = emptyList()
     )
 }
 
-/**
- * App states in which an upgrade can be safely triggered. TrueNAS rejects
- * upgrades while an app is in a STOPPED state, so we gate the UI on these.
- */
 val AppUpdatableStates: Set<String> = setOf("RUNNING", "DEPLOYING")
 
-/**
- * Whether this app is in a state that permits an upgrade
- * (i.e. it is not STOPPED / asleep).
- */
 fun Apps.AppQueryResponse.isUpgradableState(): Boolean =
     state.uppercase() in AppUpdatableStates
 
-/**
- * Whether this app has an update pending AND is currently in a state that
- * permits an upgrade to be triggered.
- */
 fun Apps.AppQueryResponse.canUpgradeNow(): Boolean =
     upgrade_available && isUpgradableState()
 
-/**
- * Whether this app is in a state that permits a rollback to be triggered
- * (mirrors the running-state requirement for upgrades).
- */
 fun Apps.AppQueryResponse.canRollbackNow(): Boolean =
     isUpgradableState()
 
-/**
- * Whether this app is asleep (STOPPED) and would need to be started before
- * an upgrade can be triggered.
- */
 fun Apps.AppQueryResponse.isAsleep(): Boolean =
     state.equals("STOPPED", ignoreCase = true)

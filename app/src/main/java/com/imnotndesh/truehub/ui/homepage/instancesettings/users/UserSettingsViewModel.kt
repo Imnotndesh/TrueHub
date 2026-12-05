@@ -95,6 +95,13 @@ class UserSettingsViewModel @Inject constructor(
     private val manager: TrueNASApiManager
 ) : ViewModel() {
 
+    companion object {
+        private const val USERS_CACHE_KEY = "instance-settings/users"
+        private const val CREATE_FORM_CACHE_KEY = "instance-settings/users/create"
+
+        private fun userDetailCacheKey(userId: Int) = "instance-settings/user/$userId"
+    }
+
     private val _listState = MutableStateFlow(UserListUiState())
     val listState: StateFlow<UserListUiState> = _listState.asStateFlow()
 
@@ -104,17 +111,30 @@ class UserSettingsViewModel @Inject constructor(
     private val _createState = MutableStateFlow(UserCreateUiState())
     val createState: StateFlow<UserCreateUiState> = _createState.asStateFlow()
 
-    fun loadUsers() {
+    fun loadUsers(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<UserListUiState>(USERS_CACHE_KEY)?.let { cached ->
+                _listState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _listState.value = _listState.value.copy(isLoading = true, error = null)
             when (val result = manager.system.queryUsersWithResult()) {
-                is ApiResult.Success -> _listState.value = _listState.value.copy(
-                    isLoading = false, users = result.data
-                )
+                is ApiResult.Success -> {
+                    _listState.value = _listState.value.copy(
+                        isLoading = false, users = result.data
+                    )
+                    manager.contentCache.put(USERS_CACHE_KEY, _listState.value)
+                }
                 is ApiResult.Error -> _listState.value = _listState.value.copy(
                     isLoading = false, error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -127,9 +147,13 @@ class UserSettingsViewModel @Inject constructor(
                     password = password
                 )
             )) {
-                is ApiResult.Success -> _createState.value = _createState.value.copy(
-                    isCreating = false, setupAdminResult = true
-                )
+                is ApiResult.Success -> {
+                    _createState.value = _createState.value.copy(
+                        isCreating = false, setupAdminResult = true
+                    )
+                    manager.contentCache.invalidate(USERS_CACHE_KEY)
+                    manager.contentCache.invalidate(CREATE_FORM_CACHE_KEY)
+                }
                 is ApiResult.Error -> _createState.value = _createState.value.copy(
                     isCreating = false, error = result.message
                 )
@@ -142,32 +166,41 @@ class UserSettingsViewModel @Inject constructor(
         _createState.value = _createState.value.copy(setupAdminResult = null)
     }
 
-    fun refreshUsers() {
-        viewModelScope.launch {
-            _listState.value = _listState.value.copy(isRefreshing = true, error = null)
-            when (val result = manager.system.queryUsersWithResult()) {
-                is ApiResult.Success -> _listState.value = _listState.value.copy(
-                    isRefreshing = false, users = result.data
+    fun refreshUsers() = loadUsers(forceRefresh = true)
+
+    fun loadUserDetail(userId: Int, forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<UserDetailUiState>(userDetailCacheKey(userId))?.let { cached ->
+                _detailState.value = cached.copy(
+                    isLoading = false,
+                    isUpdating = false,
+                    isChangingPassword = false,
+                    passwordChangeResult = null,
+                    isRenewing2fa = false,
+                    renew2faResult = null,
+                    isUnsetting2fa = false,
+                    unset2faResult = null,
+                    isDeleting = false,
+                    updateResult = null,
+                    deleteResult = null,
+                    error = null
                 )
-                is ApiResult.Error -> _listState.value = _listState.value.copy(
-                    isRefreshing = false, error = result.message
-                )
-                is ApiResult.Loading -> { /* no-op */ }
+                return
             }
         }
-    }
-
-    fun loadUserDetail(userId: Int) {
         viewModelScope.launch {
             _detailState.value = UserDetailUiState(isLoading = true)
             when (val result = manager.system.getUserInstanceWithResult(userId)) {
-                is ApiResult.Success -> _detailState.value = UserDetailUiState(
-                    user = result.data
-                )
+                is ApiResult.Success -> {
+                    _detailState.value = UserDetailUiState(
+                        user = result.data
+                    )
+                    manager.contentCache.put(userDetailCacheKey(userId), _detailState.value)
+                }
                 is ApiResult.Error -> _detailState.value = UserDetailUiState(
                     error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -177,9 +210,12 @@ class UserSettingsViewModel @Inject constructor(
             when (val result = manager.system.setUserPasswordWithResult(
                 System.UserSetPasswordArgs(username = username, new_password = newPassword)
             )) {
-                is ApiResult.Success -> _detailState.value = _detailState.value.copy(
-                    isChangingPassword = false, passwordChangeResult = true
-                )
+                is ApiResult.Success -> {
+                    _detailState.value = _detailState.value.copy(
+                        isChangingPassword = false, passwordChangeResult = true
+                    )
+                    manager.contentCache.invalidate(USERS_CACHE_KEY)
+                }
                 is ApiResult.Error -> _detailState.value = _detailState.value.copy(
                     isChangingPassword = false, error = result.message
                 )
@@ -197,9 +233,12 @@ class UserSettingsViewModel @Inject constructor(
                     twofactor_options = System.UserTwofactorOptions()
                 )
             )) {
-                is ApiResult.Success -> _detailState.value = _detailState.value.copy(
-                    isRenewing2fa = false, renew2faResult = result.data
-                )
+                is ApiResult.Success -> {
+                    _detailState.value = _detailState.value.copy(
+                        isRenewing2fa = false, renew2faResult = result.data
+                    )
+                    manager.contentCache.invalidate(USERS_CACHE_KEY)
+                }
                 is ApiResult.Error -> _detailState.value = _detailState.value.copy(
                     isRenewing2fa = false, error = result.message
                 )
@@ -212,9 +251,12 @@ class UserSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _detailState.value = _detailState.value.copy(isUnsetting2fa = true, error = null)
             when (val result = manager.system.unsetUser2faSecretWithResult(username)) {
-                is ApiResult.Success -> _detailState.value = _detailState.value.copy(
-                    isUnsetting2fa = false, unset2faResult = true
-                )
+                is ApiResult.Success -> {
+                    _detailState.value = _detailState.value.copy(
+                        isUnsetting2fa = false, unset2faResult = true
+                    )
+                    manager.contentCache.invalidate(USERS_CACHE_KEY)
+                }
                 is ApiResult.Error -> _detailState.value = _detailState.value.copy(
                     isUnsetting2fa = false, error = result.message
                 )
@@ -239,13 +281,17 @@ class UserSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _detailState.value = _detailState.value.copy(isUpdating = true, error = null)
             when (val result = manager.system.updateUserWithResult(userId, update)) {
-                is ApiResult.Success -> _detailState.value = _detailState.value.copy(
-                    isUpdating = false, updateResult = true, user = result.data
-                )
+                is ApiResult.Success -> {
+                    _detailState.value = _detailState.value.copy(
+                        isUpdating = false, updateResult = true, user = result.data
+                    )
+                    manager.contentCache.put(userDetailCacheKey(userId), _detailState.value)
+                    manager.contentCache.invalidate(USERS_CACHE_KEY)
+                }
                 is ApiResult.Error -> _detailState.value = _detailState.value.copy(
                     isUpdating = false, error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
@@ -254,18 +300,34 @@ class UserSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _detailState.value = _detailState.value.copy(isDeleting = true, error = null)
             when (val result = manager.system.deleteUserWithResult(userId)) {
-                is ApiResult.Success -> _detailState.value = _detailState.value.copy(
-                    isDeleting = false, deleteResult = true
-                )
+                is ApiResult.Success -> {
+                    _detailState.value = _detailState.value.copy(
+                        isDeleting = false, deleteResult = true
+                    )
+                    manager.contentCache.invalidate(userDetailCacheKey(userId))
+                    manager.contentCache.invalidate(USERS_CACHE_KEY)
+                }
                 is ApiResult.Error -> _detailState.value = _detailState.value.copy(
                     isDeleting = false, error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
 
-    fun loadCreateFormData() {
+    fun loadCreateFormData(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<UserCreateUiState>(CREATE_FORM_CACHE_KEY)?.let { cached ->
+                _createState.value = cached.copy(
+                    isLoading = false,
+                    isCreating = false,
+                    setupAdminResult = null,
+                    createResult = null,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _createState.value = _createState.value.copy(isLoading = true)
             val uidResult = manager.system.getNextUidWithResult()
@@ -282,6 +344,7 @@ class UserSettingsViewModel @Inject constructor(
             _createState.value = _createState.value.copy(
                 isLoading = false, nextUid = nextUid, shellChoices = shellChoices
             )
+            manager.contentCache.put(CREATE_FORM_CACHE_KEY, _createState.value)
         }
     }
 
@@ -289,13 +352,17 @@ class UserSettingsViewModel @Inject constructor(
         viewModelScope.launch {
             _createState.value = _createState.value.copy(isCreating = true, error = null)
             when (val result = manager.system.createUserWithResult(create)) {
-                is ApiResult.Success -> _createState.value = _createState.value.copy(
-                    isCreating = false, createResult = result.data
-                )
+                is ApiResult.Success -> {
+                    _createState.value = _createState.value.copy(
+                        isCreating = false, createResult = result.data
+                    )
+                    manager.contentCache.invalidate(USERS_CACHE_KEY)
+                    manager.contentCache.invalidate(CREATE_FORM_CACHE_KEY)
+                }
                 is ApiResult.Error -> _createState.value = _createState.value.copy(
                     isCreating = false, error = result.message
                 )
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }

@@ -1,6 +1,4 @@
 package com.imnotndesh.truehub.ui.services.apps.details.upgrade
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -19,7 +17,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,9 +28,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Cancel
@@ -79,7 +74,8 @@ import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.ui.haptics.VibrationFeedback
 import com.imnotndesh.truehub.ui.haptics.VibratorMode
 import com.imnotndesh.truehub.data.models.Apps
-import com.imnotndesh.truehub.ui.components.MinimalBackHeader
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ServerRackAnimation
 import dev.jeziellago.compose.markdowntext.MarkdownText
 import kotlinx.coroutines.launch
@@ -118,54 +114,40 @@ fun UpgradeSummaryScreen(
         }
     }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        AnimatedContent(
-            targetState = isUpgrading || isDone || isFailed,
-            transitionSpec = {
-                (fadeIn(tween(500)) + slideInVertically { it / 4 })
-                    .togetherWith(fadeOut(tween(300)) + slideOutVertically { -it / 4 })
-            },
-            label = "upgrade_screen_state",
-            modifier = Modifier.fillMaxSize()
-        ) { showingProgress ->
-            if (showingProgress) {
-                UpgradingView(
-                    appName = appName,
-                    progress = liveJob?.progress ?: 0,
-                    description = liveJob?.description,
-                    isDone = isDone,
-                    isFailed = isFailed,
-                    jobId = liveJob?.jobId,
-                    manager = manager,
-                    onNavigateBack = onNavigateBack,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                ReviewView(
-                    modifier = Modifier.fillMaxSize(),
-                    appName = appName,
-                    summary = summary,
-                    currentVersion = currentVersion,
-                    currentHumanVersion = currentHumanVersion,
-                    canUpgrade = canUpgrade,
-                    appState = appState,
-                    onConfirmUpgrade = {selectedVersion, backup -> onConfirmUpgrade(selectedVersion, backup)},
-                    onNavigateBack = onNavigateBack,
-                )
-            }
+    AnimatedContent(
+        targetState = isUpgrading || isDone || isFailed,
+        transitionSpec = {
+            (fadeIn(tween(500)) + slideInVertically { it / 4 })
+                .togetherWith(fadeOut(tween(300)) + slideOutVertically { -it / 4 })
+        },
+        label = "upgrade_screen_state",
+        modifier = Modifier.fillMaxSize()
+    ) { showingProgress ->
+        if (showingProgress) {
+            UpgradingView(
+                appName = appName,
+                progress = liveJob?.progress ?: 0,
+                description = liveJob?.description,
+                isDone = isDone,
+                isFailed = isFailed,
+                jobId = liveJob?.jobId,
+                manager = manager,
+                onNavigateBack = onNavigateBack,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            ReviewView(
+                modifier = Modifier.fillMaxSize(),
+                appName = appName,
+                summary = summary,
+                currentVersion = currentVersion,
+                currentHumanVersion = currentHumanVersion,
+                canUpgrade = canUpgrade,
+                appState = appState,
+                onConfirmUpgrade = {selectedVersion, backup -> onConfirmUpgrade(selectedVersion, backup)},
+                onNavigateBack = onNavigateBack,
+            )
         }
-
-        MinimalBackHeader(
-            onBackPressed = onNavigateBack,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .statusBarsPadding()
-                .padding(16.dp)
-        )
     }
 }
 
@@ -193,146 +175,147 @@ private fun UpgradingView(
         label = "smoothProgress"
     )
 
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val secondaryColor = MaterialTheme.colorScheme.secondary
+    CollapsingScreen(
+        title = "Upgrade $appName",
+        onBack = onNavigateBack,
+        modifier = modifier,
+        content = {
+            CascadeItem(index = 0) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(300.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ServerRackAnimation(size = 280f)
+            }
+            }
 
-    Box(
-        modifier = modifier
-            .padding(16.dp)
-            .navigationBarsPadding()
-    ) {
-        ServerRackAnimation(
-            size = 400f,
-            modifier = Modifier.align(Alignment.Center)
-        )
-
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            modifier = Modifier
-                .fillMaxWidth()
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 32.dp)
-        ) {
-            AnimatedContent(
-                targetState = when {
-                    isDone -> "done"
-                    isFailed -> "failed"
-                    else -> "running"
-                },
-                transitionSpec = {
-                    fadeIn(tween(400)) togetherWith fadeOut(tween(200))
-                },
-                label = "status_text"
-            ) { state ->
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.semantics {
-                        liveRegion = if (isFailed) LiveRegionMode.Assertive else LiveRegionMode.Polite
-                    }
-                ) {
-                    Text(
-                        text = when (state) {
-                            "done" -> "Upgrade Complete"
-                            "failed" -> "Upgrade Failed"
-                            else -> "Upgrading $appName"
-                        },
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        textAlign = TextAlign.Center,
-                        color = when (state) {
-                            "failed" -> MaterialTheme.colorScheme.error
-                            else -> MaterialTheme.colorScheme.onSurface
+            CascadeItem(index = 1) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                AnimatedContent(
+                    targetState = when {
+                        isDone -> "done"
+                        isFailed -> "failed"
+                        else -> "running"
+                    },
+                    transitionSpec = {
+                        fadeIn(tween(400)) togetherWith fadeOut(tween(200))
+                    },
+                    label = "status_text"
+                ) { state ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.semantics {
+                            liveRegion = if (isFailed) LiveRegionMode.Assertive else LiveRegionMode.Polite
                         }
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = when (state) {
-                            "done" -> "All done!"
-                            "failed" -> "Something went wrong during the upgrade"
-                            else -> description ?: "Please wait, this may take a moment"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(40.dp))
-
-            AnimatedVisibility(
-                visible = !isDone && !isFailed,
-                enter = fadeIn(tween(400)),
-                exit = fadeOut(tween(300))
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    LinearWavyProgressIndicator(
-                        progress = { animatedProgress },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(10.dp)
-                            .clip(RoundedCornerShape(8.dp)),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "$progress%",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            AnimatedVisibility(
-                visible = !isDone && !isFailed,
-                enter = fadeIn(tween(400)),
-                exit = fadeOut(tween(300))
-            ) {
-                Column {
-                    Spacer(modifier = Modifier.height(40.dp))
-                    OutlinedButton(
-                        onClick = {
-                            val id = jobId ?: return@OutlinedButton
-                            isCancelling = true
-                            scope.launch {
-                                manager.system.cancelJob(id)
-                            }
-                        },
-                        enabled = !isCancelling,
-                        modifier = Modifier.height(50.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = MaterialTheme.colorScheme.error
-                        ),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
                     ) {
-                        Icon(Icons.Default.Cancel, null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(if (isCancelling) "Cancelling..." else "Cancel Upgrade")
+                        Text(
+                            text = when (state) {
+                                "done" -> "Upgrade Complete"
+                                "failed" -> "Upgrade Failed"
+                                else -> "Upgrading $appName"
+                            },
+                            style = MaterialTheme.typography.headlineSmall,
+                            textAlign = TextAlign.Center,
+                            color = when (state) {
+                                "failed" -> MaterialTheme.colorScheme.error
+                                else -> MaterialTheme.colorScheme.onSurface
+                            }
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = when (state) {
+                                "done" -> "All done!"
+                                "failed" -> "Something went wrong during the upgrade"
+                                else -> description ?: "Please wait, this may take a moment"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(40.dp))
+
+                AnimatedVisibility(
+                    visible = !isDone && !isFailed,
+                    enter = fadeIn(tween(400)),
+                    exit = fadeOut(tween(300))
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        LinearWavyProgressIndicator(
+                            progress = { animatedProgress },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(10.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                            color = MaterialTheme.colorScheme.primary,
+                            trackColor = MaterialTheme.colorScheme.primaryContainer
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = "$progress%",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = !isDone && !isFailed,
+                    enter = fadeIn(tween(400)),
+                    exit = fadeOut(tween(300))
+                ) {
+                    Column {
+                        Spacer(modifier = Modifier.height(40.dp))
+                        OutlinedButton(
+                            onClick = {
+                                val id = jobId ?: return@OutlinedButton
+                                isCancelling = true
+                                scope.launch {
+                                    manager.system.cancelJob(id)
+                                }
+                            },
+                            enabled = !isCancelling,
+                            modifier = Modifier.height(50.dp),
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MaterialTheme.colorScheme.error
+                            ),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.5f))
+                        ) {
+                            Icon(Icons.Default.Cancel, null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(if (isCancelling) "Cancelling..." else "Cancel Upgrade")
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = isDone || isFailed,
+                    enter = fadeIn(tween(400)),
+                    exit = fadeOut(tween(300))
+                ) {
+                    Column {
+                        Spacer(modifier = Modifier.height(40.dp))
+                        Button(
+                            onClick = onNavigateBack,
+                            shape = RoundedCornerShape(16.dp)
+                        ) { Text(if (isDone) "Done" else "Go Back") }
                     }
                 }
             }
-
-            AnimatedVisibility(
-                visible = isDone || isFailed,
-                enter = fadeIn(tween(400)),
-                exit = fadeOut(tween(300))
-            ) {
-                Column {
-                    Spacer(modifier = Modifier.height(40.dp))
-                    Button(
-                        onClick = onNavigateBack,
-                        shape = RoundedCornerShape(16.dp)
-                    ) { Text(if (isDone) "Done" else "Go Back") }
-                }
             }
         }
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class, ExperimentalMaterial3Api::class)
@@ -365,32 +348,13 @@ private fun ReviewView(
             ?: summary.latest_version
     }
 
-    Column(
-        modifier = modifier
-            .padding(16.dp)
-            .navigationBarsPadding()
-    ) {
-        Spacer(modifier = Modifier.height(72.dp))
-
-        Column(modifier = Modifier.padding(bottom = 12.dp)) {
-            Text(
-                text = "Upgrade $appName",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Text(
-                text = "Review Changes",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    CollapsingScreen(
+        title = "Upgrade $appName",
+        subtitle = "Review Changes",
+        onBack = onNavigateBack,
+        modifier = modifier,
+        content = {
+            CascadeItem(index = 0) {
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.primaryContainer
@@ -418,7 +382,6 @@ private fun ReviewView(
                             Text(
                                 text = displayCurrentVersion,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
@@ -436,7 +399,6 @@ private fun ReviewView(
                             Text(
                                 text = selectedHumanVersion,
                                 style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                         }
@@ -481,8 +443,9 @@ private fun ReviewView(
                     }
                 }
             }
+            }
 
-            // Backup checkbox
+            CascadeItem(index = 1) {
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -520,10 +483,11 @@ private fun ReviewView(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 2) {
             HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
 
-            // Changelog section
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     Icons.Default.Description,
@@ -533,11 +497,12 @@ private fun ReviewView(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Changelog",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.titleMedium
                 )
             }
+            }
 
+            CascadeItem(index = 3) {
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow
@@ -562,78 +527,82 @@ private fun ReviewView(
                     }
                 }
             }
-        }
+            }
 
-        if (!canUpgrade) {
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
+            CascadeItem(index = 4) {
+            if (!canUpgrade) {
+                Card(
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.errorContainer
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onErrorContainer
-                    )
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text(
-                        text = if (appState.isBlank()) {
-                            "This app must be running before it can be updated."
-                        } else {
-                            "${appState.uppercase().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }} apps cannot be updated. Start the app first, then you can upgrade it."
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onErrorContainer
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Default.Info,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Text(
+                            text = if (appState.isBlank()) {
+                                "This app must be running before it can be updated."
+                            } else {
+                                "${appState.uppercase().replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }} apps cannot be updated. Start the app first, then you can upgrade it."
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(
-                onClick = onNavigateBack,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                )
-            ) {
-                Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Cancel")
             }
-            Button(
-                onClick = { if (canUpgrade) onConfirmUpgrade(selectedVersion, takeBackup) },
-                enabled = canUpgrade,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(50.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                )
+        },
+        bottomBar = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(Icons.Default.CloudUpload, null, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Upgrade")
+                Button(
+                    onClick = onNavigateBack,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    )
+                ) {
+                    Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Cancel")
+                }
+                Button(
+                    onClick = { if (canUpgrade) onConfirmUpgrade(selectedVersion, takeBackup) },
+                    enabled = canUpgrade,
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp),
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                    )
+                ) {
+                    Icon(Icons.Default.CloudUpload, null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Upgrade")
+                }
             }
         }
-    }
+    )
 }

@@ -1,39 +1,27 @@
 package com.imnotndesh.truehub.ui.homepage.details
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Assessment
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.DeviceThermostat
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Timeline
-import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -44,37 +32,33 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.app.FrameMetricsAggregator
-import com.github.mikephil.charting.charts.LineChart
-import com.github.mikephil.charting.components.Description
-import com.github.mikephil.charting.components.XAxis
-import com.github.mikephil.charting.data.Entry
-import com.github.mikephil.charting.data.LineData
-import com.github.mikephil.charting.data.LineDataSet
-import com.github.mikephil.charting.formatter.ValueFormatter
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
-import com.imnotndesh.truehub.ui.components.ToastManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import kotlinx.coroutines.delay
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
@@ -132,15 +116,13 @@ fun PerformanceScreen(
 
     val displayMetric = availableMetrics.getOrNull(selectedTab) ?: MetricType.CPU
 
-    val currentCpu = cpuData?.firstOrNull()
+    val currentCpu = remember(cpuData) { cpuData?.firstOrNull()?.let(::processCpuData) }
     val currentMemory = memoryData?.firstOrNull()
-    val currentTemp = temperatureData?.firstOrNull()
+    val currentTemp = remember(temperatureData) { temperatureData?.firstOrNull()?.let(::processTemperatureData) }
 
     val headerSubtitle = when (displayMetric) {
         MetricType.CPU -> {
-            val value = currentCpu?.data?.lastOrNull()?.let { point ->
-                if (point.size > 1) point.drop(1).average() else 0.0
-            } ?: 0.0
+            val value = currentCpu?.data?.lastOrNull()?.getOrNull(1) ?: 0.0
             "${DecimalFormat("#.#").format(value)}% latest"
         }
         MetricType.MEMORY -> {
@@ -153,189 +135,106 @@ fun PerformanceScreen(
         }
         MetricType.ALL -> "System metrics"
     }
+
     val headerTitle = when (initialMetricType) {
-        MetricType.CPU -> {
-            "CPU Metrics"
-        }
-
-        MetricType.MEMORY ->{
-            "Memory Metrics"
-        }
-        MetricType.TEMPERATURE -> {
-            "Temperature Metrics"
-        }
-
-        else -> {
-            "Metrics"
-        }
+        MetricType.CPU -> "CPU Metrics"
+        MetricType.MEMORY -> "Memory Metrics"
+        MetricType.TEMPERATURE -> "Temperature Metrics"
+        MetricType.ALL -> "Metrics"
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
-            title = headerTitle,
-            subtitle = headerSubtitle,
-            isLoading = isLoading,
-            isRefreshing = isLoading,
-            error = null,
-            onDismissError = {},
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        if (availableMetrics.size > 1) {
-            MetricSelectorRow(
-                metrics = availableMetrics,
-                selectedIndex = selectedTab,
-                onMetricSelected = { selectedTab = it },
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                MetricHeroCard(
-                    metricType = displayMetric,
-                    cpuData = currentCpu,
-                    memoryData = currentMemory,
-                    temperatureData = currentTemp
-                )
-            }
-
-            item {
-                MetricHealthBanner(
-                    metricType = displayMetric,
-                    cpuData = currentCpu,
-                    memoryData = currentMemory,
-                    temperatureData = currentTemp
-                )
-            }
-
-            item {
-                when (displayMetric) {
-                    MetricType.CPU -> {
-                        currentCpu?.let { cpu ->
-                            val processedCpuData = cpu.copy(
-                                data = cpu.data.map { point ->
-                                    val timestamp = point[0]
-                                    val cpuValue = if (point.size > 1) point.drop(1).average() else 0.0
-                                    listOf(timestamp, cpuValue)
-                                }
+    CollapsingScreen(
+        title = headerTitle,
+        subtitle = headerSubtitle,
+        onBack = onNavigateBack,
+        onRefresh = onRefresh,
+        refreshing = isLoading,
+        lazyContent = {
+            if (availableMetrics.size > 1) {
+                item(key = "metric-selector") {
+                    CascadeItem(index = 0) {
+                        Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                            MetricSelectorRow(
+                                metrics = availableMetrics,
+                                selectedIndex = selectedTab,
+                                onMetricSelected = { selectedTab = it }
                             )
-                            PerformanceInfoSection(title = "Current Status", icon = Icons.Default.Info) {
-                                MetricCurrentValueCard(
-                                    title = "CPU Usage",
-                                    icon = Icons.Default.Memory,
-                                    currentValue = formatDataValue(
-                                        processedCpuData.data.lastOrNull()?.getOrNull(1) ?: 0.0, "%", false
-                                    ),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
                         }
                     }
-                    MetricType.MEMORY -> {
-                        currentMemory?.let { memory ->
-                            PerformanceInfoSection(title = "Current Status", icon = Icons.Default.Info) {
-                                MetricCurrentValueCard(
-                                    title = "Memory Usage",
-                                    icon = Icons.Default.Storage,
-                                    currentValue = formatDataValue(
-                                        memory.data.lastOrNull()?.getOrNull(1) ?: 0.0, "GB", true
-                                    ),
-                                    color = MaterialTheme.colorScheme.secondary
-                                )
-                            }
-                        }
-                    }
-                    MetricType.TEMPERATURE -> {
-                        currentTemp?.let { temp ->
-                            val processedTempData = temp.copy(
-                                data = temp.data.map { point ->
-                                    val timestamp = point[0]
-                                    val temperature = if (point.size > 1) point[1] else 0.0
-                                    listOf(timestamp, temperature)
-                                }
-                            )
-                            PerformanceInfoSection(title = "Current Status", icon = Icons.Default.Info) {
-                                MetricCurrentValueCard(
-                                    title = "CPU Temperature",
-                                    icon = Icons.Default.DeviceThermostat,
-                                    currentValue = formatDataValue(
-                                        processedTempData.data.lastOrNull()?.getOrNull(1) ?: 0.0, "°C", false
-                                    ),
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-                    }
-                    MetricType.ALL -> {}
                 }
             }
 
-            item {
-                when (displayMetric) {
-                    MetricType.CPU -> {
-                        currentCpu?.let { cpu ->
-                            val processedCpuData = cpu.copy(
-                                data = cpu.data.map { point ->
-                                    val timestamp = point[0]
-                                    val cpuValue = if (point.size > 1) point.drop(1).average() else 0.0
-                                    listOf(timestamp, cpuValue)
-                                }
-                            )
-                            PerformanceInfoSection(title = "CPU Usage Over Time", icon = Icons.Default.Timeline) {
-                                MetricChartCard(
-                                    data = processedCpuData,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    unit = "%"
-                                )
-                            }
-                        }
+            item(key = "metric-current") {
+                CascadeItem(index = 1) {
+                    Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                        CurrentMetricSection(
+                            metricType = displayMetric,
+                            cpuData = currentCpu,
+                            memoryData = currentMemory,
+                            temperatureData = currentTemp
+                        )
                     }
-                    MetricType.MEMORY -> {
-                        currentMemory?.let { memory ->
-                            PerformanceInfoSection(title = "Memory Usage Over Time", icon = Icons.Default.Timeline) {
-                                MetricChartCard(
-                                    data = memory,
-                                    color = MaterialTheme.colorScheme.secondary,
-                                    unit = "GB",
-                                    isMemory = true
-                                )
-                            }
-                        }
-                    }
-                    MetricType.TEMPERATURE -> {
-                        currentTemp?.let { temp ->
-                            val processedTempData = temp.copy(
-                                data = temp.data.map { point ->
-                                    val timestamp = point[0]
-                                    val temperature = if (point.size > 1) point[1] else 0.0
-                                    listOf(timestamp, temperature)
-                                }
-                            )
-                            PerformanceInfoSection(title = "Temperature Over Time", icon = Icons.Default.Timeline) {
-                                MetricChartCard(
-                                    data = processedTempData,
-                                    color = MaterialTheme.colorScheme.error,
-                                    unit = "°C"
-                                )
-                            }
-                        }
-                    }
-                    MetricType.ALL -> {}
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(24.dp)) }
+            item(key = "metric-chart") {
+                CascadeItem(index = 2) {
+                    Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                        when (displayMetric) {
+                            MetricType.CPU -> {
+                                currentCpu?.let { cpu ->
+                                    ExpressiveSection(
+                                        title = "CPU usage over time",
+                                        icon = Icons.Default.Timeline
+                                    ) {
+                                        MetricChartCard(
+                                            data = cpu,
+                                            color = MaterialTheme.colorScheme.primary,
+                                            unit = "%"
+                                        )
+                                    }
+                                }
+                            }
+                            MetricType.MEMORY -> {
+                                currentMemory?.let { memory ->
+                                    ExpressiveSection(
+                                        title = "Memory usage over time",
+                                        icon = Icons.Default.Timeline
+                                    ) {
+                                        MetricChartCard(
+                                            data = memory,
+                                            color = MaterialTheme.colorScheme.secondary,
+                                            unit = "GB",
+                                            isMemory = true
+                                        )
+                                    }
+                                }
+                            }
+                            MetricType.TEMPERATURE -> {
+                                currentTemp?.let { temp ->
+                                    ExpressiveSection(
+                                        title = "CPU temperature over time",
+                                        icon = Icons.Default.Timeline
+                                    ) {
+                                        MetricChartCard(
+                                            data = temp,
+                                            color = MaterialTheme.colorScheme.error,
+                                            unit = "°C"
+                                        )
+                                    }
+                                }
+                            }
+                            MetricType.ALL -> Unit
+                        }
+                    }
+                }
+            }
+
+            item(key = "metric-footer") { Spacer(modifier = Modifier.height(24.dp)) }
         }
-    }
+    )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MetricSelectorRow(
     metrics: List<MetricType>,
@@ -345,16 +244,11 @@ private fun MetricSelectorRow(
 ) {
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         items(metrics.size) { index ->
             val metric = metrics[index]
             val isSelected = selectedIndex == index
-            val animColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                label = "chipColor"
-            )
             FilterChip(
                 selected = isSelected,
                 onClick = { onMetricSelected(index) },
@@ -380,14 +274,17 @@ private fun MetricSelectorRow(
                     }
                 } else null,
                 colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = animColor,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
                 ),
-                border = FilterChipDefaults.filterChipBorder(
-                    enabled = true,
-                    selected = isSelected,
-                    borderColor = if (isSelected) Color.Transparent else MaterialTheme.colorScheme.outline
-                ),
+                border = if (isSelected) {
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.primary)
+                } else {
+                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                },
                 shape = RoundedCornerShape(12.dp)
             )
         }
@@ -395,277 +292,103 @@ private fun MetricSelectorRow(
 }
 
 @Composable
-private fun MetricHeroCard(
+private fun CurrentMetricSection(
     metricType: MetricType,
     cpuData: System.ReportingGraphResponse?,
     memoryData: System.ReportingGraphResponse?,
     temperatureData: System.ReportingGraphResponse?
 ) {
-    data class HeroInfo(
-        val title: String,
-        val subtitle: String,
-        val icon: ImageVector,
-        val badge1: String,
-        val badge2: String
-    )
-
-    val info = when (metricType) {
+    when (metricType) {
         MetricType.CPU -> {
-            val dataPoints = cpuData?.data?.size ?: 0
-            HeroInfo(
-                title = "CPU Usage",
-                subtitle = cpuData?.name ?: "Processor",
-                icon = Icons.Default.Memory,
-                badge1 = "Processor",
-                badge2 = "$dataPoints pts"
-            )
-        }
-        MetricType.MEMORY -> {
-            val dataPoints = memoryData?.data?.size ?: 0
-            HeroInfo(
-                title = "Memory Usage",
-                subtitle = memoryData?.name ?: "System RAM",
-                icon = Icons.Default.Storage,
-                badge1 = "RAM",
-                badge2 = "$dataPoints pts"
-            )
-        }
-        MetricType.TEMPERATURE -> {
-            val dataPoints = temperatureData?.data?.size ?: 0
-            HeroInfo(
-                title = "CPU Temperature",
-                subtitle = temperatureData?.name ?: "Thermal",
-                icon = Icons.Default.DeviceThermostat,
-                badge1 = "Thermal",
-                badge2 = "$dataPoints pts"
-            )
-        }
-        MetricType.ALL -> HeroInfo(
-            title = "System Performance",
-            subtitle = "All metrics",
-            icon = Icons.Default.Assessment,
-            badge1 = "Overview",
-            badge2 = "Snapshot"
-        )
-    }
-
-    DetailHeroCard(
-        title = info.title,
-        subtitle = info.subtitle,
-        leading = { DetailHeroIcon(icon = info.icon) },
-        badge = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                MetricBadge(
-                    label = info.badge1,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                MetricBadge(
-                    label = info.badge2,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
-                MetricBadge(
-                    label = "Snapshot",
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+            val values = cpuData?.data?.mapNotNull { it.getOrNull(1) }
+            val latest = values?.lastOrNull() ?: 0.0
+            ExpressiveSection(title = "Current reading", icon = Icons.Default.Info) {
+                MetricCurrentCard(
+                    label = "CPU usage",
+                    value = formatDataValue(latest, "%", false),
+                    progress = (latest / 100.0).toFloat(),
+                    color = MaterialTheme.colorScheme.primary,
+                    status = if (latest >= 85.0) "High" else "Normal"
                 )
             }
         }
-    )
-}
-
-@Composable
-private fun MetricBadge(label: String, containerColor: Color, contentColor: Color) {
-    Surface(color = containerColor, shape = RoundedCornerShape(100.dp)) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = contentColor,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
+        MetricType.MEMORY -> {
+            val values = memoryData?.data?.mapNotNull { it.getOrNull(1) }
+            val latest = values?.lastOrNull() ?: 0.0
+            val peak = values?.maxOrNull() ?: 0.0
+            ExpressiveSection(title = "Current reading", icon = Icons.Default.Info) {
+                MetricCurrentCard(
+                    label = "Memory used",
+                    value = formatDataValue(latest, "GB", true),
+                    progress = if (peak > 0.0) (latest / peak).toFloat() else 0f,
+                    color = MaterialTheme.colorScheme.secondary,
+                    status = "In use"
+                )
+            }
+        }
+        MetricType.TEMPERATURE -> {
+            val values = temperatureData?.data?.mapNotNull { it.getOrNull(1) }
+            val latest = values?.lastOrNull() ?: 0.0
+            ExpressiveSection(title = "Current reading", icon = Icons.Default.Info) {
+                MetricCurrentCard(
+                    label = "CPU temperature",
+                    value = formatDataValue(latest, "°C", false),
+                    progress = (latest / 100.0).toFloat(),
+                    color = MaterialTheme.colorScheme.error,
+                    status = if (latest >= 80.0) "High" else "Normal"
+                )
+            }
+        }
+        MetricType.ALL -> Unit
     }
 }
 
 @Composable
-private fun MetricHealthBanner(
-    metricType: MetricType,
-    cpuData: System.ReportingGraphResponse?,
-    memoryData: System.ReportingGraphResponse?,
-    temperatureData: System.ReportingGraphResponse?
+private fun MetricCurrentCard(
+    label: String,
+    value: String,
+    progress: Float,
+    color: Color,
+    status: String
 ) {
-    val thresholdOk = when (metricType) {
-        MetricType.CPU -> {
-            val value = cpuData?.data?.lastOrNull()?.let { if (it.size > 1) it.drop(1).average() else 0.0 } ?: 0.0
-            value < 85.0
-        }
-        MetricType.MEMORY -> {
-            val value = memoryData?.data?.lastOrNull()?.getOrNull(1) ?: 0.0
-            val gb = value / (1024.0 * 1024.0 * 1024.0)
-            gb < 28.0
-        }
-        MetricType.TEMPERATURE -> {
-            val value = temperatureData?.data?.lastOrNull()?.getOrNull(1) ?: 0.0
-            value < 80.0
-        }
-        MetricType.ALL -> true
-    }
-
-    val hasData = when (metricType) {
-        MetricType.CPU -> cpuData != null
-        MetricType.MEMORY -> memoryData != null
-        MetricType.TEMPERATURE -> temperatureData != null
-        MetricType.ALL -> true
-    }
-
-    val progressValue = when (metricType) {
-        MetricType.CPU -> {
-            val value = cpuData?.data?.lastOrNull()?.let { if (it.size > 1) it.drop(1).average() else 0.0 } ?: 0.0
-            (value / 100.0).toFloat().coerceIn(0f, 1f)
-        }
-        MetricType.MEMORY -> {
-            val value = memoryData?.data?.lastOrNull()?.getOrNull(1) ?: 0.0
-            (value / (32.0 * 1024.0 * 1024.0 * 1024.0)).toFloat().coerceIn(0f, 1f)
-        }
-        MetricType.TEMPERATURE -> {
-            val value = temperatureData?.data?.lastOrNull()?.getOrNull(1) ?: 0.0
-            (value / 100.0).toFloat().coerceIn(0f, 1f)
-        }
-        MetricType.ALL -> 0.5f
-    }
-
-    val bannerColor by animateColorAsState(
-        targetValue = if (thresholdOk) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "bannerColor"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (thresholdOk) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-        label = "bannerContent"
-    )
     val animatedProgress by animateFloatAsState(
-        targetValue = progressValue,
+        targetValue = progress.coerceIn(0f, 1f),
         animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
         label = "metricProgress"
     )
-
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = bannerColor),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(
+    ExpressiveInfoCard {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = value,
+            style = MaterialTheme.typography.displayMedium,
+            color = color
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        LinearProgressIndicator(
+            progress = { animatedProgress },
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = if (thresholdOk) Icons.Default.Check else Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = "Metric Status",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = contentColor
-                    )
-                }
-                Text(
-                    text = when {
-                        !hasData -> "No data"
-                        metricType == MetricType.MEMORY -> "In use"
-                        thresholdOk -> "Normal"
-                        else -> "High Load"
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = contentColor
-                )
-            }
-            LinearProgressIndicator(
-                progress = { animatedProgress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(8.dp)
-                    .clip(CircleShape),
-                color = contentColor,
-                trackColor = contentColor.copy(alpha = 0.2f),
-                strokeCap = StrokeCap.Round
-            )
-        }
+                .height(12.dp)
+                .clip(CircleShape),
+            color = color,
+            trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+            strokeCap = StrokeCap.Round
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = status,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
-@Composable
-private fun MetricCurrentValueCard(
-    title: String,
-    icon: ImageVector,
-    currentValue: String,
-    color: Color
-) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.1f)),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(color.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = color
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Current Value",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                )
-            }
-            Text(
-                text = currentValue,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                color = color
-            )
-        }
-    }
-}
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun MetricChartCard(
     data: System.ReportingGraphResponse,
@@ -673,207 +396,297 @@ private fun MetricChartCard(
     unit: String,
     isMemory: Boolean = false
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
-            var selectedRangeIndex by remember { mutableIntStateOf(0) }
-            val timeRanges = TimeRange.entries.toTypedArray()
+    var selectedRangeIndex by remember { mutableIntStateOf(0) }
+    val timeRanges = TimeRange.entries
 
-            SingleChoiceSegmentedButtonRow(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp)
+    val filteredData = remember(data, selectedRangeIndex) {
+        val selectedRange = timeRanges[selectedRangeIndex]
+        if (selectedRange == TimeRange.ALL) {
+            data
+        } else {
+            val cutoffTimestamp = (java.lang.System.currentTimeMillis() / 1000) - selectedRange.durationSeconds
+            data.copy(
+                data = data.data.filter {
+                    (it.getOrNull(0)?.toLong() ?: 0L) >= cutoffTimestamp
+                }
+            )
+        }
+    }
+
+    val points = remember(filteredData) {
+        filteredData.data.mapNotNull { point ->
+            val time = point.getOrNull(0)?.toLong() ?: return@mapNotNull null
+            val value = point.getOrNull(1) ?: return@mapNotNull null
+            time to value
+        }
+    }
+
+    ExpressiveInfoCard {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            timeRanges.forEachIndexed { index, timeRange ->
+                SegmentedButton(
+                    selected = index == selectedRangeIndex,
+                    onClick = { selectedRangeIndex = index },
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = index,
+                        count = timeRanges.size,
+                        baseShape = SegmentedButtonDefaults.baseShape
+                    ),
+                    colors = SegmentedButtonDefaults.colors(
+                        activeContainerColor = MaterialTheme.colorScheme.primary,
+                        activeContentColor = MaterialTheme.colorScheme.onPrimary,
+                        activeBorderColor = MaterialTheme.colorScheme.primary,
+                        inactiveContainerColor = MaterialTheme.colorScheme.surface,
+                        inactiveContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        inactiveBorderColor = MaterialTheme.colorScheme.outlineVariant
+                    )
+                ) {
+                    Text(timeRange.title)
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        if (points.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp),
+                contentAlignment = Alignment.Center
             ) {
-                timeRanges.forEachIndexed { index, timeRange ->
-                    SegmentedButton(
-                        selected = index == selectedRangeIndex,
-                        onClick = { selectedRangeIndex = index },
-                        shape = SegmentedButtonDefaults.itemShape(
-                            index = index,
-                            count = timeRanges.size,
-                            baseShape = SegmentedButtonDefaults.baseShape
-                        )
-                    ) {
-                        Text(timeRange.title)
-                    }
-                }
+                Text(
+                    text = "No data in this range",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        } else {
+            val values = points.map { it.second }
+            val minValue = values.minOrNull() ?: 0.0
+            val maxValue = values.maxOrNull() ?: 0.0
+            val averageValue = values.average()
 
-            val filteredData = remember(data, selectedRangeIndex) {
-                val selectedRange = timeRanges[selectedRangeIndex]
-                if (selectedRange == TimeRange.ALL) {
-                    data
-                } else {
-                    val cutoffTimestamp = (java.lang.System.currentTimeMillis() / 1000) - selectedRange.durationSeconds
-                    val newPoints = data.data.filter {
-                        (it.getOrNull(0)?.toLong() ?: 0L) >= cutoffTimestamp
-                    }
-                    data.copy(data = newPoints)
-                }
-            }
+            MetricLineChart(
+                points = points,
+                color = color,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+            )
 
             HorizontalDivider(
-                modifier = Modifier.padding(bottom = 12.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                modifier = Modifier.padding(vertical = 12.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
             )
 
             Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ChartStat(
+                    label = "Min",
+                    value = formatDataValue(minValue, unit, isMemory),
+                    alignment = Alignment.Start,
+                    modifier = Modifier.weight(1f)
+                )
+                ChartStat(
+                    label = "Avg",
+                    value = formatDataValue(averageValue, unit, isMemory),
+                    alignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.weight(1f)
+                )
+                ChartStat(
+                    label = "Max",
+                    value = formatDataValue(maxValue, unit, isMemory),
+                    alignment = Alignment.End,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = filteredData.name,
+                    text = formatTime(points.first().first),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "${filteredData.data.size} data points",
+                    text = "${points.size} points",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
                 )
-            }
-
-            LineChartView(
-                data = filteredData,
-                color = color,
-                unit = unit,
-                isMemory = isMemory,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(250.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun PerformanceInfoSection(
-    title: String,
-    icon: ImageVector,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(18.dp)
+                Text(
+                    text = formatTime(points.last().first),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
         }
-        Column(content = content)
     }
 }
 
 @Composable
-private fun LineChartView(
-    modifier: Modifier = Modifier,
-    data: System.ReportingGraphResponse,
-    color: Color,
-    unit: String,
-    isMemory: Boolean = false
+private fun ChartStat(
+    label: String,
+    value: String,
+    alignment: Alignment.Horizontal,
+    modifier: Modifier = Modifier
 ) {
-    AndroidView(
-        factory = { context ->
-            LineChart(context).apply {
-                description = Description().apply { text = "" }
-                setTouchEnabled(true)
-                isDragEnabled = true
-                setScaleEnabled(true)
-                setPinchZoom(true)
-                setDrawGridBackground(false)
+    Column(modifier = modifier, horizontalAlignment = alignment) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
 
-                xAxis.apply {
-                    position = XAxis.XAxisPosition.BOTTOM
-                    setDrawGridLines(true)
-                    gridColor = Color.Gray.copy(alpha = 0.3f).toArgb()
-                    textColor = Color.Gray.toArgb()
-                    labelRotationAngle = -45f
-                    valueFormatter = object : ValueFormatter() {
-                        override fun getFormattedValue(value: Float): String {
-                            return try {
-                                val timestamp = value.toLong()
-                                SimpleDateFormat("HH:mm", Locale.getDefault())
-                                    .format(Date(timestamp * 1000))
-                            } catch (_: Exception) {
-                                value.toInt().toString()
-                            }
-                        }
-                    }
-                }
+@Composable
+private fun MetricLineChart(
+    points: List<Pair<Long, Double>>,
+    color: Color,
+    modifier: Modifier = Modifier
+) {
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    var revealed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { revealed = true }
+    val reveal by animateFloatAsState(
+        targetValue = if (revealed) 1f else 0f,
+        animationSpec = MaterialTheme.motionScheme.slowSpatialSpec(),
+        label = "metricLineReveal"
+    )
 
-                axisLeft.apply {
-                    setDrawGridLines(true)
-                    gridColor = Color.Gray.copy(alpha = 0.3f).toArgb()
-                    textColor = Color.Gray.toArgb()
-                    valueFormatter = object : ValueFormatter() {
-                        override fun getFormattedValue(value: Float): String {
-                            return formatDataValue(value.toDouble(), unit, isMemory)
-                        }
-                    }
-                }
+    Canvas(modifier = modifier) {
+        if (points.isEmpty()) return@Canvas
 
-                axisRight.isEnabled = false
-                legend.isEnabled = false
+        val horizontalInset = 6.dp.toPx()
+        val topInset = 12.dp.toPx()
+        val bottomInset = 10.dp.toPx()
+        val plotLeft = horizontalInset
+        val plotRight = size.width - horizontalInset
+        val plotTop = topInset
+        val plotBottom = size.height - bottomInset
+        val plotWidth = (plotRight - plotLeft).coerceAtLeast(1f)
+        val plotHeight = (plotBottom - plotTop).coerceAtLeast(1f)
+
+        val minTime = points.minOf { it.first }
+        val maxTime = points.maxOf { it.first }
+        val timeSpan = (maxTime - minTime).coerceAtLeast(1L).toDouble()
+
+        val minValue = points.minOf { it.second }
+        val maxValue = points.maxOf { it.second }
+        val valueSpan = maxValue - minValue
+        val isFlat = valueSpan <= 0.0001
+
+        repeat(4) { index ->
+            val y = plotTop + plotHeight * (index / 3f)
+            drawLine(
+                color = gridColor.copy(alpha = 0.18f),
+                start = Offset(plotLeft, y),
+                end = Offset(plotRight, y),
+                strokeWidth = 1.dp.toPx()
+            )
+        }
+
+        val coordinates = points.map { (time, value) ->
+            val fractionX = if (points.size == 1) {
+                0.5f
+            } else {
+                ((time - minTime).toDouble() / timeSpan).toFloat()
             }
-        },
-        update = { chart ->
-            try {
-                val entries = data.data.mapNotNull { point ->
-                    try {
-                        val timestamp = point.getOrNull(0)?.toFloat() ?: return@mapNotNull null
-                        val value = point.getOrNull(1)?.toFloat() ?: return@mapNotNull null
-                        Entry(timestamp, value)
-                    } catch (_: Exception) {
-                        null
-                    }
-                }
-
-                if (entries.isNotEmpty()) {
-                    val dataSet = LineDataSet(entries, data.name).apply {
-                        this.color = color.toArgb()
-                        setCircleColor(color.toArgb())
-                        lineWidth = 3f
-                        circleRadius = 3f
-                        setDrawCircleHole(false)
-                        setDrawFilled(true)
-                        fillColor = color.copy(alpha = 0.3f).toArgb()
-                        setDrawValues(false)
-                        mode = LineDataSet.Mode.CUBIC_BEZIER
-                    }
-
-                    chart.data = LineData(dataSet)
-                    chart.animateX(1000)
-                    chart.moveViewToX(entries.last().x)
-                } else {
-                    chart.clear()
-                }
-                chart.invalidate()
-            } catch (_: Exception) {
-                ToastManager.showError("Api error in fetching graph data")
+            val fractionY = if (isFlat) {
+                0.5f
+            } else {
+                ((value - minValue) / valueSpan).toFloat()
             }
-        },
-        modifier = modifier
+            Offset(
+                x = plotLeft + plotWidth * fractionX.coerceIn(0f, 1f),
+                y = plotBottom - plotHeight * fractionY.coerceIn(0f, 1f)
+            )
+        }
+
+        val linePath = Path().apply {
+            moveTo(coordinates.first().x, coordinates.first().y)
+            for (index in 1 until coordinates.size) {
+                val previous = coordinates[index - 1]
+                val current = coordinates[index]
+                val controlOffset = (current.x - previous.x) / 3f
+                cubicTo(
+                    previous.x + controlOffset,
+                    previous.y,
+                    current.x - controlOffset,
+                    current.y,
+                    current.x,
+                    current.y
+                )
+            }
+        }
+
+        val areaPath = Path().apply {
+            addPath(linePath)
+            lineTo(coordinates.last().x, plotBottom)
+            lineTo(coordinates.first().x, plotBottom)
+            close()
+        }
+
+        clipRect(right = size.width * reveal) {
+            drawPath(
+                path = areaPath,
+                brush = Brush.verticalGradient(
+                    listOf(color.copy(alpha = 0.35f), Color.Transparent),
+                    startY = plotTop,
+                    endY = plotBottom
+                )
+            )
+            drawPath(
+                path = linePath,
+                color = color,
+                style = Stroke(
+                    width = 3.dp.toPx(),
+                    cap = StrokeCap.Round,
+                    join = StrokeJoin.Round
+                )
+            )
+        }
+
+        if (reveal >= 0.99f) {
+            drawCircle(
+                color = color,
+                radius = 4.dp.toPx(),
+                center = coordinates.last()
+            )
+        }
+    }
+}
+
+private fun processCpuData(response: System.ReportingGraphResponse): System.ReportingGraphResponse {
+    return response.copy(
+        data = response.data.map { point ->
+            val timestamp = point.getOrNull(0) ?: 0.0
+            val value = if (point.size > 1) point.drop(1).average() else 0.0
+            listOf(timestamp, value)
+        }
+    )
+}
+
+private fun processTemperatureData(response: System.ReportingGraphResponse): System.ReportingGraphResponse {
+    return response.copy(
+        data = response.data.map { point ->
+            val timestamp = point.getOrNull(0) ?: 0.0
+            val value = point.getOrNull(1) ?: 0.0
+            listOf(timestamp, value)
+        }
     )
 }
 
@@ -882,5 +695,13 @@ private fun formatDataValue(value: Double, unit: String, isMemory: Boolean): Str
         "${DecimalFormat("#.##").format(value / (1024.0 * 1024.0 * 1024.0))} $unit"
     } else {
         "${DecimalFormat("#.##").format(value)} $unit"
+    }
+}
+
+private fun formatTime(timestampSeconds: Long): String {
+    return try {
+        SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestampSeconds * 1000))
+    } catch (_: Exception) {
+        "--:--"
     }
 }

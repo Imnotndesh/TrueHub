@@ -5,17 +5,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Circle
@@ -41,12 +37,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,50 +70,38 @@ fun ChangePasswordScreen(
     passwordsMatch &&
     newPassword.length >= 8
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-    ) {
-        UnifiedScreenHeader(
+    CollapsingScreen(
         title = "Security",
         subtitle = "Change Password",
-        isLoading = false,
-        isRefreshing = false,
-        error = null,
-        onDismissError = {},
-        manager = manager,
-        onBackPressed = onNavigateBack
+        onBack = onNavigateBack,
+        content = {
+            PasswordChangeForm(
+                oldPassword = oldPassword,
+                newPassword = newPassword,
+                confirmPassword = confirmPassword,
+                passwordsMatch = passwordsMatch,
+                isFormValid = isFormValid,
+                onOldPasswordChange = { oldPassword = it },
+                onNewPasswordChange = { newPassword = it },
+                onConfirmPasswordChange = { confirmPassword = it },
+                oldPasswordFocusRequester = oldPasswordFocusRequester,
+                newPasswordFocusRequester = newPasswordFocusRequester,
+                confirmPasswordFocusRequester = confirmPasswordFocusRequester,
+                onSubmit = {
+                    keyboardController?.hide()
+                    onSubmit(oldPassword, newPassword)
+                },
+                onCancel = {
+                    keyboardController?.hide()
+                }
+            )
+        }
     )
-
-        PasswordChangeForm(
-            modifier = Modifier.weight(1f),
-            oldPassword = oldPassword,
-            newPassword = newPassword,
-            confirmPassword = confirmPassword,
-            passwordsMatch = passwordsMatch,
-            isFormValid = isFormValid,
-            onOldPasswordChange = { oldPassword = it },
-            onNewPasswordChange = { newPassword = it },
-            onConfirmPasswordChange = { confirmPassword = it },
-            oldPasswordFocusRequester = oldPasswordFocusRequester,
-            newPasswordFocusRequester = newPasswordFocusRequester,
-            confirmPasswordFocusRequester = confirmPasswordFocusRequester,
-            onSubmit = {
-                keyboardController?.hide()
-                onSubmit(oldPassword, newPassword)
-            },
-            onCancel = {
-                keyboardController?.hide()
-            }
-        )
-    }
 
 }
 
 @Composable
 private fun PasswordChangeForm(
-    modifier: Modifier = Modifier,
     oldPassword: String,
     newPassword: String,
     confirmPassword: String,
@@ -131,12 +117,10 @@ private fun PasswordChangeForm(
     onCancel: () -> Unit
 ) {
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(24.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
+        CascadeItem(index = 0) {
         PasswordInfoSection(
             title = "Security Requirements",
             icon = Icons.Default.Info
@@ -150,7 +134,9 @@ private fun PasswordChangeForm(
                 met = passwordsMatch && confirmPassword.isNotEmpty()
             )
         }
+        }
 
+        CascadeItem(index = 1) {
         PasswordInfoSection(
             title = "Password Details",
             icon = Icons.Default.Lock
@@ -227,7 +213,9 @@ private fun PasswordChangeForm(
                 )
             }
         }
+        }
 
+        CascadeItem(index = 2) {
         Column(
             modifier = Modifier
                 .height(120.dp),
@@ -249,8 +237,7 @@ private fun PasswordChangeForm(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Change Password",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
 
@@ -269,10 +256,10 @@ private fun PasswordChangeForm(
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Cancel",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
+        }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -285,27 +272,27 @@ private fun PasswordInfoSection(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Column {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(bottom = 16.dp)
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+        Column {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(bottom = 12.dp)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = title,
+                    modifier = Modifier.semantics { heading() },
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Column(content = content)
         }
-        Column(content = content)
-    }
 }
 
 @Composable

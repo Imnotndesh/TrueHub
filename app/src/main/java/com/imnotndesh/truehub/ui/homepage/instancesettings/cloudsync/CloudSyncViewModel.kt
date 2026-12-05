@@ -30,7 +30,25 @@ class CloudSyncViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(CloudSyncUiState())
     val uiState: StateFlow<CloudSyncUiState> = _uiState.asStateFlow()
 
-    fun loadTasks() {
+    companion object {
+        private const val CACHE_KEY = "instance-settings/cloud-sync"
+    }
+
+    fun refresh() = loadTasks(forceRefresh = true)
+
+    fun loadTasks(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<CloudSyncUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isSaving = false,
+                    saved = false,
+                    deleted = false,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = manager.cloudsync.queryTasks()) {
@@ -39,14 +57,20 @@ class CloudSyncViewModel @Inject constructor(
                 else -> Unit
             }
             _uiState.update { it.copy(isLoading = false) }
+            if (_uiState.value.error == null) {
+                manager.contentCache.put(CACHE_KEY, _uiState.value)
+            }
         }
     }
 
     fun deleteTask(id: Int) {
         viewModelScope.launch {
             when (val result = manager.cloudsync.deleteTask(id)) {
-                is ApiResult.Success -> _uiState.update {
-                    it.copy(tasks = it.tasks.filterNot { task -> task.id == id }, deleted = true)
+                is ApiResult.Success -> {
+                    _uiState.update {
+                        it.copy(tasks = it.tasks.filterNot { task -> task.id == id }, deleted = true)
+                    }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> _uiState.update { it.copy(error = result.message) }
                 else -> Unit
@@ -60,7 +84,10 @@ class CloudSyncViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             when (val result = manager.cloudsync.createTask(payload)) {
-                is ApiResult.Success -> _uiState.update { it.copy(isSaving = false, saved = true) }
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isSaving = false, saved = true) }
+                    manager.contentCache.invalidate(CACHE_KEY)
+                }
                 is ApiResult.Error -> _uiState.update { it.copy(isSaving = false, error = result.message) }
                 else -> _uiState.update { it.copy(isSaving = false) }
             }
@@ -71,7 +98,10 @@ class CloudSyncViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isSaving = true, error = null) }
             when (val result = manager.cloudsync.updateTask(id, payload)) {
-                is ApiResult.Success -> _uiState.update { it.copy(isSaving = false, saved = true) }
+                is ApiResult.Success -> {
+                    _uiState.update { it.copy(isSaving = false, saved = true) }
+                    manager.contentCache.invalidate(CACHE_KEY)
+                }
                 is ApiResult.Error -> _uiState.update { it.copy(isSaving = false, error = result.message) }
                 else -> _uiState.update { it.copy(isSaving = false) }
             }

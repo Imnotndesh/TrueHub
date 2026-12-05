@@ -59,7 +59,6 @@ object ToastManager {
         currentToast = null
     }
 
-    // Convenience methods
     fun showSuccess(message: String, duration: Long = 3000L) {
         showToast(message, ToastType.SUCCESS, duration)
     }

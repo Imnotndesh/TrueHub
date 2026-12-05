@@ -7,8 +7,8 @@ plugins {
 
 val abiSplits: Boolean = (findProperty("abiSplits") as String? ?: "false").toBoolean()
 
-val appVersionName = "0.8.2"
-val appVersionCode = 80240
+val appVersionName = "0.9.0-Alpha"
+val appVersionCode = 90010
 
 val versionPropertiesFile = layout.buildDirectory.file("version.properties")
 
@@ -30,8 +30,8 @@ android {
     defaultConfig {
         minSdk = 33
         targetSdk = 37
-        versionCode = 80240
-        versionName = "0.8.2"
+        versionCode = 90010
+        versionName = "0.9.0-Alpha"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     android.buildFeatures.buildConfig = true

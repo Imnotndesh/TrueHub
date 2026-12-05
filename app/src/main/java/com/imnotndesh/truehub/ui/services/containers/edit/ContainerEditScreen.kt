@@ -14,27 +14,18 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DesktopWindows
-import androidx.compose.material.icons.filled.Memory
-import androidx.compose.material.icons.filled.Security
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,14 +41,12 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Virt
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceSheet
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveToggleRow
 import com.imnotndesh.truehub.ui.components.expressive.JobProgressView
@@ -124,25 +113,22 @@ fun ContainerEditScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = state.container?.name ?: "Edit container",
-                subtitle = "Container configuration",
-                isLoading = state.isLoading,
-                isRefreshing = state.isRefreshing,
-                error = state.error,
-                onDismissError = viewModel::load,
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
-        bottomBar = {
-            Surface(color = MaterialTheme.colorScheme.surface) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+    ) {
+        CollapsingScreen(
+            title = state.container?.name ?: "Edit container",
+            subtitle = "Container configuration",
+            onBack = onNavigateBack,
+            onRefresh = viewModel::refresh,
+            refreshing = state.isRefreshing,
+            error = state.error,
+            onDismissError = viewModel::load,
+            bottomBar = {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     OutlinedButton(
@@ -165,169 +151,141 @@ fun ContainerEditScreen(
                         Text("Save")
                     }
                 }
-            }
-        },
-        containerColor = MaterialTheme.colorScheme.background
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .imePadding()
-        ) {
-            when {
-                state.isSaving -> {
-                    val job = state.saveJob
-                    JobProgressView(
-                        title = "Saving container",
-                        description = job?.progress?.description?.takeIf { it.isNotBlank() }
-                            ?: "Applying configuration changes",
-                        progress = job?.progress?.percent ?: 0,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                state.isLoading && state.container == null -> LoadingScreen("Loading Container")
-                state.container == null -> {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(state.error ?: "Container is unavailable", color = MaterialTheme.colorScheme.error)
-                        Button(onClick = viewModel::load, modifier = Modifier.padding(top = 16.dp)) {
-                            Text("Retry")
+            },
+            content = {
+                when {
+                    state.isSaving -> {
+                        val job = state.saveJob
+                        JobProgressView(
+                            title = "Saving container",
+                            description = job?.progress?.description?.takeIf { it.isNotBlank() }
+                                ?: "Applying configuration changes",
+                            progress = job?.progress?.percent ?: 0,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    state.isLoading && state.container == null -> LoadingScreen("Loading Container")
+                    state.container == null -> {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(state.error ?: "Container is unavailable", color = MaterialTheme.colorScheme.error)
+                            Button(onClick = viewModel::load, modifier = Modifier.padding(top = 16.dp)) {
+                                Text("Retry")
+                            }
                         }
                     }
-                }
-                else -> {
-                    PullToRefreshContent(
-                        isRefreshing = state.isRefreshing,
-                        onRefresh = viewModel::refresh,
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .verticalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
-                            verticalArrangement = Arrangement.spacedBy(24.dp)
-                        ) {
-                            ExpressiveSection(title = "General", icon = Icons.Default.Settings) {
-                                ExpressiveInfoCard {
-                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        ExpressiveToggleRow(
-                                            title = "Autostart",
-                                            description = "Start the container when TrueNAS starts",
-                                            checked = autostart,
-                                            onCheckedChange = { autostart = it }
-                                        )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                            ExpressiveTextField(
-                                                value = cpu,
-                                                onValueChange = { cpu = it },
-                                                label = "CPU",
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            ExpressiveTextField(
-                                                value = memory,
-                                                onValueChange = { memory = it },
-                                                label = "Memory MB",
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
-                            ExpressiveSection(title = "Root Disk", icon = Icons.Default.Storage) {
-                                ExpressiveInfoCard {
-                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        ExpressiveTextField(
-                                            value = rootDiskSize,
-                                            onValueChange = { rootDiskSize = it },
-                                            label = "Root disk GB",
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                        ExpressiveChoiceField(
-                                            label = "I/O bus",
-                                            value = rootDiskIoBus?.name.orEmpty(),
-                                            placeholder = "Select",
-                                            onClick = { showIoBusPicker = true },
-                                            modifier = Modifier.weight(1f)
-                                        )
-                                    }
-                                }
-                            }
-
-                            ExpressiveSection(title = "Remote Access", icon = Icons.Default.DesktopWindows) {
-                                ExpressiveInfoCard {
-                                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                                        ExpressiveToggleRow(
-                                            title = "VNC",
-                                            description = "Enable remote graphical access",
-                                            checked = vncEnabled,
-                                            onCheckedChange = { vncEnabled = it }
-                                        )
-                                        if (vncEnabled) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                ExpressiveTextField(
-                                                    value = vncPort,
-                                                    onValueChange = { vncPort = it },
-                                                    label = "VNC port",
-                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                                    supportingText = vncPortError?.let { message ->
-                                                        { Text(message) }
-                                                    },
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                                ExpressiveTextField(
-                                                    value = vncPassword,
-                                                    onValueChange = { vncPassword = it },
-                                                    label = "VNC password",
-                                                    visualTransformation = if (passwordVisible) {
-                                                        VisualTransformation.None
-                                                    } else {
-                                                        PasswordVisualTransformation()
-                                                    },
-                                                    trailingIcon = {
-                                                        IconButton(onClick = { passwordVisible = !passwordVisible }) {
-                                                            Icon(
-                                                                imageVector = if (passwordVisible) {
-                                                                    Icons.Default.VisibilityOff
-                                                                } else {
-                                                                    Icons.Default.Visibility
-                                                                },
-                                                                contentDescription = if (passwordVisible) "Hide password" else "Show password"
-                                                            )
-                                                        }
-                                                    },
-                                                    modifier = Modifier.weight(1f)
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            ExpressiveSection(title = "Boot", icon = Icons.Default.Security) {
-                                ExpressiveInfoCard {
-                                    ExpressiveToggleRow(
-                                        title = "Secure boot",
-                                        description = "Enable secure boot when supported",
-                                        checked = secureBoot,
-                                        onCheckedChange = { secureBoot = it }
+                    else -> {
+                        Column(verticalArrangement = Arrangement.spacedBy(24.dp)) {
+                            CascadeItem(index = 0) {
+                            FormSection(title = "General") {
+                                ExpressiveToggleRow(
+                                    title = "Autostart",
+                                    description = "Start the container when TrueNAS starts",
+                                    checked = autostart,
+                                    onCheckedChange = { autostart = it }
+                                )
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    ExpressiveTextField(
+                                        value = cpu,
+                                        onValueChange = { cpu = it },
+                                        label = "CPU",
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    ExpressiveTextField(
+                                        value = memory,
+                                        onValueChange = { memory = it },
+                                        label = "Memory MB",
+                                        modifier = Modifier.weight(1f)
                                     )
                                 }
                             }
+                            }
 
-                            Spacer(modifier = Modifier.height(8.dp))
+                            CascadeItem(index = 1) {
+                            FormSection(title = "Root Disk") {
+                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    ExpressiveTextField(
+                                        value = rootDiskSize,
+                                        onValueChange = { rootDiskSize = it },
+                                        label = "Root disk GB",
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    ExpressiveChoiceField(
+                                        label = "I/O bus",
+                                        value = rootDiskIoBus?.name.orEmpty(),
+                                        placeholder = "Select",
+                                        onClick = { showIoBusPicker = true },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                            }
+
+                            CascadeItem(index = 2) {
+                            FormSection(title = "Remote Access") {
+                                ExpressiveToggleRow(
+                                    title = "VNC",
+                                    description = "Enable remote graphical access",
+                                    checked = vncEnabled,
+                                    onCheckedChange = { vncEnabled = it }
+                                )
+                                if (vncEnabled) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                        ExpressiveTextField(
+                                            value = vncPort,
+                                            onValueChange = { vncPort = it },
+                                            label = "VNC port",
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                            supportingText = vncPortError?.let { message ->
+                                                { Text(message) }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        ExpressiveTextField(
+                                            value = vncPassword,
+                                            onValueChange = { vncPassword = it },
+                                            label = "VNC password",
+                                            visualTransformation = if (passwordVisible) {
+                                                VisualTransformation.None
+                                            } else {
+                                                PasswordVisualTransformation()
+                                            },
+                                            trailingIcon = {
+                                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                                    Icon(
+                                                        imageVector = if (passwordVisible) {
+                                                            Icons.Default.VisibilityOff
+                                                        } else {
+                                                            Icons.Default.Visibility
+                                                        },
+                                                        contentDescription = if (passwordVisible) "Hide password" else "Show password"
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                    }
+                                }
+                            }
+                            }
+
+                            CascadeItem(index = 3) {
+                            FormSection(title = "Boot") {
+                                ExpressiveToggleRow(
+                                    title = "Secure boot",
+                                    description = "Enable secure boot when supported",
+                                    checked = secureBoot,
+                                    onCheckedChange = { secureBoot = it }
+                                )
+                            }
+                            }
                         }
                     }
                 }
             }
-        }
+        )
     }
 
     if (showIoBusPicker) {
@@ -342,6 +300,25 @@ fun ContainerEditScreen(
                 rootDiskIoBus = Virt.RootDiskIOBus.entries.firstOrNull { bus -> bus.name == it }
                 showIoBusPicker = false
             }
+        )
+    }
+}
+
+@Composable
+private fun FormSection(
+    title: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp)
+        )
+        Column(
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            content = content
         )
     }
 }

@@ -27,9 +27,6 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 
-/**
- * Use with screens as notification icon
- */
 @Composable
 fun AlertsBellButton(
     manager: TrueNASApiManager,
@@ -52,7 +49,6 @@ fun AlertsBellButton(
                     tint = MaterialTheme.colorScheme.primary
                 )
 
-                // Badge for unread count
                 if (uiState.unreadCount > 0) {
                     Box(
                         modifier = Modifier
@@ -72,8 +68,7 @@ fun AlertsBellButton(
                         Text(
                             text = if (uiState.unreadCount > 99) "99+" else uiState.unreadCount.toString(),
                             color = Color.White,
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold
+                            fontSize = 9.sp
                         )
                     }
                 }

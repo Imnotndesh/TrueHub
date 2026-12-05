@@ -1,21 +1,14 @@
 package com.imnotndesh.truehub.ui.services.apps.details.marketplace
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material.icons.filled.HelpOutline
 
-import android.text.method.LinkMovementMethod
-import android.widget.TextView
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,38 +17,36 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Update
-import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -68,19 +59,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.Placeable
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.text.HtmlCompat
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.imnotndesh.truehub.R
@@ -88,7 +79,14 @@ import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.data.models.Apps
-import com.imnotndesh.truehub.ui.components.MinimalBackHeader
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
+import com.imnotndesh.truehub.ui.components.HtmlDescription
+import com.imnotndesh.truehub.ui.components.InAppWebViewDialog
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 import com.imnotndesh.truehub.ui.homepage.instancesettings.boot.formatBytes
 import com.imnotndesh.truehub.ui.services.apps.AppsScreenViewModel
 import com.imnotndesh.truehub.ui.services.apps.details.appdetails.AppDetailsViewModel
@@ -117,6 +115,7 @@ fun MarketplaceAppDetailsScreen(
     val deletionError by appDetailsViewModel.deletionError.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showUninstallDialog by remember { mutableStateOf(false) }
+    var webUrl by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(currentDeletionJob?.state) {
         when (currentDeletionJob?.state) {
             "SUCCESS" -> onUninstallSuccess()
@@ -147,301 +146,124 @@ fun MarketplaceAppDetailsScreen(
         }
         availableStorageLoading = false
     }
-    Box(modifier = Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            snackbarHost = { SnackbarHost(snackbarHostState) }
-        ) { _ ->
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize(),
-                contentPadding = PaddingValues(0.dp)
-            ) {
-                item {
-                    HeroHeaderSection(app = app)
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) }
+    ) { _ ->
+        CollapsingScreen(
+            title = app.title.ifBlank { app.name },
+            subtitle = "${app.catalog ?: "Marketplace"} · ${app.train}",
+            onBack = onNavigateBack,
+            titleLeading = { AppIcon(app = app, size = 64.dp) },
+            heroContent = if (!app.screenshots.isNullOrEmpty()) {
+                {
+                    FeatureScreenshots(
+                        screenshots = app.screenshots,
+                        onScreenshotClick = { activeScreenshotIndex = it }
+                    )
+                }
+            } else null,
+            lazyContent = {
+                if (!app.categories.isNullOrEmpty()) {
+                    item {
+                        MarketplaceCascadeItem(index = 0) {
+                            CategoriesRow(categories = app.categories)
+                        }
+                    }
                 }
 
                 item {
-                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            app.categories?.forEach { category ->
-                                SuggestionChip(
-                                    onClick = {},
-                                    label = { Text(category.replaceFirstChar { it.uppercase() }) },
-                                    colors = SuggestionChipDefaults.suggestionChipColors(
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(
-                                            alpha = 0.5f
-                                        ),
-                                        labelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                    ),
-                                    border = null,
-                                    shape = RoundedCornerShape(12.dp)
-                                )
-                            }
-                        }
-
-                        if (app.categories.isNullOrEmpty().not()) {
-                            Spacer(modifier = Modifier.height(20.dp))
-                        }
-
+                    MarketplaceCascadeItem(index = 1) {
                         AppActionSection(
                             isInstalled = app.installed,
                             isDeleting = currentDeletionJob != null,
                             onInstallClick = { onInstallClick(app.name, app.train) },
-                            onUninstallClick = {
-                                showUninstallDialog = true
-                            },
+                            onUninstallClick = { showUninstallDialog = true },
                             onInstallAnotherClick = { onInstallClick(app.name, app.train) }
                         )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        Text(
-                            text = "About this application",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onBackground
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        Text(
-                            text = app.description,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            lineHeight = MaterialTheme.typography.bodyMedium.lineHeight * 1.25f
-                        )
-
-                        Spacer(modifier = Modifier.height(24.dp))
-                    }
-                }
-
-                if (!app.screenshots.isNullOrEmpty()) {
-                    item {
-                        Text(
-                            text = "Screenshots",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier
-                                .padding(horizontal = 20.dp, vertical = 10.dp)
-                        )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            app.screenshots.forEachIndexed { index, screenshotUrl ->
-                                AsyncImage(
-                                    model = screenshotUrl,
-                                    contentDescription = "App Screenshot",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier
-                                        .width(280.dp)
-                                        .height(160.dp)
-                                        .clip(RoundedCornerShape(20.dp))
-                                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                        .clickable {
-                                            activeScreenshotIndex = index
-                                        }
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(24.dp))
                     }
                 }
 
                 item {
-                    Column(modifier = Modifier.padding(horizontal = 20.dp)) {
-                        Text(
-                            text = "Technical Details",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(bottom = 12.dp)
+                    MarketplaceCascadeItem(index = 2) {
+                        AppStatsCard(app = app)
+                    }
+                }
+
+                item {
+                    MarketplaceCascadeItem(index = 3) {
+                        ExpressiveSection(
+                            title = "About this app",
+                            icon = Icons.Default.Description
+                        ) {
+                            ExpressiveInfoCard {
+                                HtmlDescription(
+                                    html = app.description,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    MarketplaceCascadeItem(index = 4) {
+                        TechnicalDetailsSection(
+                            app = app,
+                            onOpenHomepage = { webUrl = it }
                         )
+                    }
+                }
 
-                        HealthStatusCard(healthy = app.healthy, errorMsg = app.healthy_error)
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        AvailableAppStorageCard(
+                item {
+                    MarketplaceCascadeItem(index = 5) {
+                        StorageSection(
                             availableBytes = availableAppStorage,
                             isLoading = availableStorageLoading
                         )
-                        Spacer(modifier = Modifier.height(12.dp))
+                    }
+                }
 
-                        ElevatedCard(
-                            shape = RoundedCornerShape(24.dp),
-                            colors = CardDefaults.elevatedCardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(modifier = Modifier.padding(16.dp)) {
-                                InfoRowItem(
-                                    icon = Icons.Default.Info,
-                                    label = "Latest Version",
-                                    value = app.latest_human_version ?: app.latest_version ?: "N/A"
-                                )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = 12.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                )
-                                InfoRowItem(
-                                    icon = Icons.Default.Folder,
-                                    label = "Catalog Train",
-                                    value = "${app.catalog ?: "Unknown"} / ${app.train}"
-                                )
-                                HorizontalDivider(
-                                    modifier = Modifier.padding(vertical = 12.dp),
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                )
-                                InfoRowItem(
-                                    icon = Icons.Default.Update,
-                                    label = "Last Updated",
-                                    value = app.lastUpdateString
-                                )
-                                if (app.tagsString.isNotBlank()) {
-                                    HorizontalDivider(
-                                        modifier = Modifier.padding(vertical = 12.dp),
-                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                                    )
-                                    InfoRowItem(
-                                        icon = Icons.Default.LocalOffer,
-                                        label = "Tags",
-                                        value = app.tagsString
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.height(24.dp))
-
-                        if (app.maintainers.isNotEmpty()) {
-                            Text(
-                                text = "Maintainers",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(bottom = 12.dp)
-                            )
-                            app.maintainers.forEach { maintainer ->
-                                Card(
-                                    shape = RoundedCornerShape(16.dp),
-                                    colors = CardDefaults.cardColors(
-                                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(
-                                            alpha = 0.4f
-                                        ),
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                    ),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(bottom = 8.dp)
-                                ) {
-                                    Row(
-                                        modifier = Modifier.padding(14.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(36.dp)
-                                                .background(
-                                                    MaterialTheme.colorScheme.primaryContainer,
-                                                    CircleShape
-                                                ),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Icon(
-                                                Icons.Default.Person,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                                modifier = Modifier.size(18.dp)
-                                            )
-                                        }
-                                        Spacer(modifier = Modifier.width(12.dp))
-                                        Column {
-                                            Text(
-                                                text = maintainer.name,
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                fontWeight = FontWeight.SemiBold
-                                            )
-                                        }
-                                    }
-                                }
-                            }
+                if (app.maintainers.isNotEmpty()) {
+                    item {
+                        MarketplaceCascadeItem(index = 6) {
+                            MaintainersSection(maintainers = app.maintainers)
                         }
                     }
                 }
 
                 if (!app.app_readme.isNullOrBlank()) {
                     item {
-                        Column(
-                            modifier = Modifier
-                                .padding(horizontal = 20.dp)
-                                .padding(top = 16.dp)  // Only top padding; no bottom padding
-                        ) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(bottom = 20.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                            )
-                            Text(
-                                text = "Application Documentation",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-                            Card(
-                                shape = RoundedCornerShape(20.dp),
-                                colors = CardDefaults.cardColors(
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                                ),
-                                modifier = Modifier.fillMaxWidth()
+                        MarketplaceCascadeItem(index = 7) {
+                            ExpressiveSection(
+                                title = "Application documentation",
+                                icon = Icons.AutoMirrored.Filled.MenuBook
                             ) {
-                                val textColor = MaterialTheme.colorScheme.onSurface
-                                val linkColor = MaterialTheme.colorScheme.primary
-
-                                AndroidView(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(16.dp),
-                                    factory = { context ->
-                                        TextView(context).apply {
-                                            movementMethod = LinkMovementMethod.getInstance()
-                                            textSize = 14f
-                                        }
-                                    },
-                                    update = { textView ->
-                                        textView.setTextColor(textColor.hashCode())
-                                        textView.setLinkTextColor(linkColor.hashCode())
-                                        textView.text = HtmlCompat.fromHtml(
-                                            app.app_readme,
-                                            HtmlCompat.FROM_HTML_MODE_LEGACY
-                                        )
-                                    }
-                                )
+                                ExpressiveInfoCard {
+                                    HtmlDescription(
+                                        html = app.app_readme,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
                             }
                         }
                     }
                 }
             }
-        }
-        MinimalBackHeader(
-            onBackPressed = onNavigateBack,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 16.dp, top = 16.dp)
         )
     }
+
     if (activeScreenshotIndex != null && !app.screenshots.isNullOrEmpty()) {
         ScreenshotViewer(
             screenshots = app.screenshots,
             initialIndex = activeScreenshotIndex!!,
             onDismiss = { activeScreenshotIndex = null }
         )
+    }
+
+    webUrl?.let { url ->
+        InAppWebViewDialog(url = url, onDismiss = { webUrl = null })
     }
 
     if (showUninstallDialog) {
@@ -452,12 +274,15 @@ fun MarketplaceAppDetailsScreen(
                 Text("This removes the application and its configuration. This cannot be undone.")
             },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showUninstallDialog = false
                         appDetailsViewModel.deleteApp(context = context, appName = app.name)
                     },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
                 ) { Text("Uninstall") }
             },
             dismissButton = {
@@ -468,125 +293,252 @@ fun MarketplaceAppDetailsScreen(
 }
 
 @Composable
-private fun HeroHeaderSection(
-    app: Apps.AppAvailableItem,
+private fun MarketplaceCascadeItem(
+    index: Int,
+    content: @Composable ColumnScope.() -> Unit
 ) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+    ) {
+        CascadeItem(index = index, content = content)
+    }
+}
+
+@Composable
+private fun CategoriesRow(categories: List<String>) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        categories.forEach { category ->
+            SuggestionChip(
+                onClick = {},
+                label = { Text(category.replaceFirstChar { it.uppercase() }) },
+                colors = SuggestionChipDefaults.suggestionChipColors(
+                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer
+                ),
+                border = null,
+                shape = RoundedCornerShape(12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppIcon(app: Apps.AppAvailableItem, size: Dp) {
     val context = LocalContext.current
-    val cornerRadius = (44 * 0.22f).dp
+    val cornerRadius = size * 0.22f
+
+    Box(
+        modifier = Modifier.size(size),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!app.icon_url.isNullOrBlank()) {
+            AsyncImage(
+                model = ImageRequest.Builder(context)
+                    .data(app.icon_url)
+                    .crossfade(true)
+                    .build(),
+                contentDescription = "${app.title} icon",
+                contentScale = ContentScale.Fit,
+                alignment = Alignment.Center,
+                placeholder = painterResource(id = R.drawable.missing_app_icon),
+                error = painterResource(id = R.drawable.missing_app_icon),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(cornerRadius))
+            )
+        } else {
+            Image(
+                painter = painterResource(id = R.drawable.missing_app_icon),
+                contentDescription = "${app.title} default icon",
+                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onSurfaceVariant),
+                modifier = Modifier.size(size * 0.5f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun AppStatsCard(app: Apps.AppAvailableItem) {
+    ExpressiveInfoCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            StatBlock(
+                label = "Version",
+                value = shortVersion(app.latest_human_version ?: app.latest_version ?: "N/A"),
+                modifier = Modifier.weight(1f)
+            )
+            StatDivider()
+            StatBlock(
+                label = "Updated",
+                value = formattedUpdateDate(app.lastUpdateString),
+                modifier = Modifier.weight(1f)
+            )
+            StatDivider()
+            StatBlock(
+                label = "Train",
+                value = app.train.replaceFirstChar { it.uppercase() },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun StatBlock(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(vertical = 2.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Spacer(modifier = Modifier.height(3.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun StatDivider() {
+    Box(
+        modifier = Modifier
+            .height(36.dp)
+            .width(1.dp)
+            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+    )
+}
+
+@Composable
+private fun FeatureScreenshots(
+    screenshots: List<String>,
+    onScreenshotClick: (Int) -> Unit
+) {
+    val pagerState = rememberPagerState(pageCount = { screenshots.size })
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
+    val mediaHeight = (screenHeight * 0.46f).coerceIn(300.dp, 460.dp)
+    val backgroundColor = MaterialTheme.colorScheme.background
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(260.dp)
+            .height(mediaHeight)
     ) {
-        val firstScreenshot = app.screenshots?.firstOrNull()
-
-        if (!firstScreenshot.isNullOrBlank()) {
+        HorizontalPager(
+            state = pagerState,
+            key = { it },
+            beyondViewportPageCount = 1,
+            modifier = Modifier.fillMaxSize()
+        ) { page ->
             AsyncImage(
-                model = firstScreenshot,
-                contentDescription = null,
+                model = ImageRequest.Builder(LocalContext.current)
+                    .data(screenshots[page])
+                    .crossfade(true)
+                    .build(),
+                contentDescription = "App Screenshot",
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(
-                                Color.Black.copy(alpha = 0.3f),
-                                Color.Transparent,
-                                MaterialTheme.colorScheme.background
-                            )
-                        )
-                    )
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .background(
-                        Brush.linearGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primaryContainer,
-                                MaterialTheme.colorScheme.tertiaryContainer
-                            )
-                        )
-                    )
+                    .fillMaxSize()
+                    .clickable { onScreenshotClick(page) }
             )
         }
 
-        Row(
+        Box(
             modifier = Modifier
+                .align(Alignment.TopCenter)
                 .fillMaxWidth()
-                .align(Alignment.BottomStart)
-                .padding(horizontal = 20.dp),
-            verticalAlignment = Alignment.Bottom
-        ) {
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 4.dp,
-                shadowElevation = 3.dp,
-                modifier = Modifier.size(84.dp)
-            ) {
-
-                Box(
-                    modifier = Modifier.padding(6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (!app.icon_url.isNullOrBlank()) {
-                        AsyncImage(
-                            model = ImageRequest.Builder(context)
-                                .data(app.icon_url)
-                                .crossfade(true)
-                                .build(),
-                            contentDescription = "${app.title} icon",
-                            contentScale = ContentScale.Fit,
-                            alignment = Alignment.Center,
-                            placeholder = painterResource(id = R.drawable.missing_app_icon),
-                            error = painterResource(id = R.drawable.missing_app_icon),
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(cornerRadius))
+                .height(150.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to backgroundColor,
+                            0.45f to backgroundColor.copy(alpha = 0.65f),
+                            1f to Color.Transparent
                         )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clip(RoundedCornerShape(cornerRadius))
-                                .background(MaterialTheme.colorScheme.primaryContainer),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Image(
-                                painter = painterResource(id = R.drawable.missing_app_icon),
-                                contentDescription = "${app.title} default icon",
-                                colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.onPrimaryContainer),
-                                modifier = Modifier.size((44 * 0.7f).dp)
+                    )
+                )
+        )
+
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(96.dp)
+                .background(
+                    Brush.verticalGradient(
+                        colorStops = arrayOf(
+                            0f to Color.Transparent,
+                            1f to backgroundColor
+                        )
+                    )
+                )
+        )
+
+        if (screenshots.size > 1) {
+            Row(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 20.dp),
+                horizontalArrangement = Arrangement.Center
+            ) {
+                screenshots.indices.forEach { index ->
+                    val selected = pagerState.currentPage == index
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 3.dp)
+                            .size(if (selected) 8.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f)
                             )
-                        }
-                    }
+                    )
                 }
             }
+        }
+    }
+}
 
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(bottom = 4.dp)
-            ) {
+@Composable
+private fun TechnicalDetailsSection(
+    app: Apps.AppAvailableItem,
+    onOpenHomepage: (String) -> Unit
+) {
+    ExpressiveSection(title = "Technical details", icon = Icons.Default.Info) {
+        ExpressiveInfoCard {
+            InfoRow(label = "App ID", value = app.name)
+            if (app.tagsString.isNotBlank()) {
+                ExpressiveDivider()
+                InfoRow(label = "Tags", value = app.tagsString)
+            }
+            if (app.home.isNotBlank()) {
+                ExpressiveDivider()
+                HomepageRow(url = app.home, onClick = { onOpenHomepage(app.home) })
+            }
+            if (app.healthy == false && !app.healthy_error.isNullOrBlank()) {
+                ExpressiveDivider()
                 Text(
-                    text = app.title.ifBlank { app.name },
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    text = app.healthy_error,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
         }
@@ -594,88 +546,61 @@ private fun HeroHeaderSection(
 }
 
 @Composable
-private fun HealthStatusCard(healthy: Boolean?, errorMsg: String?) {
-    val containerColor = when (healthy) {
-        true -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-        false -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f)
-        null -> MaterialTheme.colorScheme.surfaceContainerHighest
-    }
-    val contentColor = when (healthy) {
-        true -> MaterialTheme.colorScheme.onPrimaryContainer
-        false -> MaterialTheme.colorScheme.onErrorContainer
-        null -> MaterialTheme.colorScheme.onSurfaceVariant
-    }
-    val icon = when (healthy) {
-        true -> Icons.Default.CheckCircle
-        false -> Icons.Default.Warning
-        null -> Icons.Default.HelpOutline
-    }
-    val title = when (healthy) {
-        true -> "Application Stable & Healthy"
-        false -> "System Health Alert"
-        null -> "Health status unknown"
-    }
-
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor, contentColor = contentColor),
-        modifier = Modifier.fillMaxWidth()
+private fun HomepageRow(url: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        Text(
+            text = "Homepage",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(0.4f)
+        )
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.weight(0.6f),
+            horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(imageVector = icon, contentDescription = null, tint = contentColor)
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                if (healthy != true && !errorMsg.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(text = errorMsg, style = MaterialTheme.typography.bodySmall)
-                }
-            }
+            Text(
+                text = url,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }
 
-/** Reference pool capacity (bytes) used to normalise the available-space gauge. */
-private const val APPS_POOL_REFERENCE_BYTES: Long = 1L shl 40 // 1 TiB
-
 @Composable
-private fun AvailableAppStorageCard(
+private fun StorageSection(
     availableBytes: Long?,
     isLoading: Boolean
 ) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+    ExpressiveSection(title = "Available app storage", icon = Icons.Default.Folder) {
+        ExpressiveInfoCard {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
                     imageVector = Icons.Default.Folder,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
+                    modifier = Modifier.size(22.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Available App Storage",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
                     Text(
                         text = "Space in the apps pool consumable by applications",
                         style = MaterialTheme.typography.bodySmall,
@@ -721,8 +646,7 @@ private fun AvailableAppStorageCard(
                 ) {
                     Text(
                         text = formatBytes(availableBytes),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.headlineSmall,
                         color = barColor
                     )
                     Text(
@@ -741,63 +665,45 @@ private fun AvailableAppStorageCard(
                     color = barColor,
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "Low",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                    Text(
-                        text = "High",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-                    )
-                }
             }
         }
     }
 }
 
 @Composable
-private fun storageBarColor(availableBytes: Long): Color {
-    return when {
-        availableBytes <= 10L shl 30 -> MaterialTheme.colorScheme.error          // < ~10 GiB → red (mostly full)
-        availableBytes <= 20L shl 30 -> MaterialTheme.colorScheme.tertiary       // 10–20 GiB → amber-ish
-        else -> MaterialTheme.colorScheme.primary                                // plenty → calm/primary
-    }
-}
-
-@Composable
-private fun InfoRowItem(icon: ImageVector, label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
+private fun MaintainersSection(maintainers: List<Apps.Maintainer>) {
+    ExpressiveSection(title = "Maintainers", icon = Icons.Default.Person) {
+        ExpressiveInfoCard {
+            maintainers.forEachIndexed { index, maintainer ->
+                if (index > 0) ExpressiveDivider()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = maintainer.name,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        val contact = maintainer.email ?: maintainer.url
+                        if (!contact.isNullOrBlank()) {
+                            Text(
+                                text = contact,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -820,11 +726,11 @@ private fun AppActionSection(
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp)
+                    .height(54.dp)
             ) {
                 Icon(Icons.Default.Download, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Install Application", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                Text("Install Application", style = MaterialTheme.typography.labelLarge)
             }
         } else {
             OutlinedButton(
@@ -840,7 +746,7 @@ private fun AppActionSection(
                 ),
                 modifier = Modifier
                     .weight(1f)
-                    .height(52.dp)
+                    .height(54.dp)
             ) {
                 if (isDeleting) {
                     CircularProgressIndicator(
@@ -849,11 +755,11 @@ private fun AppActionSection(
                         strokeWidth = 2.dp
                     )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Uninstalling...", fontWeight = FontWeight.Bold)
+                    Text("Uninstalling...")
                 } else {
                     Icon(Icons.Default.DeleteOutline, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Uninstall", fontWeight = FontWeight.Bold)
+                    Text("Uninstall")
                 }
             }
 
@@ -867,11 +773,11 @@ private fun AppActionSection(
                 ),
                 modifier = Modifier
                     .weight(1.2f)
-                    .height(52.dp)
+                    .height(54.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = null)
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Install Another", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Install Another", maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -919,5 +825,30 @@ private fun FlowRow(
                 y += rowHeights[index] + verticalArrangement.spacing.roundToPx()
             }
         }
+    }
+}
+
+private fun shortVersion(raw: String): String {
+    val trimmed = raw.trim()
+    return if (trimmed.length > 6) trimmed.take(6) + "…" else trimmed
+}
+
+private fun formattedUpdateDate(raw: String): String {
+    val value = raw.toLongOrNull() ?: return raw
+    val millis = if (value < 100_000_000_000L) value * 1000 else value
+    return runCatching {
+        java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.getDefault())
+            .format(java.util.Date(millis))
+    }.getOrDefault(raw)
+}
+
+private const val APPS_POOL_REFERENCE_BYTES: Long = 1L shl 40
+
+@Composable
+private fun storageBarColor(availableBytes: Long): Color {
+    return when {
+        availableBytes <= 10L shl 30 -> MaterialTheme.colorScheme.error
+        availableBytes <= 20L shl 30 -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
     }
 }

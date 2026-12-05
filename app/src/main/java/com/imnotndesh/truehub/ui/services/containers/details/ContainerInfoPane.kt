@@ -39,7 +39,7 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 import com.imnotndesh.truehub.ui.services.containers.containerShape
 import com.imnotndesh.truehub.ui.services.containers.containerStatusIcon
@@ -90,7 +90,7 @@ fun ContainerInfoPane(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Medium
                             )
-                            ExpressiveStatusChip(
+                            ExpressiveStatusText(
                                 label = containerStatusLabel(container.status),
                                 tone = containerStatusTone(container.status),
                                 icon = containerStatusIcon(container.status)
@@ -226,13 +226,12 @@ private fun ContainerPaneHeader(
             Text(
                 text = container.name,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Spacer(Modifier.height(6.dp))
-            ExpressiveStatusChip(
+            ExpressiveStatusText(
                 label = containerStatusLabel(container.status),
                 tone = containerStatusTone(container.status),
                 icon = containerStatusIcon(container.status)

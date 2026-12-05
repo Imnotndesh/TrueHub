@@ -148,7 +148,6 @@ object EncryptedPrefs {
         }
     }
 
-    // Password storage functions
     val passPref = stringPreferencesKey(PASSWORD_PREF)
     suspend fun saveUserPass(context: Context,userPass : String){
         context.dataStore.edit {

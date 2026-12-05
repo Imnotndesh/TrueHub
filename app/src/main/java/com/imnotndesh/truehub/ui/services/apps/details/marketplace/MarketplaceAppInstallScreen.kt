@@ -11,7 +11,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,14 +54,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Folder
@@ -85,7 +86,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Switch
@@ -113,13 +113,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.data.models.Apps
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
+import com.imnotndesh.truehub.ui.components.expressive.FloatingActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarAction
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarActionEmphasis
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerSheet
 import com.imnotndesh.truehub.ui.homepage.dataset.toFullMountPath
@@ -152,16 +155,12 @@ fun MarketplaceAppInstallScreen(
         VibrationFeedback(context)
     }
 
-    // Fire-once per surfaced terminal event: clearInstallState() nulls installJobId so the
-    // effect below re-keys and re-enters; without a job-keyed guard it would re-fire.
     val terminalHapticsFired = remember { mutableStateMapOf<Int, String>() }
 
     LaunchedEffect(trackedJob) {
         val job = trackedJob ?: return@LaunchedEffect
         when (job.state.uppercase()) {
             "SUCCESS" -> {
-                // Fire BEFORE clearInstallState()/onInstallSuccess(): the latter pops the nav
-                // stack, so the haptic must start while still foreground (trigger-then-navigate).
                 if (terminalHapticsFired.put(job.jobId, "SUCCESS") == null) {
                     haptics.play(VibratorMode.SUCCESS_TICK)
                     viewModel.clearInstallState()
@@ -176,8 +175,6 @@ fun MarketplaceAppInstallScreen(
         }
     }
 
-    // Fire ERROR_ALERT exactly when the "Installation Failed" overlay first appears (null ->
-    // non-null transition), never on recomposition; re-arms naturally after a real retry.
     var previousInstallError by remember(trackedJob) { mutableStateOf(installError) }
     LaunchedEffect(installError, installJobId) {
         val errorNow = installError
@@ -198,89 +195,96 @@ fun MarketplaceAppInstallScreen(
 
     val isLoadingDetails = uiState.isLoadingCatalogDetails && uiState.catalogAppDetails == null
 
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-        ) {
-            when {
-                isLoadingDetails -> {
-                    Column(
-                        modifier = Modifier.align(Alignment.Center),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(16.dp)
-                    ) {
-                        CircularProgressIndicator()
-                        Text(
-                            "Loading configurations…",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-
-                uiState.catalogDetailsError != null && uiState.catalogAppDetails == null -> {
-                    Column(
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Warning,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(48.dp)
-                        )
-                        Text("Failed to load schema", style = MaterialTheme.typography.titleMedium)
-                        Button(onClick = { viewModel.loadCatalogAppDetails(appName, train) }) {
-                            Text("Retry")
-                        }
-                    }
-                }
-
-                uiState.catalogAppDetails != null -> {
-                    val details = uiState.catalogAppDetails!!
-                    var selectedVersionKey by rememberSaveable(details) {
-                        mutableStateOf(details.versions?.keys?.firstOrNull() ?: "")
-                    }
-                    val versionData = details.versions?.get(selectedVersionKey)
-
-                    InstallOptionsContent(
-                        details = details,
-                        versionData = versionData,
-                        versionsMap = details.versions ?: emptyMap(),
-                         selectedVersionKey = selectedVersionKey,
-                         manager = manager,
-                         onVersionSelected = { selectedVersionKey = it },
-                        onBack = onBack,
-                        onInstallAction = { targetedInstanceName, flatMapValues ->
-                            viewModel.installMarketplaceApp(
-                                context = context,
-                                appName = targetedInstanceName,
-                                catalogApp = details.name,
-                                train = train,
-                                version = selectedVersionKey,
-                                flatValues = flatMapValues,
-                                unflattenMapFunc = ::unflattenMap
+    Box(modifier = Modifier.fillMaxSize()) {
+        when {
+            isLoadingDetails -> {
+                CollapsingScreen(
+                    title = "Install Application",
+                    subtitle = appName,
+                    onBack = onBack,
+                    content = {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = 120.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            CircularProgressIndicator()
+                            Text(
+                                "Loading configurations…",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                    )
-                }
-            }
-
-            if (isInstalling || installError != null) {
-                InstallProgressView(
-                    appName = appName,
-                    progress = trackedJob?.progress ?: 0,
-                    description = trackedJob?.description,
-                    isError = installError != null,
-                    errorMessage = installError,
-                    onDismissError = { viewModel.clearInstallState() },
-                    modifier = Modifier.fillMaxSize()
+                    }
                 )
             }
+
+            uiState.catalogDetailsError != null && uiState.catalogAppDetails == null -> {
+                CollapsingScreen(
+                    title = "Install Application",
+                    subtitle = appName,
+                    onBack = onBack,
+                    content = {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(top = 120.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.size(48.dp)
+                            )
+                            Text("Failed to load schema", style = MaterialTheme.typography.titleMedium)
+                            Button(onClick = { viewModel.loadCatalogAppDetails(appName, train) }) {
+                                Text("Retry")
+                            }
+                        }
+                    }
+                )
+            }
+
+            uiState.catalogAppDetails != null -> {
+                val details = uiState.catalogAppDetails!!
+                var selectedVersionKey by rememberSaveable(details) {
+                    mutableStateOf(details.versions?.keys?.firstOrNull() ?: "")
+                }
+                val versionData = details.versions?.get(selectedVersionKey)
+
+                InstallOptionsContent(
+                    details = details,
+                    versionData = versionData,
+                    versionsMap = details.versions ?: emptyMap(),
+                     selectedVersionKey = selectedVersionKey,
+                     manager = manager,
+                     onVersionSelected = { selectedVersionKey = it },
+                    onBack = onBack,
+                    onInstallAction = { targetedInstanceName, flatMapValues ->
+                        viewModel.installMarketplaceApp(
+                            context = context,
+                            appName = targetedInstanceName,
+                            catalogApp = details.name,
+                            train = train,
+                            version = selectedVersionKey,
+                            flatValues = flatMapValues,
+                            unflattenMapFunc = ::unflattenMap
+                        )
+                    }
+                )
+            }
+        }
+
+        if (isInstalling || installError != null) {
+            InstallProgressView(
+                appName = appName,
+                progress = trackedJob?.progress ?: 0,
+                description = trackedJob?.description,
+                isError = installError != null,
+                errorMessage = installError,
+                onDismissError = { viewModel.clearInstallState() },
+                modifier = Modifier.fillMaxSize()
+            )
         }
     }
 }
@@ -317,223 +321,178 @@ private fun InstallOptionsContent(
         }
     }
 
-    // Precompute questions-by-group ONCE per schema instead of filtering per group per recomposition
     val questionsByGroup = remember(schema) {
         schema?.questions?.groupBy { it.group } ?: emptyMap()
     }
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 16.dp)
-    ) {
-        item {
-            UnifiedScreenHeader(
-                title = details.title ?: details.name,
-                onBackPressed = {
-                    onBack()
-                },
-                subtitle = "Deployment Wizard",
-                isLoading = false,
-                isRefreshing = false,
-                onDismissError = {},
+    CollapsingScreen(
+        title = "Install Application",
+        subtitle = details.title ?: details.name,
+        onBack = onBack,
+        bottomBar = {
+            FloatingActionToolbar(
+                actions = listOf(
+                    ToolbarAction(
+                        icon = Icons.Default.Close,
+                        contentDescription = "Cancel installation",
+                        onClick = onBack
+                    ),
+                    ToolbarAction(
+                        icon = Icons.Default.Download,
+                        contentDescription = "Install application",
+                        onClick = {
+                            onInstallAction(targetedAppNameInstance, formState.toMap())
+                        },
+                        enabled = targetedAppNameInstance.isNotBlank() && !requiredMissing,
+                        emphasis = ToolbarActionEmphasis.Primary
+                    )
+                )
             )
-        }
-
-        item {
-            Column(modifier = Modifier.padding(horizontal = 16.dp)) {
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = "Application Instance Name",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 6.dp)
-                )
-                OutlinedTextField(
-                    value = targetedAppNameInstance,
-                    onValueChange = { targetedAppNameInstance = it.lowercase() },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
-                    singleLine = true,
-                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, null, modifier = Modifier.size(18.dp)) },
-                    placeholder = { Text("e.g. wireguard") }
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                val categories = details.categories
-                if (!categories.isNullOrEmpty()) {
-                    InstallFlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        categories.forEach { cat ->
-                            SuggestionChip(
-                                onClick = {},
-                                label = { Text(cat.replaceFirstChar { it.uppercase() }) },
-                                colors = SuggestionChipDefaults.suggestionChipColors(
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                                    labelColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                ),
-                                border = null,
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-
-                if (versionsMap.isNotEmpty()) {
+        },
+        lazyContent = {
+            item(key = "instance") {
+                CascadeItem(index = 0) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                ) {
                     Text(
-                        text = "App Target Version",
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
+                        text = "Application Instance Name",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 6.dp)
                     )
+                    OutlinedTextField(
+                        value = targetedAppNameInstance,
+                        onValueChange = { targetedAppNameInstance = it.lowercase() },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(14.dp),
+                        singleLine = true,
+                        leadingIcon = { Icon(Icons.AutoMirrored.Filled.Label, null, modifier = Modifier.size(18.dp)) },
+                        placeholder = { Text("e.g. wireguard") }
+                    )
 
-                    var versionDropdownExpanded by remember { mutableStateOf(false) }
+                    Spacer(modifier = Modifier.height(16.dp))
 
-                    @OptIn(ExperimentalMaterial3Api::class)
-                    ExposedDropdownMenuBox(
-                        expanded = versionDropdownExpanded,
-                        onExpandedChange = { versionDropdownExpanded = !versionDropdownExpanded },
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        OutlinedTextField(
-                            value = selectedVersionKey,
-                            onValueChange = {},
-                            readOnly = true,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
-                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = versionDropdownExpanded) },
-                            colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
-                            shape = RoundedCornerShape(14.dp),
-                            singleLine = true,
-                            supportingText = versionData?.humanVersion?.let {
-                                { Text("Build Config Version: $it") }
-                            }
-                        )
-                        ExposedDropdownMenu(
-                            expanded = versionDropdownExpanded,
-                            onDismissRequest = { versionDropdownExpanded = false }
+                    val categories = details.categories
+                    if (!categories.isNullOrEmpty()) {
+                        InstallFlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth()
                         ) {
-                            versionsMap.keys.forEach { versionKey ->
-                                val currentData = versionsMap[versionKey]
-                                DropdownMenuItem(
-                                    text = {
-                                        Column {
-                                            Text(versionKey, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                                            currentData?.humanVersion?.let {
-                                                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            categories.forEach { cat ->
+                                SuggestionChip(
+                                    onClick = {},
+                                    label = { Text(cat.replaceFirstChar { it.uppercase() }) },
+                                    colors = SuggestionChipDefaults.suggestionChipColors(
+                                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                                        labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                    ),
+                                    border = null,
+                                    shape = RoundedCornerShape(12.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+
+                    if (versionsMap.isNotEmpty()) {
+                        Text(
+                            text = "App Target Version",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        )
+
+                        var versionDropdownExpanded by remember { mutableStateOf(false) }
+
+                        @OptIn(ExperimentalMaterial3Api::class)
+                        ExposedDropdownMenuBox(
+                            expanded = versionDropdownExpanded,
+                            onExpandedChange = { versionDropdownExpanded = !versionDropdownExpanded },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            OutlinedTextField(
+                                value = selectedVersionKey,
+                                onValueChange = {},
+                                readOnly = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+                                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = versionDropdownExpanded) },
+                                colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                                shape = RoundedCornerShape(14.dp),
+                                singleLine = true,
+                                supportingText = versionData?.humanVersion?.let {
+                                    { Text("Build Config Version: $it") }
+                                }
+                            )
+                            ExposedDropdownMenu(
+                                expanded = versionDropdownExpanded,
+                                onDismissRequest = { versionDropdownExpanded = false }
+                            ) {
+                                versionsMap.keys.forEach { versionKey ->
+                                    val currentData = versionsMap[versionKey]
+                                    DropdownMenuItem(
+                                        text = {
+                                            Column {
+                                                Text(versionKey, style = MaterialTheme.typography.bodyMedium)
+                                                currentData?.humanVersion?.let {
+                                                    Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
                                             }
+                                        },
+                                        onClick = {
+                                            onVersionSelected(versionKey)
+                                            versionDropdownExpanded = false
                                         }
-                                    },
-                                    onClick = {
-                                        onVersionSelected(versionKey)
-                                        versionDropdownExpanded = false
-                                    }
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(16.dp))
+                    }
+                }
+                }
+            }
+
+            if (schema?.groups != null && schema.questions != null) {
+                item(key = "setup-header") {
+                    CascadeItem(index = 1) {
+                        Text(
+                            text = "Configuration Setup",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+
+                schema.groups.forEachIndexed { groupIndex, group ->
+                    val groupQuestions = questionsByGroup[group.name] ?: emptyList()
+                    if (groupQuestions.isNotEmpty()) {
+                        item(key = group.name) {
+                            CascadeItem(index = groupIndex + 2) {
+                                SchemaGroupSection(
+                                    group = group,
+                                    questions = groupQuestions,
+                                    formState = formState,
+                                    manager = manager,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                                    flat = true
                                 )
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
                 }
             }
-        }
 
-        if (schema?.groups != null && schema.questions != null) {
-            item {
-                Text(
-                    text = "Configuration Setup",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                )
-                Spacer(Modifier.height(4.dp))
-            }
-
-            schema.groups.forEach { group ->
-                val groupQuestions = questionsByGroup[group.name] ?: emptyList()
-                if (groupQuestions.isNotEmpty()) {
-                    item(key = group.name) {
-                        SchemaGroupSection(
-                            group = group,
-                            questions = groupQuestions,
-                             formState = formState,
-                             manager = manager,
-                             modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-                        Spacer(Modifier.height(8.dp))
-                    }
-                }
-            }
         }
-
-        item {
-            Spacer(Modifier.height(8.dp))
-            InstallBottomAction(
-                title = details.title ?: details.name,
-                enabled = targetedAppNameInstance.isNotBlank() && !requiredMissing,
-                onInstall = { onInstallAction(targetedAppNameInstance, formState.toMap()) }
-            )
-        }
-    }
+    )
 }
 
-@Composable
-private fun InstallHeroHeader(title: String, onBack: () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .padding(horizontal = 16.dp, vertical = 24.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh, CircleShape)
-            ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
-                    tint = MaterialTheme.colorScheme.onSurface
-                )
-            }
-            Spacer(modifier = Modifier.width(16.dp))
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = "Deployment Wizard",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-        }
-    }
-}
-
-/**
- * Flattened representation of a (possibly nested) question tree.
- * Dict children are flattened into this same list instead of being
- * rendered as nested Column/background wrappers, so we never get
- * subsections-within-subsections. `depth` is capped at 1 so visual
- * indent stays flat regardless of actual schema nesting depth.
- */
 private data class FlatQuestion(
     val question: Apps.SchemaQuestion,
     val path: String,
@@ -568,19 +527,28 @@ internal fun SchemaGroupSection(
     questions: List<Apps.SchemaQuestion>,
     formState: MutableMap<String, Any?>,
     manager: TrueNASApiManager? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    flat: Boolean = false
 ) {
     var expanded by remember { mutableStateOf(true) }
 
     val flatQuestions = remember(questions) { flattenQuestions(questions) }
 
-    Column(
-        modifier = modifier
+    val containerModifier = if (flat) {
+        modifier.fillMaxWidth()
+    } else {
+        modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clip(RoundedCornerShape(20.dp))
+            .background(MaterialTheme.colorScheme.surface)
+            .border(
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+                RoundedCornerShape(20.dp)
+            )
             .padding(16.dp)
-    ) {
+    }
+
+    Column(modifier = containerModifier) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -590,8 +558,7 @@ internal fun SchemaGroupSection(
                 Text(
                     group.name,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 group.description?.let {
                     val stripped = it.replace(Regex("<[^>]+>"), " ").trim()
@@ -613,7 +580,7 @@ internal fun SchemaGroupSection(
             enter = expandVertically(),
             exit = shrinkVertically()
         ) {
-            Column(modifier = Modifier.padding(top = 12.dp)) {
+            Column(modifier = Modifier.padding(top = if (flat) 4.dp else 12.dp)) {
                 flatQuestions.forEachIndexed { idx, fq ->
                     val indent = (fq.depth * 12).dp
 
@@ -621,8 +588,7 @@ internal fun SchemaGroupSection(
                         Text(
                             text = fq.question.label?.ifBlank { fq.question.variable } ?: fq.question.variable,
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.tertiary,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(start = indent, top = if (idx == 0) 0.dp else 8.dp, bottom = 2.dp)
                         )
                     } else {
@@ -648,10 +614,6 @@ internal fun SchemaGroupSection(
     }
 }
 
-/**
- * Renders a single leaf question (never recurses into dict). Dict recursion
- * is handled structurally by flattenQuestions() before this is ever called.
- */
 @Composable
 private fun LeafQuestionField(
     question: Apps.SchemaQuestion,
@@ -756,9 +718,6 @@ private fun EnumPickerField(
     )
 
     if (showSheet) {
-        // derivedStateOf avoids recomputing the filtered list unless
-        // `search` actually changes its resulting output, and avoids
-        // recomposing the whole sheet on unrelated state churn.
         val filtered by remember {
             derivedStateOf {
                 schema.enum?.filter {
@@ -774,7 +733,6 @@ private fun EnumPickerField(
                 Text(
                     "Select Option",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
                 OutlinedTextField(
@@ -929,23 +887,6 @@ private fun DefaultField(type: String?, path: String, formState: MutableMap<Stri
         shape = RoundedCornerShape(12.dp),
         placeholder = { Text("($type) raw syntax entry...") }
     )
-}
-
-@Composable
-private fun InstallBottomAction(title: String, enabled: Boolean = true, onInstall: () -> Unit) {
-    Button(
-        onClick = onInstall,
-        enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
-            .height(52.dp)
-    ) {
-        Icon(Icons.Default.Download, null)
-        Spacer(Modifier.width(8.dp))
-        Text("Deploy instance: $title", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
-    }
 }
 
 private fun flattenDefaults(source: Map<String, Any?>, target: MutableMap<String, Any?>, prefix: String = "") {
@@ -1106,7 +1047,6 @@ private fun InstallProgressView(
                 Text(
                     text = if (state == "error") "Installation Failed" else "Deploying $appName",
                     style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     color = if (state == "error")
                         MaterialTheme.colorScheme.error
@@ -1144,7 +1084,7 @@ private fun InstallProgressView(
                     .fillMaxWidth()
                     .height(50.dp)
             ) {
-                Text("Dismiss", fontWeight = FontWeight.Bold)
+                Text("Dismiss")
             }
         }
     }

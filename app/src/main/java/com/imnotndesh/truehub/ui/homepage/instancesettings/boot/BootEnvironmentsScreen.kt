@@ -1,24 +1,18 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.boot
-import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
-import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
-import androidx.compose.runtime.saveable.rememberSaveable
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -47,28 +41,26 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
-import com.imnotndesh.truehub.ui.components.ExpressiveFAB
+import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
+import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
-import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FloatingActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarAction
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarActionEmphasis
 
-/**
- * Lists all boot environments on the system. Each entry can be activated, kept (protected
- * from auto-deletion), cloned, or destroyed. A FAB allows cloning (creating a new BE from
- * an existing source).
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BootEnvironmentsScreen(
@@ -98,93 +90,91 @@ fun BootEnvironmentsScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Boot Environments",
-                subtitle = "${uiState.environments.size} environments",
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = uiState.error,
-                onDismissError = { vm.clearError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
     ) { innerPadding ->
         ListDetailLayout(
             showDetail = showDetail,
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             list = {
                 Box(modifier = Modifier.fillMaxSize()) {
-        when {
-            uiState.isLoading && uiState.environments.isEmpty() ->
-                LoadingScreen("Loading boot environments...")
-            uiState.environments.isEmpty() ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                        .padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        "No boot environments found.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(Modifier.width(0.dp))
-                    Spacer(Modifier.size(16.dp))
-                    OutlinedButton(onClick = { vm.refresh() }) {
-                        Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Retry")
-                    }
-                }
-            else ->
-                PullToRefreshContent(
-                    isRefreshing = uiState.isRefreshing,
-                    onRefresh = { vm.refresh() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
-                ) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(horizontal = 16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                    item {
-                        ExpressiveSection(title = "Environments", icon = Icons.Default.PowerSettingsNew) {
-                            IconButton(onClick = { vm.refresh() }, modifier = Modifier.align(Alignment.End)) {
-                                Icon(Icons.Default.Refresh, contentDescription = "Refresh")
+                    CollapsingScreen(
+                        title = "Boot Environments",
+                        subtitle = "${uiState.environments.size} environments",
+                        onBack = onNavigateBack,
+                        error = uiState.error,
+                        onDismissError = { vm.clearError() },
+                        onRefresh = { vm.refresh() },
+                        refreshing = uiState.isRefreshing,
+                        bottomBar = {
+                            FloatingActionToolbar(
+                                listOf(
+                                    ToolbarAction(
+                                        icon = Icons.Default.Refresh,
+                                        contentDescription = "Refresh",
+                                        onClick = { vm.refresh() }
+                                    ),
+                                    ToolbarAction(
+                                        icon = Icons.Default.Add,
+                                        contentDescription = "Clone environment",
+                                        onClick = {
+                                            cloneSourceId = uiState.environments.firstOrNull()?.id
+                                        },
+                                        enabled = uiState.environments.isNotEmpty() && !uiState.isActing,
+                                        emphasis = ToolbarActionEmphasis.Primary
+                                    )
+                                )
+                            )
+                        },
+                        lazyContent = {
+                            item {
+                                Box(Modifier.padding(horizontal = 20.dp)) {
+                                    ExpressiveSection(
+                                        title = "Environments",
+                                        icon = Icons.Default.PowerSettingsNew
+                                    ) {}
+                                }
+                            }
+                            when {
+                                uiState.isLoading && uiState.environments.isEmpty() -> item {
+                                    Box(Modifier.fillParentMaxHeight(0.6f)) {
+                                        LoadingScreen("Loading boot environments...")
+                                    }
+                                }
+                                uiState.environments.isEmpty() -> item {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(32.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.Center
+                                    ) {
+                                        Text(
+                                            "No boot environments found.",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Spacer(Modifier.size(16.dp))
+                                        OutlinedButton(onClick = { vm.refresh() }) {
+                                            Icon(Icons.Default.Refresh, null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Retry")
+                                        }
+                                    }
+                                }
+                                else -> items(uiState.environments, key = { it.id ?: it.created ?: it.hashCode() }) { env ->
+                                    Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                                        BootEnvironmentCard(
+                                            env = env,
+                                            isActing = uiState.isActing,
+                                            onClick = { onNavigateToDetail(env.id.orEmpty()) },
+                                            onActivate = { vm.activate(env.id.orEmpty()) },
+                                            onKeepChange = { value -> vm.keep(env.id.orEmpty(), value) },
+                                            onClone = { cloneSourceId = env.id },
+                                            onDestroy = { destroyTargetId = env.id }
+                                        )
+                                    }
+                                }
                             }
                         }
-                    }
-                    items(uiState.environments, key = { it.id ?: it.created ?: it.hashCode() }) { env ->
-                        BootEnvironmentCard(
-                            env = env,
-                            isActing = uiState.isActing,
-                            onClick = { onNavigateToDetail(env.id.orEmpty()) },
-                            onActivate = { vm.activate(env.id.orEmpty()) },
-                            onKeepChange = { value -> vm.keep(env.id.orEmpty(), value) },
-                            onClone = { cloneSourceId = env.id },
-                            onDestroy = { destroyTargetId = env.id }
-                        )
-                    }
-                    item { Spacer(Modifier.size(88.dp)) }
-                }
-                    }
-        }
-                    ExpressiveFAB(
-                        onClick = { cloneSourceId = uiState.environments.firstOrNull()?.id },
-                        icon = Icons.Default.Add,
-                        text = "Clone",
-                        visible = uiState.environments.isNotEmpty(),
-                        initiallyExpanded = true,
-                        expandedDurationMillis = 2500,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
                     )
                 }
             },
@@ -245,46 +235,26 @@ private fun BootEnvironmentCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isActive)
-                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-            else MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surface
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isActive) 2.dp else 1.dp)
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (isActive) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isActive) {
-                        Icon(
-                            Icons.Default.CheckCircle,
-                            contentDescription = "Active",
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    } else {
-                        Icon(
-                            Icons.Default.PowerSettingsNew,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
+                Icon(
+                    imageVector = if (isActive) Icons.Default.CheckCircle else Icons.Default.PowerSettingsNew,
+                    contentDescription = if (isActive) "Active" else null,
+                    tint = if (isActive) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = env.id ?: "Unknown",
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
+                        fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -301,7 +271,6 @@ private fun BootEnvironmentCard(
                     Text(
                         text = "RUNNING",
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -315,7 +284,7 @@ private fun BootEnvironmentCard(
                 OutlinedButton(
                     enabled = !isActing && !isActive && env.canActivate == true,
                     onClick = onActivate,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 ) { Text("Activate") }
 
                 Row(

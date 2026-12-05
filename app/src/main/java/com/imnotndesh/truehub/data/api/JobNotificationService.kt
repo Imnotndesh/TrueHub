@@ -17,8 +17,6 @@ import com.imnotndesh.truehub.data.workers.CancelJobReceiver
 class JobNotificationService : Service() {
 
     private companion object {
-        // Reuse the same channel identities as AlertsWorker so users get one consistent
-        // two-channel split (System vs Informational) across the whole app.
         const val CHANNEL_SYSTEM = "truehub_system_channel"
         const val CHANNEL_INFORMATIONAL = "truehub_informational_channel"
 
@@ -57,9 +55,6 @@ class JobNotificationService : Service() {
             handler.removeCallbacksAndMessages(jobId)
 
             if (isDone) {
-                // Job finished: build a distinct, non-ongoing completion notification and
-                // demote it out of the foreground/live state so it visibly shows "Done"
-                // instead of vanishing abruptly.
                 val doneNotification = buildJobNotification(
                     jobId, type, appName, progress, statusText, isDone, serverId, accountId
                 )
@@ -128,8 +123,6 @@ class JobNotificationService : Service() {
                     .setProgress(if (isDone) 100 else progress)
             )
 
-        // For system updates, make the live-update card tappable to open the update
-        // screen in-app (SPECIFICALLY for SYSTEM_UPDATE jobs).
         if (type.equals("SYSTEM_UPDATE", ignoreCase = true)) {
             val openUpdateIntent = Intent(this, MainActivity::class.java).apply {
                 action = "com.imnotndesh.truehub.OPEN_SYSTEM_UPDATE"
@@ -144,14 +137,10 @@ class JobNotificationService : Service() {
             builder.setContentIntent(contentPendingIntent)
         }
 
-        // Request OS promotion as a Live Update (Android 15+ / API 35+). This is a no-op
-        // on older platforms and only applies while the job is still in progress.
         if (!isDone) {
             builder.setRequestPromotedOngoing(true)
             builder.setShortCriticalText("$progress%")
         } else {
-            // For the completed (non-promoted) notification, show the full-size launcher
-            // icon so the app branding reads clearly in the expanded notification.
             builder.setLargeIcon(
                 android.graphics.BitmapFactory.decodeResource(resources, com.imnotndesh.truehub.R.mipmap.ic_launcher)
             )

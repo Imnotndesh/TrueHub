@@ -81,7 +81,7 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButto
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
@@ -270,26 +270,16 @@ fun VmInfoScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Devices,
                                     title = "Devices",
-                                    subtitle = "Disks, NICs, display and passthrough",
                                     onClick = onManageDevices
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Edit,
                                     title = "Edit configuration",
-                                    subtitle = "CPU, memory, boot and behaviour",
                                     onClick = onEdit
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Monitor,
                                     title = "Open console",
-                                    subtitle = when {
-                                        !vm.status.state.equals("running", ignoreCase = true) ->
-                                            "Start the VM to use the console"
-                                        !vm.display_available ->
-                                            "No display device configured"
-                                        else ->
-                                            "Connect to the VM display in-app"
-                                    },
                                     onClick = onOpenConsole,
                                     enabled = vm.status.state.equals("running", ignoreCase = true) &&
                                         vm.display_available && operation == null
@@ -297,14 +287,12 @@ fun VmInfoScreen(
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.ContentCopy,
                                     title = "Clone VM",
-                                    subtitle = "Create a copy of this virtual machine",
                                     onClick = { showCloneDialog = true },
                                     enabled = operation == null
                                 )
                                 ExpressiveEntryCard(
                                     icon = Icons.Default.Upload,
                                     title = "Export boot image",
-                                    subtitle = "Export a disk volume to a disk image file",
                                     onClick = { showExportSheet = true },
                                     enabled = operation == null
                                 )
@@ -349,7 +337,6 @@ private fun VmHeroCard(
     val state = vm.status.state.lowercase()
     DetailHeroCard(
         title = vm.name,
-        subtitle = vm.description,
         leading = {
             ExpressiveShapeBox(
                 shape = vmShape(),
@@ -365,7 +352,7 @@ private fun VmHeroCard(
             }
         },
         badge = {
-            ExpressiveStatusChip(
+            ExpressiveStatusText(
                 label = vmStatusLabel(vm.status.state),
                 tone = vmStatusTone(vm.status.state),
                 icon = vmStatusIcon(vm.status.state)
@@ -469,7 +456,7 @@ private fun VmDangerZone(
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Delete Virtual Machine", fontWeight = FontWeight.Bold)
+                    Text("Delete Virtual Machine")
                 }
             }
         }
@@ -719,8 +706,7 @@ private fun VmExportImageSheet(
         ) {
             Text(
                 text = "Export boot image",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.headlineSmall
             )
             ExpressiveChoiceField(
                 label = "Format",

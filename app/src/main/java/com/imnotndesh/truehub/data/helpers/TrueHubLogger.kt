@@ -2,25 +2,14 @@ package com.imnotndesh.truehub.data.helpers
 
 import android.content.Context
 
-/**
- * Public logging facade retained for compatibility with all existing call sites.
- *
- * Under the hood it delegates to [InternalLogger], which records into a bounded
- * in-memory ring buffer and (optionally) a rotating local file. The enable flag is now
- * a real, persisted toggle (see [LoggingPrefs] and the "App Logging" settings entry)
- * instead of the previous ad-hoc `enableDebugLogging` constant.
- */
 object TrueHubLogger {
 
-    /** Legacy mutable flag kept for source compatibility; read is overridden by [InternalLogger]. */
     var isLoggingEnabled: Boolean
         get() = InternalLogger.isLoggingEnabled()
-        set(value) { /* no-op writes; use LoggingPrefs/InternalLogger */ }
+        set(value) { }
 
-    /** Initialise the backing logger with an app Context (call early, e.g. Application.onCreate). */
     fun initialize(context: Context) = InternalLogger.initialize(context)
 
-    /** Persist + apply the logging enable/disable toggle. */
     fun setLoggingEnabled(context: Context, enabled: Boolean) =
         InternalLogger.setLoggingEnabled(context, enabled)
 

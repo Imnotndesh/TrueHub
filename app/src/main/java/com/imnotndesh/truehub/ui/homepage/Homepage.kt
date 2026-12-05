@@ -1,18 +1,19 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.imnotndesh.truehub.ui.homepage
 
-// import com.imnotndesh.truehub.ui.components.HalfCircleGauge
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,24 +23,20 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Computer
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.FolderShared
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.Tune
@@ -47,17 +44,18 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ProgressIndicatorDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -67,31 +65,34 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.imnotndesh.truehub.ui.components.expressive.StatusTone
-import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Shares
 import com.imnotndesh.truehub.data.models.System
-import com.imnotndesh.truehub.ui.background.ExpressiveScreenBackground
+import com.imnotndesh.truehub.ui.alerts.AlertsBellButton
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
+import com.imnotndesh.truehub.ui.components.expressive.StatusTone
+import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
 import com.imnotndesh.truehub.ui.homepage.details.MetricType
 import com.imnotndesh.truehub.ui.homepage.details.ShareType
 import com.imnotndesh.truehub.ui.services.apps.details.appdetails.AppDataHolder
-import com.imnotndesh.truehub.ui.utils.AdaptiveLayoutHelper
-import java.text.DecimalFormat
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     manager: TrueNASApiManager,
@@ -112,22 +113,33 @@ fun HomeScreen(
     var showShutdownDialog by remember { mutableStateOf(false) }
     val isRefreshing = (uiState as? HomeUiState.Success)?.isRefreshing ?: false
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
-            title = "Dashboard",
-            subtitle = "Welcome back",
-            isLoading = uiState is HomeUiState.Loading,
-            isRefreshing = false,
-            error = null,
-            onDismissError = { viewModel.refresh() },
-            manager = manager,
-            onNavigateToSettings = onNavigateToSettings,
-            onShutdownInvoke = { showShutdownDialog = true },
-        )
-        PullToRefreshBox(
-            isRefreshing = isRefreshing,
-            onRefresh = { viewModel.refresh() }
-        ) {
+    CollapsingScreen(
+        title = "Dashboard",
+        subtitle = "Welcome back",
+        onBack = {},
+        showBack = false,
+        headerTrailing = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AlertsBellButton(manager)
+                ExpressiveIconButton(
+                    onClick = onNavigateToSettings,
+                    icon = Icons.Default.Settings,
+                    contentDescription = "Settings"
+                )
+                ExpressiveIconButton(
+                    onClick = { showShutdownDialog = true },
+                    icon = Icons.Default.PowerSettingsNew,
+                    contentDescription = "Power",
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        },
+        onRefresh = { viewModel.refresh() },
+        refreshing = isRefreshing,
+        content = {
             when (val state = uiState) {
                 is HomeUiState.Loading -> {
                     HomeSkeleton()
@@ -140,15 +152,11 @@ fun HomeScreen(
                 )
                 is HomeUiState.Success -> HomeContent(
                     state = state,
-                    onRefresh = { viewModel.refresh() },
-                    onShutdown = { reason -> viewModel.shutdownSystem(reason) },
                     isConnectedStatus = isConnected,
-                    // loadAveragesState = loadAveragesState,
                     onPoolClick = onPoolClick,
-                    onDiskClick = { onDisksClick() },
                     onNavigateToShareInfo = onNavigateToShareInfo,
                     onCreateShare = onCreateShare,
-                    onNavigateToPerformance = {metricType ->
+                    onNavigateToPerformance = { metricType ->
                         onNavigateToPerformance(metricType)
                     },
                     onUpdateClick = {
@@ -159,7 +167,7 @@ fun HomeScreen(
                 )
             }
         }
-    }
+    )
     if (showShutdownDialog) {
         ShutdownDialog(
             onShutdown = { reason ->
@@ -209,8 +217,7 @@ private fun ErrorScreen(
                 Text(
                     text = "Connection Failed",
                     style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    fontWeight = FontWeight.Bold
+                    color = MaterialTheme.colorScheme.onErrorContainer
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
@@ -243,34 +250,25 @@ private fun ErrorScreen(
 private fun HomeContent(
     isConnectedStatus: Boolean,
     state: HomeUiState.Success,
-    // loadAveragesState: LoadAveragesState,
-    onRefresh: () -> Unit,
     onPoolClick: (System.Pool) -> Unit,
-    onShutdown: (String) -> Unit,
     onInstanceConfigClick: () -> Unit = {},
     onSystemInfoClick: () -> Unit = {},
-    onDiskClick: () -> Unit,
     onNavigateToShareInfo: (ShareType) -> Unit,
     onCreateShare: () -> Unit,
     onNavigateToPerformance: (MetricType) -> Unit,
     onUpdateClick: () -> Unit
 ) {
-
-    val isAdaptiveLayout = AdaptiveLayoutHelper.isExpandedLayout()
-    val columnCount = AdaptiveLayoutHelper.getColumnCount()
-
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 12.dp, vertical = 8.dp)
-            .padding(bottom = floatingNavBottomClearance())
+            .fillMaxWidth()
+            .padding(bottom = floatingNavBottomClearance()),
+        verticalArrangement = Arrangement.spacedBy(24.dp)
     ) {
-        SystemOverviewCard(
+        CascadeItem(index = 0) {
+        SystemOverview(
             isConnectedStatus = isConnectedStatus,
             systemInfo = state.systemInfo,
             systemVersionShort = state.systemVersionShort,
-            modifier = Modifier.padding(bottom = 16.dp),
             systemUpdateVersions = state.systemUpdateVersions,
             onUpdateClick = onUpdateClick,
             onPerformanceClick = {
@@ -283,113 +281,34 @@ private fun HomeContent(
             onInstanceConfigClick = onInstanceConfigClick,
             onSystemInfoClick = onSystemInfoClick
         )
+        }
 
-        if (isAdaptiveLayout) {
-            AdaptiveGridLayout(
-                columnCount = columnCount,
-                state = state,
-                // loadAveragesState = loadAveragesState,
-                // onCpuClick = { AppDataHolder.cpuData = state.cpuData; onNavigateToPerformance(MetricType.CPU) },
-                // onMemoryClick = { AppDataHolder.memoryData = state.memoryData;onNavigateToPerformance(MetricType.MEMORY) },
-                // onLoadClick = { onNavigateToPerformance(MetricType.ALL)},
-                // onTempClick = {AppDataHolder.temperatureData = state.temperatureData; onNavigateToPerformance(MetricType.TEMPERATURE)},
-                onDiskClick = { AppDataHolder.disks = state.diskDetails; onDiskClick() },
-                onPoolClick = onPoolClick,
-                onCreateShare = onCreateShare,
-                onSmbShareClick = { share -> onNavigateToShareInfo(ShareType.Smb(share)) },
-                onNfsShareClick = { share -> onNavigateToShareInfo(ShareType.Nfs(share)) }
-            )
-        } else {
-            // LoadAveragesGrid commented out
-            // LoadAveragesGrid(
-            //     loadAveragesState = loadAveragesState,
-            //     modifier = Modifier.padding(bottom = 16.dp),
-            //     onCpuClick = { AppDataHolder.cpuData = state.cpuData;onNavigateToPerformance(MetricType.CPU) },
-            //     onMemoryClick = {AppDataHolder.memoryData = state.memoryData; onNavigateToPerformance(MetricType.MEMORY) },
-            //     onTempClick = { AppDataHolder.temperatureData = state.temperatureData;onNavigateToPerformance(MetricType.TEMPERATURE) }
-            // )
+        CascadeItem(index = 1) {
+        StorageSection(pools = state.poolDetails, onPoolClick = onPoolClick)
+        }
 
-            if (state.poolDetails.isNotEmpty()) {
-                state.poolDetails.forEach { pool ->
-                    StorageCard(pool = pool, modifier = Modifier.padding(bottom = 16.dp), onClick = { onPoolClick(pool) })
-                }
-            } else {
-                NoStorageCard(modifier = Modifier.padding(bottom = 16.dp))
-            }
+        CascadeItem(index = 2) {
+        SmbSharesSection(
+            smbShares = state.smbShares,
+            onCreateShare = onCreateShare,
+            onShareClick = { share -> onNavigateToShareInfo(ShareType.Smb(share)) }
+        )
+        }
 
-            SharesCard(
-                smbShares = state.smbShares,
-                nfsShares = state.nfsShares,
-                onCreateShare = onCreateShare,
-                onSmbShareClick = { share -> onNavigateToShareInfo(ShareType.Smb(share)) },
-                onNfsShareClick = { share -> onNavigateToShareInfo(ShareType.Nfs(share)) }
-            )
+        CascadeItem(index = 3) {
+        NfsSharesSection(
+            nfsShares = state.nfsShares,
+            onCreateShare = onCreateShare,
+            onShareClick = { share -> onNavigateToShareInfo(ShareType.Nfs(share)) }
+        )
         }
     }
 }
 
 @Composable
-private fun AdaptiveGridLayout(
-    columnCount: Int,
-    state: HomeUiState.Success,
-    // loadAveragesState: LoadAveragesState,
-    // onCpuClick: () -> Unit,
-    // onMemoryClick: () -> Unit,
-    // onLoadClick: () -> Unit,
-    // onTempClick: () -> Unit,
-    onDiskClick: () -> Unit,
-    onPoolClick: (System.Pool) -> Unit,
-    onCreateShare: () -> Unit,
-    onSmbShareClick: (Shares.SmbShare) -> Unit,
-    onNfsShareClick: (Shares.NfsShare) -> Unit
-) {
-    val spacing = AdaptiveLayoutHelper.getHorizontalSpacing()
-
-    val sections = buildList {
-        // add(SectionItem.LoadAverages(loadAveragesState, onCpuClick, onMemoryClick, onLoadClick, onTempClick))
-        if (state.poolDetails.isNotEmpty()) {
-            state.poolDetails.forEach { pool -> add(SectionItem.StoragePool(pool, onPoolClick)) }
-        } else {
-            add(SectionItem.NoStorage)
-        }
-        add(SectionItem.Shares(state.smbShares, state.nfsShares, onCreateShare, onSmbShareClick, onNfsShareClick))
-    }
-
-    FlowRow(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(spacing.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        maxItemsInEachRow = columnCount
-    ) {
-        sections.forEach { section ->
-            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                when (section) {
-                    // is SectionItem.LoadAverages -> LoadAveragesGrid(
-                    //     loadAveragesState = section.state,
-                    //     onCpuClick = section.onCpuClick,
-                    //     onMemoryClick = section.onMemoryClick,
-                    //     onTempClick = section.onTempClick
-                    // )
-                    is SectionItem.StoragePool -> StorageCard(pool = section.pool, onClick = { section.onPoolClick(section.pool) })
-                    is SectionItem.NoStorage -> NoStorageCard()
-                    is SectionItem.Shares -> SharesCard(
-                        smbShares = section.smbShares,
-                        nfsShares = section.nfsShares,
-                        onCreateShare = section.onCreateShare,
-                        onSmbShareClick = section.onSmbShareClick,
-                        onNfsShareClick = section.onNfsShareClick
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SystemOverviewCard(
+private fun SystemOverview(
     isConnectedStatus: Boolean,
     systemInfo: System.SystemInfo,
-    modifier: Modifier = Modifier,
     systemVersionShort: String? = null,
     systemUpdateVersions: List<System.UpdateAvailableVersionsResponse> = emptyList(),
     onUpdateClick: () -> Unit = {},
@@ -397,156 +316,130 @@ private fun SystemOverviewCard(
     onInstanceConfigClick: () -> Unit = {},
     onSystemInfoClick: () -> Unit = {}
 ) {
-    val statusColor = if (isConnectedStatus) {
-        StatusTone.POSITIVE.color()
-    } else {
-        StatusTone.WARNING.color()
-    }
-
-    val glassContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f)
-    val glassBorderBrush = remember {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.White.copy(alpha = 0.3f),
-                Color.White.copy(alpha = 0.05f)
-            )
-        )
-    }
-
-    val themeAdaptiveBorderBrush = Brush.linearGradient(
-        colors = listOf(
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.03f)
-        )
-    )
-
-    ExpressiveScreenBackground {
-        Card(
-            modifier = modifier
-                .fillMaxWidth()
-                .padding(horizontal = 4.dp)
-                .border(
-                    width = 1.dp,
-                    brush = themeAdaptiveBorderBrush,
-                    shape = RoundedCornerShape(24.dp)
-                ),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = glassContainerColor
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(modifier = Modifier.padding(20.dp)) {
-
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .clip(RoundedCornerShape(20.dp))
-                                // Making the icon box also slightly transparent for a cohesive look
-                                .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Computer, null,
-                                modifier = Modifier.size(36.dp),
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(20.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                systemInfo.hostname,
-                                style = MaterialTheme.typography.headlineSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(
-                                systemVersionShort ?: systemInfo.version,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                "Uptime: ${systemInfo.uptime.toShortUptime()}",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-
-
-                    Surface(
-                        color = statusColor,
-                        shape = CircleShape,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .size(10.dp)
-                    ) {}
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Pills: Update (conditional) → Performance → Instance Settings → System Information
-                // Scrollable to support future additions
-                LazyRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    contentPadding = PaddingValues(horizontal = 0.dp)
-                ) {
-                    // Update pill — only when updates are available, shown first
-                    if (systemUpdateVersions.isNotEmpty()) {
-                        item {
-                            PillChip(
-                                onClick = onUpdateClick,
-                                icon = Icons.Filled.SystemUpdateAlt,
-                                label = "Update (${systemUpdateVersions.size})",
-                                tint = StatusTone.WARNING.color()
-                            )
-                        }
-                    }
-
-                    // Performance Overview
-                    item {
-                        PillChip(
-                            onClick = onPerformanceClick,
-                            icon = Icons.Filled.Memory,
-                            label = "Performance",
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-
-                    // Instance Settings
-                    item {
-                        PillChip(
-                            onClick = onInstanceConfigClick,
-                            icon = Icons.Filled.Tune,
-                            label = "Instance Settings"
-                        )
-                    }
-
-                    // System Information
-                    item {
-                        PillChip(
-                            onClick = onSystemInfoClick,
-                            icon = Icons.Filled.Info,
-                            label = "System Information"
-                        )
-                    }
-                }
+            ExpressiveShapeBox(
+                shape = MaterialShapes.Cookie4Sided,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                modifier = Modifier.size(64.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Dns,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    systemInfo.hostname,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = buildString {
+                        append(systemVersionShort ?: systemInfo.version)
+                        append("  \u00b7  Up ")
+                        append(systemInfo.uptime.toShortUptime())
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                ExpressiveStatusText(
+                    label = if (isConnectedStatus) "Connected" else "Disconnected",
+                    tone = if (isConnectedStatus) StatusTone.POSITIVE else StatusTone.NEGATIVE
+                )
             }
         }
+
+        val actions = listOf(
+            DashboardAction(
+                icon = Icons.Filled.SystemUpdateAlt,
+                label = if (systemUpdateVersions.isNotEmpty()) {
+                    "Update (${systemUpdateVersions.size})"
+                } else {
+                    "Updates"
+                },
+                onClick = onUpdateClick
+            ),
+            DashboardAction(Icons.Filled.Memory, "Performance", onPerformanceClick),
+            DashboardAction(Icons.Filled.Tune, "Instance", onInstanceConfigClick),
+            DashboardAction(Icons.Filled.Info, "System", onSystemInfoClick)
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            actions.forEach { action ->
+                DashboardActionSegment(
+                    action = action,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+        }
+    }
+}
+
+private data class DashboardAction(
+    val icon: ImageVector,
+    val label: String,
+    val onClick: () -> Unit
+)
+
+@Composable
+private fun DashboardActionSegment(
+    action: DashboardAction,
+    modifier: Modifier = Modifier
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) 0.92f else 1f,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec<Float>(),
+        label = "dashboardActionScale"
+    )
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = action.onClick
+            )
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Icon(
+            imageVector = action.icon,
+            contentDescription = null,
+            modifier = Modifier
+                .size(20.dp)
+                .scale(scale),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Text(
+            text = action.label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -564,273 +457,284 @@ fun String.toShortUptime(): String {
     }
 }
 
-/*
 @Composable
-private fun LoadAveragesGrid(
-    loadAveragesState: LoadAveragesState,
+private fun DashboardSectionHeader(
+    title: String,
     modifier: Modifier = Modifier,
-    onCpuClick: () -> Unit,
-    onMemoryClick: () -> Unit,
-    onTempClick: () -> Unit
+    count: Int? = null,
+    trailing: (@Composable () -> Unit)? = null
 ) {
-    Column(modifier = modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(
-            text = "System Metrics",
+            text = title,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp)
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
+        if (count != null) {
+            Text(
+                text = "$count",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        trailing?.invoke()
+    }
+}
 
-        Card(
-            shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            when (loadAveragesState) {
-                is LoadAveragesState.Loading -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(24.dp),
-                            strokeWidth = 2.5.dp
-                        )
-                    }
-                }
-                is LoadAveragesState.Success -> {
-                    val cpuVal = loadAveragesState.cpuAverage
-                    val memVal = loadAveragesState.memoryAverage
-                    val tempVal = loadAveragesState.tempAverage
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp, vertical = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        HalfCircleGauge(
-                            progress = cpuVal?.let { (it / 100.0).toFloat() } ?: 0f,
-                            valueText = cpuVal?.let { "${DecimalFormat("#.#").format(it)}%" } ?: "N/A",
-                            label = "CPU",
-                            icon = Icons.Default.Memory,
-                            gaugeColor = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.weight(1f),
-                            onClick = onCpuClick
-                        )
-
-                        HalfCircleGauge(
-                            progress = memVal?.let { (it / 100.0).toFloat() } ?: 0f,
-                            valueText = memVal?.let { "${DecimalFormat("#.#").format(it)}%" } ?: "N/A",
-                            label = "Memory",
-                            icon = Icons.Default.Memory,
-                            gaugeColor = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.weight(1f),
-                            onClick = onMemoryClick
-                        )
-
-                        HalfCircleGauge(
-                            progress = tempVal?.let { (it / 100.0).toFloat() } ?: 0f,
-                            valueText = tempVal?.let { "${DecimalFormat("#.#").format(it)}°C" } ?: "N/A",
-                            label = "Temperature",
-                            icon = Icons.Default.Thermostat,
-                            gaugeColor = if ((tempVal ?: 0.0) > 75.0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.weight(1f),
-                            onClick = onTempClick
-                        )
-                    }
-                }
-                is LoadAveragesState.Error -> {
-                    Row(
-                        modifier = Modifier.padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Error,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error
-                        )
-                        Text(
-                            text = "Failed to load metrics",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
+@Composable
+private fun StorageSection(pools: List<System.Pool>, onPoolClick: (System.Pool) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DashboardSectionHeader(title = "Storage")
+        if (pools.isEmpty()) {
+            EmptyStorageState()
+        } else {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                ),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
+                ) {
+                    pools.forEachIndexed { index, pool ->
+                        if (index > 0) {
+                            HorizontalDivider(
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
+                        }
+                        PoolRow(pool = pool, onClick = { onPoolClick(pool) })
                     }
                 }
             }
         }
     }
 }
-*/
 
 @Composable
-private fun StorageCard(modifier: Modifier = Modifier, pool: System.Pool, onClick: () -> Unit) {
-    fun formatBytes(bytes: Long): String {
-        val units = arrayOf("B", "KB", "MB", "GB", "TB")
-        var size = bytes.toDouble()
-        var unitIndex = 0
-        while (size >= 1024 && unitIndex < units.size - 1) { size /= 1024.0; unitIndex++ }
-        return "${DecimalFormat("#.#").format(size)} ${units[unitIndex]}"
+private fun PoolRow(pool: System.Pool, onClick: () -> Unit) {
+    val statusColor = when {
+        !pool.healthy -> MaterialTheme.colorScheme.error
+        pool.warning -> StatusTone.WARNING.color()
+        else -> StatusTone.POSITIVE.color()
+    }
+    val statusText = when {
+        !pool.healthy -> "Error"
+        pool.warning -> "Warning"
+        else -> "Healthy"
     }
 
-    Card(onClick = onClick, shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Column {
-                    Text("Storage Pool", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
-                    Text(pool.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                }
-                val isHealthy = pool.healthy
-                val hasWarning = pool.warning
-                val statusColor = when {
-                    !isHealthy -> MaterialTheme.colorScheme.error
-                    hasWarning -> StatusTone.WARNING.color()
-                    else -> StatusTone.POSITIVE.color()
-                }
-                Surface(color = statusColor.copy(alpha = 0.12f), shape = RoundedCornerShape(100.dp)) {
-                    val statusText = when {
-                        !isHealthy -> "Error"
-                        hasWarning -> "Warning"
-                        else -> "Healthy"
-                    }
-                    Text(statusText, style = MaterialTheme.typography.labelMedium, color = statusColor, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-                }
-            }
-            Spacer(modifier = Modifier.height(24.dp))
+    val size = pool.size
+    val allocated = pool.allocated
 
-            val size = pool.size
-            val allocated = pool.allocated
-            val free = pool.free
-            val fragmentation = pool.fragmentation
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                pool.name,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(statusText, style = MaterialTheme.typography.labelMedium, color = statusColor)
+        }
 
-            if (size != null && allocated != null && size > 0) {
-                val usedPercentage = (allocated.toFloat() / size.toFloat()).coerceIn(0f, 1f)
-                val animatedProgress by animateFloatAsState(targetValue = usedPercentage, animationSpec = tween(durationMillis = 1000, easing = FastOutSlowInEasing), label = "storageProgress")
-                val progressColor by animateColorAsState(
-                    targetValue = when {
-                        usedPercentage > 0.8f -> MaterialTheme.colorScheme.error
-                        usedPercentage > 0.6f -> StatusTone.WARNING.color()
-                        else -> MaterialTheme.colorScheme.primary
-                    },
-                    label = "progressColor"
-                )
-
-                Column {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Used: ${formatBytes(allocated)}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
-                        Text("Free: ${free?.let { formatBytes(it) } ?: "Unavailable"}", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    LinearProgressIndicator(progress = { animatedProgress }, modifier = Modifier.fillMaxWidth().height(12.dp).clip(RoundedCornerShape(6.dp)), color = progressColor, trackColor = MaterialTheme.colorScheme.surfaceVariant, strokeCap = ProgressIndicatorDefaults.LinearStrokeCap)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        "Total: ${formatBytes(size)} • Fragmentation: ${fragmentation?.let { "${it}%" } ?: "N/A"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
+        if (size != null && allocated != null && size > 0) {
+            val usedPercentage = (allocated.toFloat() / size.toFloat()).coerceIn(0f, 1f)
+            val progressColor = if (usedPercentage > 0.9f) {
+                MaterialTheme.colorScheme.error
             } else {
+                MaterialTheme.colorScheme.primary
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                LinearProgressIndicator(
+                    progress = { usedPercentage },
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(16.dp)
+                        .clip(RoundedCornerShape(8.dp)),
+                    color = progressColor,
+                    trackColor = MaterialTheme.colorScheme.primaryContainer,
+                    strokeCap = ProgressIndicatorDefaults.LinearStrokeCap
+                )
                 Text(
-                    "Storage details missing",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = "${(usedPercentage * 100).toInt()}%",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
+        } else {
+            Text(
+                "Storage details missing",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
 
-            if ((pool.warning == true) && !pool.status_detail.isNullOrEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(pool.status_detail, style = MaterialTheme.typography.bodySmall, color = StatusTone.WARNING.color(), modifier = Modifier.padding(horizontal = 4.dp))
-            }
+        if ((pool.warning == true) && !pool.status_detail.isNullOrEmpty()) {
+            Text(
+                pool.status_detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = StatusTone.WARNING.color()
+            )
         }
     }
 }
 
 @Composable
-private fun NoStorageCard(modifier: Modifier = Modifier) {
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(Icons.Default.Storage, null, modifier = Modifier.size(56.dp), tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-            Spacer(modifier = Modifier.height(16.dp))
-            Text("No Storage Pools", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            Text("No storage pools are currently configured.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-        }
+private fun EmptyStorageState() {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Default.Storage,
+            null,
+            modifier = Modifier.size(40.dp),
+            tint = MaterialTheme.colorScheme.outline
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Text(
+            "No Storage Pools",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            "No storage pools are currently configured.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
     }
 }
 
 @Composable
-private fun SharesCard(
+private fun SmbSharesSection(
     smbShares: List<Shares.SmbShare>,
-    nfsShares: List<Shares.NfsShare>,
-    modifier: Modifier = Modifier,
-    onCreateShare: () -> Unit = {},
-    onSmbShareClick: (Shares.SmbShare) -> Unit = {},
-    onNfsShareClick: (Shares.NfsShare) -> Unit = {}
+    onCreateShare: () -> Unit,
+    onShareClick: (Shares.SmbShare) -> Unit
 ) {
-    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)), modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp)) {
-        Column(modifier = Modifier.fillMaxWidth().padding(24.dp)) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("SMB Shares", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = MaterialTheme.colorScheme.primaryContainer, shape = RoundedCornerShape(100.dp)) {
-                        Text("${smbShares.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onPrimaryContainer, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-                    }
-                    ExpressiveIconButton(
-                        onClick = onCreateShare,
-                        icon = Icons.Default.Add,
-                        contentDescription = "Create share"
-                    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DashboardSectionHeader(
+            title = "SMB shares",
+            count = smbShares.size,
+            trailing = {
+                ExpressiveIconButton(
+                    onClick = onCreateShare,
+                    icon = Icons.Default.Add,
+                    contentDescription = "Create share"
+                )
+            }
+        )
+        if (smbShares.isEmpty()) {
+            EmptyShareState("No SMB shares")
+        } else {
+            ShareListCard {
+                smbShares.take(5).forEachIndexed { index, share ->
+                    if (index > 0) ShareDivider()
+                    SmbShareItem(share = share, onShareClick = onShareClick)
                 }
             }
-            if (smbShares.isEmpty()) {
-                Spacer(modifier = Modifier.height(16.dp))
-                EmptyShareState("No SMB shares")
-            } else {
-                Spacer(modifier = Modifier.height(16.dp))
-                smbShares.take(5).forEach { share ->
-                    SmbShareItem(share = share, onShareClick = onSmbShareClick)
-                    if (share != smbShares.take(5).last()) Spacer(modifier = Modifier.height(8.dp))
-                }
-                if (smbShares.size > 5) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("+ ${smbShares.size - 5} more...", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
+            if (smbShares.size > 5) {
+                Text(
+                    "+ ${smbShares.size - 5} more...",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShareListCard(content: @Composable () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        ),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 4.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun ShareDivider() {
+    HorizontalDivider(
+        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    )
+}
+
+@Composable
+private fun NfsSharesSection(
+    nfsShares: List<Shares.NfsShare>,
+    onCreateShare: () -> Unit,
+    onShareClick: (Shares.NfsShare) -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        DashboardSectionHeader(
+            title = "NFS shares",
+            count = nfsShares.size,
+            trailing = {
+                ExpressiveIconButton(
+                    onClick = onCreateShare,
+                    icon = Icons.Default.Add,
+                    contentDescription = "Create share"
+                )
+            }
+        )
+        if (nfsShares.isEmpty()) {
+            EmptyShareState("No NFS shares")
+        } else {
+            ShareListCard {
+                nfsShares.take(5).forEachIndexed { index, share ->
+                    if (index > 0) ShareDivider()
+                    NfsShareItem(share = share, onShareClick = onShareClick)
                 }
             }
-            if (smbShares.isNotEmpty() || nfsShares.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(24.dp))
-                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                Spacer(modifier = Modifier.height(24.dp))
-            }
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("NFS Shares", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = RoundedCornerShape(100.dp)) {
-                        Text("${nfsShares.size}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSecondaryContainer, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
-                    }
-                    ExpressiveIconButton(
-                        onClick = onCreateShare,
-                        icon = Icons.Default.Add,
-                        contentDescription = "Create share"
-                    )
-                }
-            }
-            if (nfsShares.isEmpty()) {
-                Spacer(modifier = Modifier.height(16.dp))
-                EmptyShareState("No NFS shares")
-            } else {
-                Spacer(modifier = Modifier.height(16.dp))
-                nfsShares.take(5).forEach { share ->
-                    NfsShareItem(share = share, onShareClick = onNfsShareClick)
-                    if (share != nfsShares.take(5).last()) Spacer(modifier = Modifier.height(8.dp))
-                }
-                if (nfsShares.size > 5) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("+ ${nfsShares.size - 5} more...", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(start = 8.dp))
-                }
+            if (nfsShares.size > 5) {
+                Text(
+                    "+ ${nfsShares.size - 5} more...",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -838,60 +742,96 @@ private fun SharesCard(
 
 @Composable
 private fun EmptyShareState(text: String) {
-    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Icon(Icons.Default.FolderShared, null, modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Default.FolderShared,
+            null,
+            modifier = Modifier.size(32.dp),
+            tint = MaterialTheme.colorScheme.outline
+        )
         Spacer(modifier = Modifier.height(8.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
 private fun SmbShareItem(share: Shares.SmbShare, onShareClick: (Shares.SmbShare) -> Unit) {
-    Surface(onClick = { onShareClick(share) }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f), modifier = Modifier.size(40.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(imageVector = if (share.timemachine ?: false) Icons.Default.Backup else if (share.home ?: false) Icons.Default.Home else Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(share.name.orEmpty().ifBlank { share.path }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(share.path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            val statusColor = if (share.enabled) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer
-            val contentColor = if (share.enabled) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onErrorContainer
-            Surface(color = statusColor, shape = RoundedCornerShape(8.dp)) {
-                Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelSmall, color = contentColor, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontWeight = FontWeight.Bold)
-            }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clickable { onShareClick(share) }
+            .padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                share.name.orEmpty().ifBlank { share.path },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                share.path,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            if (share.enabled) "Active" else "Off",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
 @Composable
 private fun NfsShareItem(share: Shares.NfsShare, onShareClick: (Shares.NfsShare) -> Unit) {
-    Surface(onClick = { onShareClick(share) }, shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.1f), modifier = Modifier.size(40.dp)) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Storage, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
-                    }
-                }
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(share.path.substringAfterLast('/').ifEmpty { share.path }, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(share.path, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            val statusColor = if (share.enabled) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer
-            val contentColor = if (share.enabled) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onErrorContainer
-            Surface(color = statusColor, shape = RoundedCornerShape(8.dp)) {
-                Text(if (share.enabled) "Active" else "Off", style = MaterialTheme.typography.labelSmall, color = contentColor, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontWeight = FontWeight.Bold)
-            }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clickable { onShareClick(share) }
+            .padding(vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                share.path.substringAfterLast('/').ifEmpty { share.path },
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                share.path,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            if (share.enabled) "Active" else "Off",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
@@ -948,7 +888,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
                     .verticalScroll(rememberScrollState())
                     .padding(contentPadding)
             ) {
-                // Header: centered icon badge + title/subtitle
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally
@@ -977,7 +916,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
                     Text(
                         "Power Control",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center
                     )
@@ -992,7 +930,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
 
                 Spacer(modifier = Modifier.height(if (isCompactHeight) 16.dp else 24.dp))
 
-                // Segmented action selector
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1021,7 +958,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
 
                 Spacer(modifier = Modifier.height(if (isCompactHeight) 14.dp else 20.dp))
 
-                // Reason field - only relevant/shown for shutdown
                 if (selectedAction == PowerAction.SHUTDOWN) {
                     OutlinedTextField(
                         value = shutdownReason,
@@ -1064,7 +1000,6 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
                     Spacer(modifier = Modifier.height(if (isCompactHeight) 14.dp else 20.dp))
                 }
 
-                // Primary confirm button - matches selected action
                 Button(
                     onClick = {
                         if (selectedAction == PowerAction.RESTART) onRestart("")
@@ -1086,14 +1021,12 @@ fun ShutdownDialog(onShutdown: (String) -> Unit, onRestart: (String) -> Unit, on
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (selectedAction == PowerAction.RESTART) "Restart System" else "Shutdown System",
-                        fontWeight = FontWeight.SemiBold
+                        if (selectedAction == PowerAction.RESTART) "Restart System" else "Shutdown System"
                     )
                 }
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Cancel - centered text button
                 TextButton(
                     onClick = onDismiss,
                     modifier = Modifier
@@ -1164,13 +1097,13 @@ private fun PowerActionSegment(
 private fun PillChip(
     onClick: () -> Unit,
     icon: ImageVector,
-    label: String,
-    tint: Color = MaterialTheme.colorScheme.onSurfaceVariant
+    label: String
 ) {
     Surface(
         onClick = onClick,
-        color = tint.copy(alpha = 0.12f),
-        shape = RoundedCornerShape(50)
+        color = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(50),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
@@ -1180,22 +1113,14 @@ private fun PillChip(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = tint
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
                 label,
-                style = MaterialTheme.typography.labelMedium,
-                color = tint,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
             )
         }
     }
-}
-
-private sealed class SectionItem {
-    // data class LoadAverages(val state: LoadAveragesState, val onCpuClick: () -> Unit, val onMemoryClick: () -> Unit, val onLoadClick: () -> Unit, val onTempClick: () -> Unit) : SectionItem()
-    data class StoragePool(val pool: System.Pool, val onPoolClick: (System.Pool) -> Unit) : SectionItem()
-    object NoStorage : SectionItem()
-    data class Shares(val smbShares: List<Shares.SmbShare>, val nfsShares: List<Shares.NfsShare>, val onCreateShare: () -> Unit, val onSmbShareClick: (Shares.SmbShare) -> Unit, val onNfsShareClick: (Shares.NfsShare) -> Unit) : SectionItem()
 }

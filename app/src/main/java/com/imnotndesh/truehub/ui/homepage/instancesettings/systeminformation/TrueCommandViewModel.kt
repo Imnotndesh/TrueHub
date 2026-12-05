@@ -35,7 +35,23 @@ class TrueCommandViewModel @Inject constructor(
 
     fun refresh() = load(forceRefresh = true)
 
-    private fun load(forceRefresh: Boolean = false) {
+    companion object {
+        private const val CACHE_KEY = "instance-settings/truecommand"
+    }
+
+    fun load(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<TrueCommandUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isActing = false,
+                    error = null,
+                    actionMessage = null
+                )
+                return
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
@@ -46,6 +62,7 @@ class TrueCommandViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(isLoading = false, isRefreshing = false, config = result.data)
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
@@ -71,6 +88,7 @@ class TrueCommandViewModel @Inject constructor(
                             actionMessage = "TrueCommand updated"
                         )
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isActing = false, error = result.message) }

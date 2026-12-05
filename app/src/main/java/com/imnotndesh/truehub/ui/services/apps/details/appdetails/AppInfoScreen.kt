@@ -1,8 +1,6 @@
 package com.imnotndesh.truehub.ui.services.apps.details.appdetails
 import com.imnotndesh.truehub.data.models.canRollbackNow
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.foundation.layout.BoxWithConstraints
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 import com.imnotndesh.truehub.ui.components.HtmlDescription
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarHost
@@ -23,6 +21,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -41,8 +41,6 @@ import androidx.compose.material.icons.filled.AccountBox
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.MonitorHeart
-import androidx.compose.material.icons.filled.Stop
-import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -54,6 +52,9 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.BasicAlertDialog
 import androidx.compose.material3.Button
@@ -101,6 +102,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.text.HtmlCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import com.imnotndesh.truehub.R
@@ -109,13 +112,12 @@ import com.imnotndesh.truehub.data.helpers.TrueHubLogger
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.data.models.Apps
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
-import com.imnotndesh.truehub.ui.components.MinimalBackHeader
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveBadge
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveEntryCard
+import com.imnotndesh.truehub.ui.services.apps.AppRuntimeState
+import com.imnotndesh.truehub.ui.services.apps.appRuntimeLabel
+import com.imnotndesh.truehub.ui.services.apps.appRuntimeState
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.InfoRow
-import com.imnotndesh.truehub.ui.utils.appStateContainerColor
 import com.imnotndesh.truehub.ui.utils.withRoutableServerHost
 import com.imnotndesh.truehub.ui.haptics.VibrationFeedback
 import com.imnotndesh.truehub.ui.haptics.VibratorMode
@@ -138,8 +140,9 @@ fun AppInfoScreen(
     val viewModel: AppDetailsViewModel = hiltViewModel(key = app.name)
     val remoteState by viewModel.appState.collectAsState()
     val displayState = remoteState ?: app.state
-    val isRunning = displayState.equals("running", ignoreCase = true)
-    val isTransitioning = displayState.equals("starting", true) || displayState.equals("stopping", true) || displayState.equals("deploying", true)
+    val runtimeState = displayState.appRuntimeState()
+    val isRunning = runtimeState == AppRuntimeState.RUNNING
+    val isTransitioning = runtimeState == AppRuntimeState.TRANSITIONING
     var showDeleteConfigDialog by remember { mutableStateOf(false) }
     val deletionJobId by viewModel.deletionJobId.collectAsState()
     val activeJobs by JobRepository.activeJobs.collectAsState()
@@ -191,122 +194,79 @@ fun AppInfoScreen(
             containerColor = MaterialTheme.colorScheme.background,
             snackbarHost = { SnackbarHost(snackbarHostState) }
         ) { _ ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(start = 16.dp, end = 16.dp, top = 96.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
-        ) {
-            DetailHeroCard(
+            CollapsingScreen(
                 title = app.metadata?.title ?: app.name,
-                subtitle = "Version: ${app.humanVersion ?: app.version ?: "Unknown"}",
-                onClick = { onNavigateToMarketplaceAppDetails(app.name) },
-                leading = {
-                    Box(
-                        modifier = Modifier.size(76.dp),
-                        contentAlignment = Alignment.Center
+                subtitle = listOfNotNull(
+                    displayState.replaceFirstChar { it.uppercase() },
+                    "Custom".takeIf { app.customApp },
+                    "Migrated".takeIf { app.migrated },
+                    "From K8s".takeIf { app.migratedFromKubernetes }
+                ).joinToString(" · "),
+                onBack = onNavigateBack,
+                headerTrailing = {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        AppIcon(app = app, size = 52.dp)
+                        ExpressiveIconButton(
+                            onClick = {
+                                onEditClick(app.name, app.metadata?.train ?: "stable")
+                            },
+                            icon = Icons.Default.Edit,
+                            contentDescription = "Edit ${app.metadata?.title ?: app.name} Configuration"
+                        )
+                        val appName = app.metadata?.title ?: app.name
+                        ExpressiveIconButton(
+                            onClick = {
+                                if (isRunning) viewModel.stopApp(app.name) else viewModel.startApp(app.name)
+                            },
+                            icon = when (runtimeState) {
+                                AppRuntimeState.RUNNING -> Icons.Rounded.Stop
+                                AppRuntimeState.TRANSITIONING -> Icons.Rounded.Pause
+                                AppRuntimeState.STOPPED -> Icons.Rounded.PlayArrow
+                            },
+                            contentDescription = when (runtimeState) {
+                                AppRuntimeState.RUNNING -> "Stop $appName"
+                                AppRuntimeState.TRANSITIONING -> "${displayState.appRuntimeLabel()} $appName"
+                                AppRuntimeState.STOPPED -> "Start $appName"
+                            },
+                            enabled = !isTransitioning,
+                            tint = when (runtimeState) {
+                                AppRuntimeState.RUNNING -> MaterialTheme.colorScheme.error
+                                AppRuntimeState.TRANSITIONING -> MaterialTheme.colorScheme.onSurfaceVariant
+                                AppRuntimeState.STOPPED -> MaterialTheme.colorScheme.primary
+                            }
+                        )
                     }
                 },
-                badge = {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        ExpressiveBadge(
-                            label = displayState,
-                            containerColor = appStateContainerColor(displayState),
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (app.customApp) {
-                                ExpressiveBadge(
-                                    label = "Custom",
-                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
-                                )
-                            }
-                            if (app.migrated) {
-                                ExpressiveBadge(
-                                    label = "Migrated",
-                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                            if (app.migratedFromKubernetes) {
-                                ExpressiveBadge(
-                                    label = "From K8s",
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                    }
-                },
-                trailing = {
-                    ExpressiveIconButton(
-                        onClick = {
-                            if (isRunning) viewModel.stopApp(app.name) else viewModel.startApp(app.name)
-                        },
-                        icon = if (isRunning) Icons.Default.Stop else Icons.Default.PlayArrow,
-                        contentDescription = if (isRunning) {
-                            "Stop ${app.metadata?.title ?: app.name}"
-                        } else {
-                            "Start ${app.metadata?.title ?: app.name}"
-                        },
-                        enabled = !isTransitioning,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    ExpressiveIconButton(
-                        onClick = {
-                            onEditClick(app.name, app.metadata?.train ?: "stable")
-                        },
-                        icon = Icons.Default.Edit,
-                        contentDescription = "Edit ${app.metadata?.title ?: app.name} Configuration",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                    )
-                }
-            )
-
-            BoxWithConstraints {
-                val twoColumns = maxWidth >= 600.dp
-                if (twoColumns) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ExpressiveEntryCard(
-                            icon = Icons.Default.Build,
-                            title = "Advanced Information",
-                            subtitle = "Workloads, ports, storage, notes and screenshots",
-                            onClick = { onOpenAdvanced(app.id) },
-                            modifier = Modifier.weight(1f)
-                        )
-                        ExpressiveEntryCard(
-                            icon = Icons.Default.MonitorHeart,
-                            title = "App Resource Usage",
-                            subtitle = "Live CPU, memory, network and disk I/O",
-                            onClick = { onOpenResourceUsage(app.id) },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ExpressiveEntryCard(
-                            icon = Icons.Default.Build,
-                            title = "Advanced Information",
-                            subtitle = "Workloads, ports, storage, notes and screenshots",
-                            onClick = { onOpenAdvanced(app.id) }
-                        )
-                        ExpressiveEntryCard(
-                            icon = Icons.Default.MonitorHeart,
-                            title = "App Resource Usage",
-                            subtitle = "Live CPU, memory, network and disk I/O",
-                            onClick = { onOpenResourceUsage(app.id) }
-                        )
-                    }
-                }
+                content = {
+            CascadeItem(index = 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AppEntryTile(
+                    icon = Icons.Default.Build,
+                    title = "Advanced Information",
+                    onClick = { onOpenAdvanced(app.id) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+                AppEntryTile(
+                    icon = Icons.Default.MonitorHeart,
+                    title = "Resource Usage",
+                    onClick = { onOpenResourceUsage(app.id) },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+            }
             }
 
+            CascadeItem(index = 1) {
             ExpressiveSection(title = "Basic Information", icon = Icons.Default.Info) {
                 ExpressiveInfoCard {
                     InfoRow(label = "App Name", value = app.metadata?.title ?: app.name)
@@ -334,7 +294,9 @@ fun AppInfoScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 2) {
             app.versionInfo?.let { versionInfo ->
                 val hasContent = !versionInfo.changelog.isNullOrBlank() || !versionInfo.upgradeNotes.isNullOrBlank()
                 if (hasContent) {
@@ -351,7 +313,6 @@ fun AppInfoScreen(
                                         Text(
                                             text = "Changelog",
                                             style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.padding(bottom = 8.dp)
                                         )
@@ -376,7 +337,6 @@ fun AppInfoScreen(
                                         Text(
                                             text = "Upgrade Notes",
                                             style = MaterialTheme.typography.labelLarge,
-                                            fontWeight = FontWeight.SemiBold,
                                             color = MaterialTheme.colorScheme.tertiary,
                                             modifier = Modifier.padding(bottom = 8.dp)
                                         )
@@ -392,7 +352,9 @@ fun AppInfoScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 3) {
             app.metadata?.description?.let { description ->
                 ExpressiveSection(title = "Description", icon = Icons.Default.Description) {
                     Card(
@@ -410,7 +372,9 @@ fun AppInfoScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 4) {
             if (isLoadingSimilar || similarApps.isNotEmpty()) {
                 SimilarAppsSection(
                     apps = similarApps,
@@ -419,7 +383,9 @@ fun AppInfoScreen(
                     onAppClick = { selectedSimilarAppName -> onNavigateToMarketplaceAppDetails(selectedSimilarAppName) }
                 )
             }
+            }
 
+            CascadeItem(index = 5) {
             app.portals?.let { portals ->
                 if (portals.isNotEmpty()) {
                     ExpressiveSection(title = "Web Portals", icon = Icons.AutoMirrored.Filled.Launch) {
@@ -430,7 +396,9 @@ fun AppInfoScreen(
                     }
                 }
             }
+            }
 
+            CascadeItem(index = 6) {
             ExpressiveSection(title = "Danger Zone", icon = Icons.Default.Build) {
                 Card(
                     colors = CardDefaults.cardColors(
@@ -452,8 +420,6 @@ fun AppInfoScreen(
                             textAlign = TextAlign.Center
                         )
 
-                        // Rollback lives here, away from the primary actions, and uses a mustard
-                        // tone so it reads as "caution" rather than the red of deletion.
                         val canRollback = app.canRollbackNow()
                         Button(
                             onClick = { onRollbackClick(app.name) },
@@ -473,7 +439,7 @@ fun AppInfoScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text(text = "Rollback app", fontWeight = FontWeight.Bold)
+                            Text(text = "Rollback app")
                         }
                         if (!canRollback) {
                             Text(
@@ -510,7 +476,7 @@ fun AppInfoScreen(
                                         "WAITING" -> "Queueing Uninstallation..."
                                         else -> currentDeletionJob.state
                                     }
-                                    Text(text = statusText, fontWeight = FontWeight.Bold)
+                                    Text(text = statusText)
                                 } else {
                                     Icon(
                                         imageVector = Icons.Default.Delete,
@@ -518,23 +484,52 @@ fun AppInfoScreen(
                                         modifier = Modifier.size(18.dp)
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(text = "Uninstall Application", fontWeight = FontWeight.Bold)
+                                    Text(text = "Uninstall Application")
                                 }
                             }
                         }
                     }
                 }
             }
+            }
 
-            Spacer(modifier = Modifier.height(32.dp))
+                }
+            )
         }
+    }
+}
+
+@Composable
+private fun AppEntryTile(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
         }
-        MinimalBackHeader(
-            onBackPressed = onNavigateBack,
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(start = 16.dp, top = 16.dp)
-        )
     }
 }
 
@@ -597,7 +592,6 @@ fun ServiceNetworkCard(network: Apps.Network) {
                     Text(
                         text = network.name,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -619,7 +613,6 @@ fun ServiceNetworkCard(network: Apps.Network) {
                             text = scope,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                         )
                     }
@@ -676,7 +669,6 @@ private fun NetworkInfoChip(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodySmall,
-            fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface
         )
     }
@@ -783,8 +775,7 @@ private fun ServicePortCard(port: Apps.UsedPort) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Port ${port.containerPort} (${port.protocol.uppercase()})",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold
+                    style = MaterialTheme.typography.labelLarge
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -829,7 +820,6 @@ private fun ServicePortalCard(name: String, url: String) {
                 Text(
                     text = name,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
                 Text(
@@ -861,7 +851,6 @@ private fun ServiceContainerCard(container: Apps.ContainerDetail) {
                 Text(
                     text = container.serviceName,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -877,7 +866,6 @@ private fun ServiceContainerCard(container: Apps.ContainerDetail) {
                     Text(
                         text = container.state.replaceFirstChar { it.uppercase() },
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
                         color = when (container.state.lowercase()) {
                             "running" -> Color(0xFF2E7D32)
                             "stopped", "exited" -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -952,7 +940,6 @@ private fun ServiceVolumeCard(volume: Apps.Volume) {
                 Text(
                     text = volume.source,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -998,7 +985,6 @@ private fun ServiceHostMountCard(mount: Apps.HostMount) {
             Text(
                 text = "Host Mount",
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
             mount.hostPath?.let {
@@ -1055,7 +1041,6 @@ private fun ServiceRunAsContextCard(context: Apps.RunAsContext) {
                         Text(
                             text = "UID: $it",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -1063,7 +1048,6 @@ private fun ServiceRunAsContextCard(context: Apps.RunAsContext) {
                         Text(
                             text = "GID: $it",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -1100,7 +1084,6 @@ private fun ServiceCapabilityCard(capability: Apps.Capability) {
             Text(
                 text = capability.name,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (capability.description.isNotBlank()) {
@@ -1140,7 +1123,6 @@ private fun ServiceMaintainerCard(maintainer: Apps.Maintainer) {
                 Text(
                     text = maintainer.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }
@@ -1148,7 +1130,6 @@ private fun ServiceMaintainerCard(maintainer: Apps.Maintainer) {
                 Text(
                     text = maintainer.name,
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 maintainer.email?.let {
@@ -1218,12 +1199,11 @@ fun SimilarAppsSection(
         ) {
             Text(
                 text = "Similar Applications",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleMedium
             )
             if (!isLoading) {
                 TextButton(onClick = onSeeMoreClick) {
-                    Text(text = "See More", fontWeight = FontWeight.SemiBold)
+                    Text(text = "See More")
                 }
             }
         }
@@ -1342,7 +1322,6 @@ fun DeleteAppConfigDialog(
                     Text(
                         text = "Uninstall $appName",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
@@ -1383,7 +1362,7 @@ fun DeleteAppConfigDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     TextButton(onClick = onDismiss) {
-                        Text("Cancel", fontWeight = FontWeight.SemiBold)
+                        Text("Cancel")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
                     Button(
@@ -1403,7 +1382,7 @@ fun DeleteAppConfigDialog(
                         ),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Confirm Uninstall", fontWeight = FontWeight.Bold)
+                        Text("Confirm Uninstall")
                     }
                 }
             }
@@ -1429,7 +1408,6 @@ private fun DeleteOptionToggle(
             Text(
                 text = title,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(

@@ -5,13 +5,10 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -19,11 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 enum class StatusTone {
@@ -37,19 +30,19 @@ enum class StatusTone {
 
 @Composable
 fun StatusTone.color(): Color = when (this) {
-    StatusTone.POSITIVE -> if (isSystemInDarkTheme()) Color(0xFF81C784) else Color(0xFF2E7D32)
     StatusTone.NEGATIVE -> MaterialTheme.colorScheme.error
+    StatusTone.POSITIVE,
+    StatusTone.INFO -> MaterialTheme.colorScheme.onSurface
     StatusTone.WARNING -> if (isSystemInDarkTheme()) Color(0xFFFFB74D) else Color(0xFF9A5B00)
-    StatusTone.INFO -> if (isSystemInDarkTheme()) Color(0xFF64B5F6) else Color(0xFF1976D2)
-    StatusTone.NEUTRAL -> if (isSystemInDarkTheme()) Color(0xFFBDBDBD) else Color(0xFF757575)
-    StatusTone.OUTLINE -> MaterialTheme.colorScheme.outline
+    StatusTone.NEUTRAL,
+    StatusTone.OUTLINE -> MaterialTheme.colorScheme.onSurfaceVariant
 }
 
 @Composable
-fun ExpressiveStatusChip(
+fun ExpressiveStatusText(
     label: String,
     tone: StatusTone,
-    icon: ImageVector,
+    icon: ImageVector? = null,
     modifier: Modifier = Modifier
 ) {
     val color by animateColorAsState(
@@ -57,59 +50,25 @@ fun ExpressiveStatusChip(
         animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
         label = "statusColor"
     )
-    Surface(
-        color = color.copy(alpha = 0.12f),
-        shape = CircleShape,
-        modifier = modifier
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Start
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
-        ) {
+        if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
                 tint = color
             )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                color = color,
-                fontWeight = FontWeight.SemiBold
-            )
+            Spacer(modifier = Modifier.width(4.dp))
         }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            color = color,
+            fontWeight = FontWeight.Medium
+        )
     }
-}
-
-@Composable
-fun ExpressiveStatusDot(
-    tone: StatusTone,
-    modifier: Modifier = Modifier,
-    size: Dp = 12.dp,
-    label: String? = null
-) {
-    val color by animateColorAsState(
-        targetValue = tone.color(),
-        animationSpec = MaterialTheme.motionScheme.fastEffectsSpec<Color>(),
-        label = "statusDotColor"
-    )
-    Surface(
-        color = color,
-        shape = CircleShape,
-        modifier = modifier
-            .size(size)
-            .then(
-                if (label != null) {
-                    Modifier.semantics {
-                        contentDescription = label
-                        stateDescription = label
-                    }
-                } else {
-                    Modifier
-                }
-            )
-    ) {}
 }

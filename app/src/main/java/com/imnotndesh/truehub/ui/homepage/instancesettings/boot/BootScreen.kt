@@ -1,8 +1,6 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.boot
-import com.imnotndesh.truehub.ui.adaptive.InfoCardGrid
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -10,16 +8,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
@@ -32,12 +26,9 @@ import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -45,7 +36,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,16 +43,16 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
-import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FloatingActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarAction
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarActionEmphasis
 
-/**
- * Main entry point for all boot-related settings, launched from InstanceConfigScreen.
- * Shows the boot pool health snapshot, the attached disks, and the boot environment list,
- * with entry points into the boot pool detail and boot environments list screens.
- */
 @Composable
 fun BootScreen(
     manager: TrueNASApiManager,
@@ -75,41 +65,46 @@ fun BootScreen(
 
     LaunchedEffect(Unit) { vm.loadAll() }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Boot",
-                subtitle = "Boot pool and environments",
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = uiState.error,
-                onDismissError = { vm.clearError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
+    CollapsingScreen(
+        title = "Boot",
+        subtitle = "Boot pool and environments",
+        onBack = onNavigateBack,
+        error = uiState.error,
+        onDismissError = { vm.clearError() },
+        onRefresh = { vm.refresh() },
+        refreshing = uiState.isRefreshing,
+        bottomBar = {
+            FloatingActionToolbar(
+                listOf(
+                    ToolbarAction(
+                        icon = Icons.Default.Refresh,
+                        contentDescription = "Refresh",
+                        onClick = { vm.refresh() },
+                        enabled = !uiState.isActing
+                    ),
+                    ToolbarAction(
+                        icon = Icons.Default.CheckCircle,
+                        contentDescription = "Scrub Pool",
+                        onClick = { vm.scrubBootPool() },
+                        enabled = !uiState.isActing,
+                        emphasis = ToolbarActionEmphasis.Primary
+                    )
+                )
             )
-        }
-    ) { innerPadding ->
-        when {
-            uiState.isLoading && uiState.bootState == null ->
-                LoadingScreen("Loading boot info...")
-            else ->
-                PullToRefreshContent(
-                    isRefreshing = uiState.isRefreshing,
-                    onRefresh = { vm.refresh() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
-                ) {
-                    InfoCardGrid(modifier = Modifier.fillMaxSize()) {
-                    uiState.actionMessage?.let { msg ->
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            ActionBanner(text = msg, onDismiss = { vm.clearActionMessage() }, isError = false)
-                        }
+        },
+        content = {
+            if (uiState.isLoading && uiState.bootState == null) {
+                Box(Modifier.fillMaxWidth().height(320.dp)) {
+                    LoadingScreen("Loading boot info...")
+                }
+            } else {
+                uiState.actionMessage?.let { msg ->
+                    CascadeItem(index = 0) {
+                        ActionBanner(text = msg, onDismiss = { vm.clearActionMessage() }, isError = false)
                     }
+                }
 
-
-                    item {
+                CascadeItem(index = 1) {
                     ExpressiveSection(title = "Boot Pool", icon = Icons.Default.SdStorage) {
                         uiState.bootState?.let { state ->
                             PoolHealthCard(state = state)
@@ -131,10 +126,9 @@ fun BootScreen(
                             )
                         }
                     }
-                    }
+                }
 
-
-                    item {
+                CascadeItem(index = 2) {
                     ExpressiveSection(title = "Boot Environments", icon = Icons.Default.PowerSettingsNew) {
                         ClickableEntryCard(
                             icon = Icons.Default.PowerSettingsNew,
@@ -145,43 +139,19 @@ fun BootScreen(
                             onClick = onNavigateToBootEnvironments
                         )
                         if (uiState.environments.isNotEmpty()) {
-                            uiState.environments.take(3).forEach { env ->
-                                BootEnvironmentRow(env = env)
+                            Spacer(Modifier.height(8.dp))
+                            ExpressiveInfoCard {
+                                uiState.environments.take(3).forEachIndexed { index, env ->
+                                    if (index > 0) ExpressiveDivider()
+                                    BootEnvironmentRow(env = env)
+                                }
                             }
                         }
                     }
-                    }
-
-
-                    item {
-                    ExpressiveSection(title = "Maintenance", icon = Icons.Default.Refresh) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickActionButton(
-                                modifier = Modifier.weight(1f),
-                                label = "Scrub Pool",
-                                icon = Icons.Default.CheckCircle,
-                                enabled = !uiState.isActing,
-                                loading = uiState.isActing,
-                                onClick = { vm.scrubBootPool() }
-                            )
-                            QuickActionButton(
-                                modifier = Modifier.weight(1f),
-                                label = "Refresh",
-                                icon = Icons.Default.Refresh,
-                                enabled = !uiState.isActing,
-                                loading = false,
-                                onClick = { vm.refresh() }
-                            )
-                        }
-                    }
-                    }
-                    }
                 }
+            }
         }
-    }
+    )
 }
 
 @Composable
@@ -191,55 +161,37 @@ internal fun PoolHealthCard(state: System.BootGetState) {
         state.warning -> MaterialTheme.colorScheme.tertiary
         else -> MaterialTheme.colorScheme.error
     }
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(healthColor.copy(alpha = 0.15f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (state.healthy) Icons.Default.CheckCircle else Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = healthColor,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(modifier = Modifier.weight(1f)) {
+    ExpressiveInfoCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                imageVector = if (state.healthy) Icons.Default.CheckCircle else Icons.Default.Warning,
+                contentDescription = null,
+                tint = healthColor,
+                modifier = Modifier.size(26.dp)
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = state.status,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = healthColor
+                )
+                state.statusDetail?.let {
                     Text(
-                        text = state.status,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = healthColor
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
-                    state.statusDetail?.let {
-                        Text(
-                            text = it,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
                 }
             }
-            Spacer(Modifier.height(16.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Spacer(Modifier.height(16.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InfoCell(label = "Size", value = formatBytes(state.size))
-                InfoCell(label = "Allocated", value = formatBytes(state.allocated))
-                InfoCell(label = "Free", value = formatBytes(state.free))
-            }
+        }
+        ExpressiveDivider()
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            InfoCell(label = "Size", value = formatBytes(state.size))
+            InfoCell(label = "Allocated", value = formatBytes(state.allocated))
+            InfoCell(label = "Free", value = formatBytes(state.free))
         }
     }
 }
@@ -253,7 +205,6 @@ private fun RowScope.InfoCell(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -278,31 +229,20 @@ internal fun ClickableEntryCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-        )
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -334,26 +274,14 @@ internal fun ClickableEntryCard(
 private fun BootEnvironmentRow(env: System.BootEnvironmentQueryResultItem) {
     val isActive = env.active == true
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+        modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(10.dp)
-                .clip(CircleShape)
-                .background(
-                    if (isActive) MaterialTheme.colorScheme.primary
-                    else MaterialTheme.colorScheme.surfaceVariant
-                )
-        )
-        Spacer(Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = env.id ?: "Unknown",
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -370,49 +298,7 @@ private fun BootEnvironmentRow(env: System.BootEnvironmentQueryResultItem) {
             Text(
                 text = "Active",
                 style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary
-            )
-        }
-    }
-}
-
-@Composable
-internal fun QuickActionButton(
-    modifier: Modifier = Modifier,
-    label: String,
-    icon: ImageVector,
-    enabled: Boolean,
-    loading: Boolean,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = modifier,
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(enabled = enabled && !loading) { onClick() }
-                .padding(vertical = 16.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (loading) {
-                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            } else {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(18.dp))
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onPrimaryContainer
             )
         }
     }
@@ -425,8 +311,10 @@ internal fun ActionBanner(text: String, onDismiss: () -> Unit, isError: Boolean)
         colors = CardDefaults.cardColors(
             containerColor = if (isError)
                 MaterialTheme.colorScheme.errorContainer
-            else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+            else MaterialTheme.colorScheme.surface
         ),
+        border = if (isError) null
+        else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth()
     ) {

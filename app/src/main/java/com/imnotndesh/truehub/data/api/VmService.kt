@@ -13,7 +13,6 @@ class VmService(var manager: TrueNASApiManager) {
             resultType = type
         )
     }
-    // Get a specific instance
     suspend fun queryVmInstanceWithResult(id: Int): ApiResult<Vm.VmQueryResponse> {
         return manager.callWithResult(
             method = ApiMethods.Vm.GET_INSTANCE,
@@ -22,7 +21,6 @@ class VmService(var manager: TrueNASApiManager) {
         )
     }
 
-    // Start Vm
     suspend fun startVmInstanceWithResult(id : Int,overcommit: Boolean = false): ApiResult<Int>{
         return manager.callWithResult(
             method = ApiMethods.Vm.START_VM_INSTANCE,
@@ -31,7 +29,6 @@ class VmService(var manager: TrueNASApiManager) {
         )
     }
 
-    // Restart VM
     suspend fun restartVmInstanceWithResult(id : Int): ApiResult<Int>{
         return manager.callWithResult(
             method = ApiMethods.Vm.RESTART_INSTANCE,
@@ -39,8 +36,6 @@ class VmService(var manager: TrueNASApiManager) {
             resultType = Int::class.java
         )
     }
-
-    // Stop Vm
 
     suspend fun stopVmInstanceWithResult(id : Int, force: Boolean? = false, forceAfterTimeout : Boolean? = false): ApiResult<Int>{
         return manager.callWithResult(
@@ -50,7 +45,6 @@ class VmService(var manager: TrueNASApiManager) {
         )
     }
 
-    // Suspend Vm
     suspend fun suspendVmInstanceWithResult(id: Int): ApiResult<Any>{
         return manager.callWithResult(
             method = ApiMethods.Vm.SUSPEND_VM,
@@ -59,7 +53,6 @@ class VmService(var manager: TrueNASApiManager) {
         )
     }
 
-    // Power-off VM
     suspend fun powerOffVmInstanceWithResult(id: Int): ApiResult<Any>{
         return manager.callWithResult(
             method = ApiMethods.Vm.POWER_OFF_VM,
@@ -67,7 +60,6 @@ class VmService(var manager: TrueNASApiManager) {
             resultType = Any::class.java
         )
     }
-    // Resume VM
     suspend fun resumeVmInstanceWithResult(id: Int): ApiResult<Any>{
         return manager.callWithResult(
             method = ApiMethods.Vm.RESUME_VM,
@@ -76,7 +68,6 @@ class VmService(var manager: TrueNASApiManager) {
         )
     }
 
-    // Clone VM
     suspend fun cloneVmInstanceWithResult(id: Int, cloneName :String? = null): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.Vm.CLONE_VM,
@@ -84,7 +75,6 @@ class VmService(var manager: TrueNASApiManager) {
             resultType = Boolean::class.java
         )
     }
-    // Get Memory usage
     suspend fun getVmMemoryUsageWithResult(id: Int): ApiResult<Int>{
         return manager.callWithResult(
             method = ApiMethods.Vm.GET_VM_MEMORY_USAGE,
@@ -93,7 +83,6 @@ class VmService(var manager: TrueNASApiManager) {
         )
     }
 
-    // Delete VM
     suspend fun deleteVmInstanceWithResult(id: Int,deleteZvols: Boolean? = false, forceDelete: Boolean? = false): ApiResult<Boolean>{
         return manager.callWithResult(
             method = ApiMethods.Vm.DELETE_INSTANCE,
@@ -101,12 +90,6 @@ class VmService(var manager: TrueNASApiManager) {
             resultType = Boolean::class.java
         )
     }
-
-    /**
-     * Get vm Display
-     * responds with:
-     * @see Vm.VmDisplayUriQueryResponse
-     */
 
     suspend fun getVmDisplayWithResult(id: Int): ApiResult<Vm.VmDisplayUriQueryResponse>{
         return manager.callWithResult(
@@ -116,11 +99,6 @@ class VmService(var manager: TrueNASApiManager) {
         )
     }
 
-    /**
-     * [Get VM Status]
-     * Responds with
-     * @see Vm.VmStatus
-     */
     suspend fun getVmInstanceStatusWithResult(id: Int): ApiResult<Vm.VmStatus>{
         return manager.callWithResult(
             method = ApiMethods.Vm.GET_VM_STATUS,

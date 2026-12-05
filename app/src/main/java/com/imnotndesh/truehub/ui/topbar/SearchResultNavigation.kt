@@ -7,24 +7,11 @@ import com.imnotndesh.truehub.ui.homepage.pools.PoolDataHolder
 import com.imnotndesh.truehub.ui.services.apps.details.appdetails.AppDataHolder
 import com.imnotndesh.truehub.ui.services.vm.details.VmDataHolder
 
-/**
- * Maps a [SearchResult] to navigation actions on a [NavController].
- *
- * This is the single place that knows how to translate every search result
- * into the correct screen route + pre-navigation data setup (via the DataHolder pattern).
- */
 object SearchResultNavigation {
 
-    /**
-     * Navigate to the destination represented by this search result.
-     *
-     * @param result    The search result to navigate to.
-     * @param navController The NavController for the MainScreen's internal NavHost.
-     */
     fun navigate(result: SearchResult, navController: NavController) {
         when (result) {
             is SearchResult.NavigationResult -> {
-                // Static screen/subsection — just navigate to the route
                 navController.navigate(result.destinationRoute) {
                     launchSingleTop = true
                 }
@@ -105,9 +92,6 @@ object SearchResultNavigation {
             }
 
             is SearchResult.ActionResult -> {
-                // Actions (shutdown, restart, refresh) — handled by the caller
-                // since they require ViewModel access. The caller should check
-                // for ActionResult and handle accordingly.
             }
         }
     }

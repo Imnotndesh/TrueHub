@@ -49,6 +49,8 @@ class NetworkConfigViewModel @Inject constructor(
     val uiState: StateFlow<NetworkUiState> = _uiState.asStateFlow()
 
     companion object {
+        private const val CACHE_KEY = "instance-settings/network-config"
+
         private var cachedActivityChoices: List<List<String>>? = null
 
         fun clearChoicesCache() {
@@ -59,6 +61,18 @@ class NetworkConfigViewModel @Inject constructor(
     fun refresh() = loadAll(forceRefresh = true)
 
     fun loadAll(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<NetworkUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isSaving = false,
+                    error = null,
+                    saveSuccess = false
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
@@ -94,6 +108,9 @@ class NetworkConfigViewModel @Inject constructor(
                         activityChoices = cachedActivityChoices ?: emptyList()
                     )
                 }
+                if (_uiState.value.error == null) {
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
+                }
             } catch (e: Exception) {
                 _uiState.update {
                     it.copy(isLoading = false, isRefreshing = false, error = e.message ?: "Unknown error")
@@ -114,6 +131,7 @@ class NetworkConfigViewModel @Inject constructor(
                             saveSuccess = true
                         )
                     }
+                    manager.contentCache.invalidate(CACHE_KEY)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isSaving = false, error = result.message) }

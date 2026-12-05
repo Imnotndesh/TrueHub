@@ -1092,12 +1092,10 @@ local.properties
 /app/playstore/release/app-playstore-release/BundleConfig.pb
 /app/playstore/release/app-playstore-release.aab
 
-# --- Local-only developer workflow rules (never commit/push) ---
 DEV-RULES.md
 rules.md
 api-map.md
 
-# --- LLM / agent tooling (local only) ---
 .pi/
 .claude/
 .cursor/
@@ -1108,6 +1106,7 @@ api-map.md
 .aider*
 .llm/
 
-
-# --- Local-only design docs (never commit/push) ---
-docs/
+docs/*
+!docs/design/
+!docs/images/
+!docs/images/**

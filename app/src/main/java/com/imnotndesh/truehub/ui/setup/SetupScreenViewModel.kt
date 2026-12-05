@@ -67,7 +67,6 @@ class SetupScreenViewModel @Inject constructor() : ViewModel() {
     private fun configureServer(context: Context) {
         val currentState = _uiState.value
 
-        // Validate before proceeding
         if (!currentState.urlValidation.isValid || currentState.serverUrl.isEmpty()) {
             _uiState.value = currentState.copy(
                 connectionError = "Please enter a valid server URL"
@@ -96,11 +95,9 @@ class SetupScreenViewModel @Inject constructor() : ViewModel() {
                     val client = TrueNASClient(config)
                     tempApiManager = TrueNASApiManager(client,context.applicationContext)
 
-                    // Test connection
                     tempApiManager?.connect()
 
                     if (tempApiManager?.isConnected() == true) {
-                        // Connection successful - save configuration
                         Prefs.save(context, formattedUrl, currentState.insecure)
 
                         _uiState.value = currentState.copy(
@@ -122,7 +119,6 @@ class SetupScreenViewModel @Inject constructor() : ViewModel() {
                     connectionError = "Connection failed: ${e.message ?: "Unknown error"}"
                 )
             } finally {
-                // Clean up temporary resources
                 tempApiManager?.disconnect()
                 tempApiManager = null
             }
@@ -132,12 +128,10 @@ class SetupScreenViewModel @Inject constructor() : ViewModel() {
     fun formatUrl(url: String): String {
         var formattedUrl = url.trim()
 
-        // Remove trailing slash if present
         if (formattedUrl.endsWith("/")) {
             formattedUrl = formattedUrl.dropLast(1)
         }
 
-        // Add /api/current if not present
         if (!formattedUrl.contains("/api/current")) {
             formattedUrl += "/api/current"
         }

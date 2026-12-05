@@ -15,9 +15,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns a unique boot identifier, unique for every system boot.
-     */
     suspend fun getBootId(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_BOOT_ID,
@@ -26,10 +23,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns a hex string generated from /etc/hostid, permanent across reboots.
-     * Required role: READONLY_ADMIN
-     */
     suspend fun getHostId(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_HOST_ID,
@@ -38,10 +31,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the current system state (BOOTING / READY / SHUTTING_DOWN).
-     * Required role: SYSTEM_GENERAL_READ
-     */
     suspend fun getSystemState(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_STATE,
@@ -50,10 +39,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns whether the system completed boot and is ready to use.
-     * Required role: SYSTEM_GENERAL_READ
-     */
     suspend fun isSystemReady(): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_READY,
@@ -62,9 +47,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the full software version string.
-     */
     suspend fun getSystemVersion(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_VERSION,
@@ -73,9 +55,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the short software version string.
-     */
     suspend fun getSystemVersionShort(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_VERSION_SHORT,
@@ -84,10 +63,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the type of the product (COMMUNITY_EDITION / ENTERPRISE).
-     * Required role: SYSTEM_PRODUCT_READ
-     */
     suspend fun getProductType(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_PRODUCT_TYPE,
@@ -96,12 +71,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns whether the given feature is enabled on this system.
-     * Required role: SYSTEM_PRODUCT_READ
-     *
-     * @param feature One of DEDUP, FIBRECHANNEL, VM.
-     */
     suspend fun isFeatureEnabled(feature: String): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_FEATURE_ENABLED,
@@ -110,10 +79,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the release notes URL for a version of SCALE. Pass null for the
-     * currently installed version. Required role: SYSTEM_PRODUCT_READ
-     */
     suspend fun getReleaseNotesUrl(versionStr: String? = null): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_RELEASE_NOTES_URL,
@@ -122,10 +87,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Updates the license file. Returns null on success.
-     * Required role: SYSTEM_PRODUCT_WRITE
-     */
     suspend fun updateLicense(license: String): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_LICENSE_UPDATE,
@@ -134,10 +95,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Downloads a debug file. This is a job and MUST be used with core.download.
-     * Required role: READONLY_ADMIN
-     */
     suspend fun downloadDebug(): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_DEBUG,
@@ -146,9 +103,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Reboots the operating system. This is a job.
-     */
     suspend fun rebootSystem(reason: String = ""): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_REBOOT,
@@ -157,9 +111,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns information about the pending reboot.
-     */
     suspend fun rebootInfo(): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.SYSTEM_REBOOT_INFO,
@@ -168,7 +119,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // Shutdown Call
     suspend fun shutdownSystemWithResult(reason: String): ApiResult<Any>{
         return manager.callWithResult(
             method = ApiMethods.System.SHUTDOWN,
@@ -176,7 +126,6 @@ class SystemService(val manager: TrueNASApiManager){
             resultType = Any::class.java
         )
     }
-    // Getting Disk Details
     suspend fun getPoolsWithResult(): ApiResult<List<System.Pool>> {
         return manager.callWithResult(
             method = GET_POOL_DETAILS,
@@ -185,7 +134,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // Get Disk Info
     suspend fun getDisksWithResult(): ApiResult<List<System.DiskDetails>> {
         return manager.callWithResult(
             method = ApiMethods.System.GET_DISK_DETAILS,
@@ -194,7 +142,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // Get all possible graph types
     suspend fun getPossibleGraphsWithResult(): ApiResult<System.GraphResult>{
         return manager.callWithResult(
             method = ApiMethods.System.GET_GRAPHS,
@@ -203,7 +150,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // Get actual graph reporting data
     suspend fun getReportingDataWithResult(
         graphs: List<System.ReportingGraphRequest>,
         query: System.ReportingGraphQuery? = null): ApiResult<List<System.ReportingGraphResponse>> {
@@ -217,7 +163,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // Get latest job info
     suspend fun getJobInfoJobWithResult(jobId: Int): ApiResult<System.Job> {
         val filters = listOf(listOf("id", "=", jobId))
         val arrayResult = manager.callWithResult<Array<System.Job>>(
@@ -266,8 +211,6 @@ class SystemService(val manager: TrueNASApiManager){
         }
     }
 
-
-    // Alerts Info
     suspend fun dismissAlertWithResult(uuid: String): ApiResult<Any>{
         return manager.callWithResult(
             method = ApiMethods.System.DISMISS_ALERT,
@@ -276,11 +219,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Fetch all alerts from system
-     * @param none
-     * @see ApiMethods.System.LIST_ALERTS
-     */
     suspend fun listAlertsWithResult(): ApiResult<List<System.AlertResponse>>{
         val type = Types.newParameterizedType(List::class.java, System.AlertResponse::class.java)
         return manager.callWithResult(
@@ -289,12 +227,6 @@ class SystemService(val manager: TrueNASApiManager){
             resultType = type
         )
     }
-
-    /**
-     * Fetch alert categories from server
-     * @param none
-     * @see ApiMethods.System.LIST_CATEGORIES
-     */
 
     suspend fun listCategoriesWithResult(): ApiResult<List<System.AlertCategoriesResponse>>{
         val type = Types.newParameterizedType(List::class.java, System.AlertCategoriesResponse::class.java)
@@ -305,11 +237,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * List all alert policies from server
-     * @return ArrayOf(String)
-     * @param none
-     */
     suspend fun listAlertPoliciesWithResult(): ApiResult<List<String>>{
         val type  = Types.newParameterizedType(List::class.java,String::class.java)
         return manager.callWithResult(
@@ -318,12 +245,6 @@ class SystemService(val manager: TrueNASApiManager){
             resultType = type
         )
     }
-    /**
-     * Restore alerts based on their `uuid`
-     * @param uuid
-     * @see ApiMethods.System.RESTORE_ALERTS
-     * @return null
-     */
     suspend fun restoreAlertWithResult(uuid:String): ApiResult<Any>{
         return manager.callWithResult(
             method = ApiMethods.System.RESTORE_ALERTS,
@@ -362,7 +283,6 @@ class SystemService(val manager: TrueNASApiManager){
                 resultType = System.UpdateProfileChoicesResponse::class.java
             )
         }
-        /** Updates system with cached update files **/
         suspend fun runSystemUpdate(options: System.UpdateRunDefaults ?= System.UpdateRunDefaults()): ApiResult<Int>{
             return manager.callWithResult(
                 method = ApiMethods.System.RUN_SYSTEM_UPDATES,
@@ -379,7 +299,6 @@ class SystemService(val manager: TrueNASApiManager){
             )
         }
 
-        /** Update the update profile / config **/
         suspend fun updateSystemUpdateProfileConfig(autoCheck : Boolean ?= false, profile : String): ApiResult<System.ProfileUpdateResult>{
             return manager.callWithResult(
                 method = ApiMethods.System.UPDATE_SYSTEM_UPDATE_CONFIGURATION,
@@ -396,7 +315,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // Services calls
     suspend fun getInstanceServices(): ApiResult<List<System.ServiceQueryResponse>>{
         val result = Types.newParameterizedType(List::class.java, System.ServiceQueryResponse::class.java)
         return manager.callWithResult(
@@ -454,9 +372,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Create a new user account.
-     */
     suspend fun createUserWithResult(create: System.UserCreate): ApiResult<System.UserCreateUpdateResult> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_CREATE,
@@ -465,9 +380,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Delete a user account by id.
-     */
     suspend fun deleteUserWithResult(id: Int, options: System.UserDeleteOptions = System.UserDeleteOptions()): ApiResult<Int> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_DELETE,
@@ -476,9 +388,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns a single user instance matching id.
-     */
     suspend fun getUserInstanceWithResult(id: Int): ApiResult<System.UserCreateUpdateResult> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_GET_INSTANCE,
@@ -487,9 +396,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Get the next available/free UID.
-     */
     suspend fun getNextUidWithResult(): ApiResult<Int> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_GET_NEXT_UID,
@@ -498,9 +404,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns struct passwd info for a user by username or uid.
-     */
     suspend fun getUserObjWithResult(args: System.UserGetUserObjArgs): ApiResult<System.UserGetUserObj> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_GET_USER_OBJ,
@@ -509,9 +412,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns whether a local administrator with a valid password exists.
-     */
     suspend fun hasLocalAdministratorSetUpWithResult(): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_HAS_LOCAL_ADMINISTRATOR_SET_UP,
@@ -520,9 +420,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Query users with filters and options.
-     */
     suspend fun queryUsersWithResult(
         filters: List<Any> = emptyList(),
         options: System.UserQueryOptions = System.UserQueryOptions()
@@ -535,9 +432,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Renew a user's two-factor authentication secret.
-     */
     suspend fun renewUser2faSecretWithResult(args: System.UserRenew2faSecretArgs): ApiResult<System.UserRenew2faSecretResult> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_RENEW_2FA_SECRET,
@@ -546,9 +440,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Set the password of a user.
-     */
     suspend fun setUserPasswordWithResult(args: System.UserSetPasswordArgs): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_SET_PASSWORD,
@@ -557,9 +448,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Set up local administrator (no auth required if not already set up).
-     */
     suspend fun setupLocalAdministratorWithResult(args: System.UserSetupLocalAdministratorArgs): ApiResult<Any> {
         val params = if (args.options != null) {
             listOf(args.username, args.password, args.options)
@@ -573,9 +461,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Return available shell choices for user.create and user.update.
-     */
     suspend fun getShellChoicesWithResult(groupIds: List<Int> = emptyList()): ApiResult<Map<String, String>> {
         val resultType = Types.newParameterizedType(
             Map::class.java,
@@ -589,9 +474,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Unset two-factor authentication secret for a user.
-     */
     suspend fun unsetUser2faSecretWithResult(username: String): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_UNSET_2FA_SECRET,
@@ -600,9 +482,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Update attributes of an existing user account.
-     */
     suspend fun updateUserWithResult(id: Int, update: System.UserUpdate): ApiResult<System.UserCreateUpdateResult> {
         return manager.callWithResult(
             method = ApiMethods.System.USER_UPDATE,
@@ -610,13 +489,7 @@ class SystemService(val manager: TrueNASApiManager){
             resultType = System.UserCreateUpdateResult::class.java
         )
     }
-    /**
-     * API key management
-     */
 
-    /**
-     * Creates a new API key.
-     */
     suspend fun createApiKeyWithResult(create: System.ApiKeyCreate): ApiResult<System.ApiKeyEntryWithKey> {
         return manager.callWithResult(
             method = ApiMethods.System.API_KEY_CREATE,
@@ -625,9 +498,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Delete an API key by id.
-     */
     suspend fun deleteApiKeyWithResult(id: Int): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.System.API_KEY_DELETE,
@@ -636,9 +506,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns a single API key instance matching id.
-     */
     suspend fun getApiKeyInstanceWithResult(id: Int): ApiResult<System.ApiKeyEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.API_KEY_GET_INSTANCE,
@@ -647,9 +514,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Get the existing API keys for the currently-authenticated user.
-     */
     suspend fun getMyApiKeysWithResult(): ApiResult<List<System.ApiKeyEntry>> {
         val resultType = Types.newParameterizedType(List::class.java, System.ApiKeyEntry::class.java)
         return manager.callWithResult(
@@ -659,9 +523,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Query API keys with filters and options.
-     */
     suspend fun queryApiKeysWithResult(
         filters: List<Any> = emptyList(),
         options: System.UserQueryOptions = System.UserQueryOptions()
@@ -673,15 +534,7 @@ class SystemService(val manager: TrueNASApiManager){
             resultType = resultType
         )
     }
-    // ──────────────────────────────────────────────
-    // System General Settings
-    // ──────────────────────────────────────────────
 
-    /**
-     * Check-in UI settings changes to prevent automatic rollback.
-     * Must be called within the rollback_timeout after updating settings.
-     * Returns null on success.
-     */
     suspend fun generalCheckin(): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.GENERAL_CHECKIN,
@@ -690,14 +543,7 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the number of seconds before an automatic rollback,
-     * or null if no rollback is pending.
-     */
     suspend fun generalCheckinWaiting(): ApiResult<Int?> {
-        // checkin_waiting can legitimately return null (no pending rollback).
-        // The RPC layer throws on null for non-Unit types, so we catch that
-        // and return a success with null.
         return try {
             manager.callWithResult<Int>(
                 method = ApiMethods.System.GENERAL_CHECKIN_WAITING,
@@ -717,9 +563,6 @@ class SystemService(val manager: TrueNASApiManager){
         }
     }
 
-    /**
-     * Get the current system general configuration.
-     */
     suspend fun generalConfig(): ApiResult<System.SystemGeneralEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.GENERAL_CONFIG,
@@ -728,9 +571,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns a dictionary of country codes (ISO 3166-1 alpha-2) to country names.
-     */
     suspend fun generalCountryChoices(): ApiResult<Map<String, String>> {
         val type = Types.newParameterizedType(
             Map::class.java,
@@ -744,9 +584,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns keyboard map choices.
-     */
     suspend fun generalKbdmapChoices(): ApiResult<Map<String, String>> {
         val type = Types.newParameterizedType(
             Map::class.java,
@@ -760,9 +597,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the configured local URL in the format of protocol://host:port.
-     */
     suspend fun generalLocalUrl(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.GENERAL_LOCAL_URL,
@@ -771,9 +605,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns available timezone choices.
-     */
     suspend fun generalTimezoneChoices(): ApiResult<Map<String, String>> {
         val type = Types.newParameterizedType(
             Map::class.java,
@@ -787,10 +618,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns network interfaces with statically configured IPv4 addresses
-     * that can be used to bind the UI server.
-     */
     suspend fun generalUiAddressChoices(): ApiResult<Map<String, String>> {
         val type = Types.newParameterizedType(
             Map::class.java,
@@ -804,10 +631,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns available certificates that may be used to bind the webserver
-     * when connecting via HTTPS.
-     */
     suspend fun generalUiCertificateChoices(): ApiResult<Map<String, String>> {
         val type = Types.newParameterizedType(
             Map::class.java,
@@ -821,9 +644,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns available HTTPS protocol choices.
-     */
     suspend fun generalUiHttpsProtocolsChoices(): ApiResult<Map<String, String>> {
         val type = Types.newParameterizedType(
             Map::class.java,
@@ -837,10 +657,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Restart the HTTP server to apply latest UI settings.
-     * @param delay Seconds to wait before restart (default: 3, minimum: 0)
-     */
     suspend fun generalUiRestart(delay: Int = 3): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.GENERAL_UI_RESTART,
@@ -849,10 +665,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns network interfaces with statically configured IPv6 addresses
-     * that can be used to bind the UI server.
-     */
     suspend fun generalUiV6AddressChoices(): ApiResult<Map<String, String>> {
         val type = Types.newParameterizedType(
             Map::class.java,
@@ -866,18 +678,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Update the system general service configuration.
-     *
-     * UI configuration is not applied automatically. Use [generalUiRestart]
-     * or specify [uiRestartDelay] in the args to apply changes.
-     *
-     * If incorrect UI config is applied, specify [rollbackTimeout] to enable
-     * automatic rollback. Call [generalCheckin] within that window to confirm.
-     *
-     * @param settings The general settings to update.
-     * @return The updated system general configuration.
-     */
     suspend fun generalUpdate(
         settings: System.SystemGeneralUpdateArgs
     ): ApiResult<System.SystemGeneralEntry> {
@@ -899,7 +699,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // system.advanced.* calls
     suspend fun advancedConfig(): ApiResult<System.SystemAdvancedEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.GET_ADVANCED_CONFIG,
@@ -976,11 +775,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // audit.* service methods
-    /**
-     * Get the current audit configuration.
-     * Required role: SYSTEM_AUDIT_READ
-     */
     suspend fun auditConfig(): ApiResult<System.AuditEntry> {
         return manager.callWithResult(
             method = ApiMethods.Audit.CONFIG,
@@ -989,13 +783,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Update default audit settings.
-     * Required role: SYSTEM_AUDIT_WRITE
-     *
-     * Note: `space`, `remote_logging_enabled`, and `enabled_services` are
-     * read-only fields returned in the response but ignored on input.
-     */
     suspend fun auditUpdate(data: System.AuditUpdateArgs): ApiResult<System.AuditEntry> {
         return manager.callWithResult(
             method = ApiMethods.Audit.UPDATE,
@@ -1004,13 +791,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Query audit database contents by service.
-     * Required role: SYSTEM_AUDIT_READ
-     *
-     * Returns either a count (Int), a single result (List<AuditQueryResultItem>),
-     * or a list of results depending on query-options (count, get).
-     */
     suspend fun auditQuery(data: System.AuditQueryArgs): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.Audit.QUERY,
@@ -1019,13 +799,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Generate an audit report. Returns a local filesystem path to the report.
-     * Required role: SYSTEM_AUDIT_READ
-     *
-     * Supported export_formats: "CSV", "JSON", "YAML"
-     * This method is a job — use with core.download to retrieve the file.
-     */
     suspend fun auditExport(data: System.AuditExportArgs): ApiResult<Int> {
         return manager.callWithResult(
             method = ApiMethods.Audit.EXPORT,
@@ -1034,13 +807,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Download an audit report by name.
-     * Required role: SYSTEM_AUDIT_READ
-     *
-     * This method is a job. Users can only download reports they generated.
-     * MUST be used with core.download.
-     */
     suspend fun auditDownloadReport(data: System.AuditDownloadReportArgs): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.Audit.DOWNLOAD_REPORT,
@@ -1049,21 +815,10 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Calls a job that produces downloadable output and returns a time-limited,
-     * single-use HTTP download URL.
-     *
-     * Executes the target `method` job and returns a tuple [jobId, downloadUrl].
-     * The `downloadUrl` is an HTTP path (e.g. "/_download/{job_id}?auth_token={token}")
-     * that must be fetched via an HTTP GET (not over the WebSocket) to retrieve the bytes.
-     *
-     * @param data core.download parameters (method, args, filename, buffered).
-     * @return A [System.CoreDownloadResult] containing the job id and download URL, or an error.
-     */
     suspend fun coreDownload(data: System.CoreDownloadArgs): ApiResult<System.CoreDownloadResult> {
         val params = mutableListOf<Any>(data.method, data.args)
         data.filename?.let { params.add(it) }
-        params.add(data.buffered)  // always include, default false if not set
+        params.add(data.buffered)
 
         val type = Types.newParameterizedType(List::class.java, Any::class.java)
         return when (val result = manager.callWithResult<Any>(
@@ -1097,14 +852,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // ──────────────────────────────────────────────
-    // network.general.* / network.configuration.* service methods
-    // ──────────────────────────────────────────────
-
-    /**
-     * Retrieve general network information (IPs, default routes, nameservers).
-     * Required role: NETWORK_GENERAL_READ
-     */
     suspend fun networkGeneralSummary(): ApiResult<System.NetworkGeneralSummaryResult> {
         return manager.callWithResult(
             method = ApiMethods.System.NETWORK_GENERAL_SUMMARY,
@@ -1113,10 +860,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns allowed/forbidden network activity choices.
-     * Required role: NETWORK_GENERAL_READ | READONLY_ADMIN
-     */
     suspend fun networkConfigurationActivityChoices(): ApiResult<List<List<String>>> {
         val type = Types.newParameterizedType(
             List::class.java,
@@ -1129,10 +872,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Get the current network configuration.
-     * Required role: NETWORK_GENERAL_READ
-     */
     suspend fun networkConfigurationConfig(): ApiResult<System.NetworkConfigurationEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.NETWORK_CONFIGURATION_CONFIG,
@@ -1141,13 +880,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Update network configuration.
-     * Required role: NETWORK_GENERAL_WRITE
-     *
-     * @param data The fields to update (all optional, only provided fields are changed).
-     * @return The updated network configuration.
-     */
     suspend fun networkConfigurationUpdate(data: System.NetworkConfigurationUpdateArgs): ApiResult<System.NetworkConfigurationEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.NETWORK_CONFIGURATION_UPDATE,
@@ -1156,18 +888,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // ──────────────────────────────────────────────
-    // Boot Pool service methods (boot.*)
-    // ──────────────────────────────────────────────
-
-    /**
-     * Attach a disk to the boot pool, turning a stripe into a mirror.
-     * This method is a job.
-     * Required role: DISK_WRITE
-     *
-     * @param dev Device name or path to attach to the boot pool.
-     * @param expand Whether to expand the boot pool after attaching the disk.
-     */
     suspend fun attachBootDisk(dev: String, expand: Boolean = false): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_ATTACH,
@@ -1176,10 +896,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Detach given `dev` from boot pool.
-     * Required role: DISK_WRITE
-     */
     suspend fun detachBootDisk(dev: String): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_DETACH,
@@ -1188,10 +904,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns disk device names that are part of the boot pool.
-     * Required role: DISK_READ
-     */
     suspend fun getBootDisks(): ApiResult<List<String>> {
         val resultType = Types.newParameterizedType(List::class.java, String::class.java)
         return manager.callWithResult(
@@ -1201,11 +913,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the current state of the boot pool, including all vdevs, properties
-     * and datasets.
-     * Required role: READONLY_ADMIN
-     */
     suspend fun getBootState(): ApiResult<System.BootGetState> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_GET_STATE,
@@ -1214,11 +921,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Replace device `label` on boot pool with `dev`.
-     * This method is a job.
-     * Required role: DISK_WRITE
-     */
     suspend fun replaceBootDisk(label: String, dev: String): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_REPLACE,
@@ -1227,11 +929,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Scrub on boot pool.
-     * This method is a job.
-     * Required role: BOOT_ENV_WRITE
-     */
     suspend fun scrubBootPool(): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_SCRUB,
@@ -1240,13 +937,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Set Automatic Scrub Interval value in days.
-     * Required role: BOOT_ENV_WRITE
-     *
-     * @param interval Scrub interval in days (must be a positive integer).
-     * @return The updated scrub interval in days.
-     */
     suspend fun setBootScrubInterval(interval: Int): ApiResult<Int> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_SET_SCRUB_INTERVAL,
@@ -1255,17 +945,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // ──────────────────────────────────────────────
-    // Boot Environment service methods (boot.environment.*)
-    // ──────────────────────────────────────────────
-
-    /**
-     * Activate a boot environment for next boot.
-     * Required role: BOOT_ENV_WRITE
-     *
-     * @param id Name of the boot environment to activate.
-     * @return The activated boot environment.
-     */
     suspend fun activateBootEnvironment(id: String): ApiResult<System.BootEnvironmentEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_ENV_ACTIVATE,
@@ -1274,14 +953,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Clone an existing boot environment.
-     * Required role: BOOT_ENV_WRITE
-     *
-     * @param id Name of the existing boot environment to clone from.
-     * @param target Name for the new cloned boot environment.
-     * @return The newly created clone.
-     */
     suspend fun cloneBootEnvironment(id: String, target: String): ApiResult<System.BootEnvironmentEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_ENV_CLONE,
@@ -1290,12 +961,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Destroy a boot environment.
-     * Required role: BOOT_ENV_WRITE
-     *
-     * @param id Name of the boot environment to destroy.
-     */
     suspend fun destroyBootEnvironment(id: String): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_ENV_DESTROY,
@@ -1304,14 +969,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Set whether a boot environment is kept (protected from automatic deletion).
-     * Required role: BOOT_ENV_WRITE
-     *
-     * @param id Name of the boot environment to modify.
-     * @param value Whether to protect this boot environment from automatic deletion.
-     * @return The updated boot environment.
-     */
     suspend fun keepBootEnvironment(id: String, value: Boolean): ApiResult<System.BootEnvironmentEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.BOOT_ENV_KEEP,
@@ -1320,13 +977,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Query boot environments.
-     * Required role: BOOT_ENV_READ
-     *
-     * @param filters List of filters for query results.
-     * @param options Query options including pagination, ordering and additional parameters.
-     */
     suspend fun queryBootEnvironments(
         filters: List<Any> = emptyList(),
         options: System.BootEnvironmentQueryOptions = System.BootEnvironmentQueryOptions()
@@ -1342,14 +992,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // ──────────────────────────────────────────────
-    // TrueNAS Connect service methods (tn_connect.*)
-    // ──────────────────────────────────────────────
-
-    /**
-     * Returns the current TrueNAS Connect configuration.
-     * Required role: TRUENAS_CONNECT_READ
-     */
     suspend fun getTnConnectConfig(): ApiResult<System.TNCEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.TN_CONNECT_CONFIG,
@@ -1358,10 +1000,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Generates a claim token used to claim the system with TrueNAS Connect.
-     * Required role: TRUENAS_CONNECT_WRITE
-     */
     suspend fun generateTnConnectClaimToken(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.TN_CONNECT_GENERATE_CLAIM_TOKEN,
@@ -1370,10 +1008,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the registration URI for TrueNAS Connect. Requires the service to be
-     * enabled and a claim token generated first. Required role: TRUENAS_CONNECT_READ
-     */
     suspend fun getTnConnectRegistrationUri(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.TN_CONNECT_GET_REGISTRATION_URI,
@@ -1382,10 +1016,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns object of available IP addresses and their interface descriptions.
-     * Required role: READONLY_ADMIN | TRUENAS_CONNECT_READ
-     */
     suspend fun getTnConnectIpChoices(): ApiResult<Map<String, String>> {
         val resultType = Types.newParameterizedType(
             Map::class.java, String::class.java, String::class.java
@@ -1397,10 +1027,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Updates the TrueNAS Connect configuration.
-     * Required role: TRUENAS_CONNECT_WRITE
-     */
     suspend fun updateTnConnect(data: System.TNConnectUpdateArgs): ApiResult<System.TNCEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.TN_CONNECT_UPDATE,
@@ -1409,14 +1035,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // ──────────────────────────────────────────────
-    // TrueCommand service methods (truecommand.*)
-    // ──────────────────────────────────────────────
-
-    /**
-     * Returns the current TrueCommand configuration.
-     * Required role: TRUECOMMAND_READ
-     */
     suspend fun getTruecommandConfig(): ApiResult<System.TruecommandEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.TRUECOMMAND_CONFIG,
@@ -1425,10 +1043,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Updates TrueCommand service settings.
-     * Required role: TRUECOMMAND_WRITE
-     */
     suspend fun updateTruecommand(data: System.TruecommandUpdateArgs): ApiResult<System.TruecommandEntry> {
         return manager.callWithResult(
             method = ApiMethods.System.TRUECOMMAND_UPDATE,
@@ -1437,13 +1051,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    // ──────────────────────────────────────────────
-    // TrueNAS service methods (truenas.*)
-    // ──────────────────────────────────────────────
-
-    /**
-     * Accepts the TrueNAS EULA. Required role: FULL_ADMIN
-     */
     suspend fun acceptEula(): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.TRUENAS_ACCEPT_EULA,
@@ -1452,10 +1059,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the hardware chassis model identifier detected from dmidecode.
-     * Required role: READONLY_ADMIN
-     */
     suspend fun getChassisHardware(): ApiResult<String> {
         return manager.callWithResult(
             method = ApiMethods.System.TRUENAS_GET_CHASSIS_HARDWARE,
@@ -1464,10 +1067,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns the full TrueNAS EULA text, or null if no EULA is required.
-     * Required role: READONLY_ADMIN
-     */
     suspend fun getEula(): ApiResult<String?> {
         return try {
             @Suppress("UNCHECKED_CAST")
@@ -1486,9 +1085,6 @@ class SystemService(val manager: TrueNASApiManager){
         }
     }
 
-    /**
-     * Returns whether the EULA has been accepted. Required role: READONLY_ADMIN
-     */
     suspend fun isEulaAccepted(): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.System.TRUENAS_IS_EULA_ACCEPTED,
@@ -1497,10 +1093,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns whether this is hardware that iXsystems sells.
-     * Required role: READONLY_ADMIN
-     */
     suspend fun isIxHardware(): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.System.TRUENAS_IS_IX_HARDWARE,
@@ -1509,10 +1101,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns whether the system is marked as production.
-     * Required role: READONLY_ADMIN
-     */
     suspend fun isProduction(): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.System.TRUENAS_IS_PRODUCTION,
@@ -1521,9 +1109,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Returns whether this TrueNAS is being managed by TrueCommand.
-     */
     suspend fun isManagedByTruecommand(): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.System.TRUENAS_MANAGED_BY_TRUECOMMAND,
@@ -1532,10 +1117,6 @@ class SystemService(val manager: TrueNASApiManager){
         )
     }
 
-    /**
-     * Sets the system production state and optionally sends initial debug.
-     * This method is a job. Required role: FULL_ADMIN
-     */
     suspend fun setProduction(production: Boolean, attachDebug: Boolean = false): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.System.TRUENAS_SET_PRODUCTION,

@@ -82,8 +82,8 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveEntryCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusDot
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveToggleRow
 import com.imnotndesh.truehub.ui.components.expressive.InfoRow
@@ -172,14 +172,12 @@ private fun MockDataPreviewScreen() {
                         ExpressiveEntryCard(
                             icon = Icons.Default.Build,
                             title = "Devices",
-                            subtitle = "Disks, NICs, display and passthrough",
                             onClick = {}
                         )
                         Spacer(Modifier.height(8.dp))
                         ExpressiveEntryCard(
                             icon = Icons.Default.Edit,
                             title = "Edit configuration",
-                            subtitle = "CPU, memory, boot and behaviour",
                             onClick = {}
                         )
                     }
@@ -208,14 +206,12 @@ private fun MockDataPreviewScreen() {
                         ExpressiveEntryCard(
                             icon = Icons.Default.Build,
                             title = "Devices",
-                            subtitle = "Attached hardware, NICs and passthrough",
                             onClick = {}
                         )
                         Spacer(Modifier.height(8.dp))
                         ExpressiveEntryCard(
                             icon = Icons.Default.Edit,
                             title = "Edit configuration",
-                            subtitle = "CPU, memory, VNC and boot settings",
                             onClick = {}
                         )
                     }
@@ -255,7 +251,6 @@ private fun MockHeroCard(
 ) {
     DetailHeroCard(
         title = title,
-        subtitle = subtitle,
         leading = {
             DetailHeroIcon(
                 icon = icon,
@@ -263,7 +258,7 @@ private fun MockHeroCard(
                 contentColor = iconContent
             )
         },
-        badge = { ExpressiveStatusChip(label = statusLabel, tone = statusTone, icon = statusIcon) },
+        badge = { ExpressiveStatusText(label = statusLabel, tone = statusTone, icon = statusIcon) },
         trailing = {
             ExpressiveIconButton(
                 onClick = {},
@@ -331,11 +326,7 @@ private fun AppDetailsPortraitMock(app: Apps.AppQueryResponse) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Spacer(Modifier.height(6.dp))
-                    ExpressiveBadge(
-                        label = app.state.replaceFirstChar { it.uppercase() },
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    ExpressiveBadge(label = app.state.replaceFirstChar { it.uppercase() })
                 }
                 Spacer(Modifier.size(8.dp))
                 ExpressiveIconButton(
@@ -358,13 +349,11 @@ private fun AppDetailsPortraitMock(app: Apps.AppQueryResponse) {
             ExpressiveEntryCard(
                 icon = Icons.Default.Build,
                 title = "Advanced Information",
-                subtitle = "Workloads, ports, storage, notes and screenshots",
                 onClick = {}
             )
             ExpressiveEntryCard(
                 icon = Icons.Default.MonitorHeart,
                 title = "App Resource Usage",
-                subtitle = "Live CPU, memory, network and disk I/O",
                 onClick = {}
             )
         }
@@ -479,11 +468,11 @@ private fun ComponentsPage() {
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ExpressiveStatusDot(tone = StatusTone.POSITIVE, label = "Running")
-                    ExpressiveStatusDot(tone = StatusTone.NEGATIVE, label = "Error")
-                    ExpressiveStatusDot(tone = StatusTone.NEUTRAL, label = "Stopped")
-                    ExpressiveStatusChip(label = "Running", tone = StatusTone.POSITIVE, icon = Icons.Default.CheckCircle)
-                    ExpressiveStatusChip(label = "Failed", tone = StatusTone.NEGATIVE, icon = Icons.Default.Error)
+                    ExpressiveStatusText(label = "Running", tone = StatusTone.POSITIVE)
+                    ExpressiveStatusText(label = "Error", tone = StatusTone.NEGATIVE)
+                    ExpressiveStatusText(label = "Stopped", tone = StatusTone.NEUTRAL)
+                    ExpressiveStatusText(label = "Running", tone = StatusTone.POSITIVE, icon = Icons.Default.CheckCircle)
+                    ExpressiveStatusText(label = "Failed", tone = StatusTone.NEGATIVE, icon = Icons.Default.Error)
                 }
             }
         }

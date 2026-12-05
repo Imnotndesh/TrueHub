@@ -6,11 +6,6 @@ import com.squareup.moshi.Types
 import kotlin.time.Duration.Companion.milliseconds
 
 class AppsService(val manager: TrueNASApiManager) {
-    /**
-     * Get all installed apps from system
-     * @param none
-     * @return Apps.AppQueryResponse
-     */
     suspend fun getInstalledAppsWithResult(): ApiResult<List<Apps.AppQueryResponse>> {
         val type = Types.newParameterizedType(List::class.java, Apps.AppQueryResponse::class.java)
         return manager.callWithResult(
@@ -20,13 +15,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /**
-     * Get a single installed app instance by its id (via [ApiMethods.Apps.APP_INSTANCE]).
-     * Returns richer per-instance information (workloads, ports, networks, notes, config, …).
-     *
-     * @param id The application id (e.g. "plex").
-     * @return The instance as an [Apps.AppQueryResponse], or an [ApiResult.Error] on failure.
-     */
     suspend fun getAppInstanceWithResult(id: String): ApiResult<Apps.AppQueryResponse> {
         return manager.callWithResult(
             method = ApiMethods.Apps.APP_INSTANCE,
@@ -35,23 +23,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // Container images (app.image.*)
-    // ─────────────────────────────────────────────────────────────
-
-    /**
-     * Query docker images (`app.image.query`) with optional pagination.
-     *
-     * Localised/paginated reads are important with large registries: [offset]/[limit]
-     * let callers page through results, and [parseTags] can be turned off for cheap
-     * list screens (tag breakdowns can then be fetched per-image via get_instance).
-     *
-     * @param parseTags When true, request normalized (`parsed_repo_tags`) tag breakdowns.
-     *   Defaults to false for efficient bulk list reads.
-     * @param offset Skip this many results (for pagination).
-     * @param limit Max number of results to return (0 = no limit).
-     * @param filters Optional query filters.
-     */
     suspend fun queryImagesWithResult(
         parseTags: Boolean = false,
         offset: Int = 0,
@@ -73,7 +44,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /** Get a single docker image by id (`app.image.get_instance`). */
     suspend fun getImageWithResult(id: String): ApiResult<Apps.AppImageEntry> {
         return manager.callWithResult(
             method = ApiMethods.Apps.IMAGE_GET_INSTANCE,
@@ -82,7 +52,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /** Pull a container image (`app.image.pull`). Returns a job id. */
     suspend fun pullImageWithResult(image: String, authConfig: Apps.AppImageAuthConfig? = null): ApiResult<Int> {
         return manager.callWithResult(
             method = ApiMethods.Apps.IMAGE_PULL,
@@ -91,7 +60,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /** Delete a docker image (`app.image.delete`). */
     suspend fun deleteImageWithResult(imageId: String, force: Boolean = false): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.Apps.IMAGE_DELETE,
@@ -100,7 +68,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /** Get the current Docker Hub rate limit info (`app.image.dockerhub_rate_limit`). */
     suspend fun getDockerHubRateLimitWithResult(): ApiResult<Apps.ContainerImagesDockerhubRateLimitResult> {
         return manager.callWithResult(
             method = ApiMethods.Apps.IMAGE_DOCKERHUB_RATE_LIMIT,
@@ -109,11 +76,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // iX volumes (app.ix_volume.*)
-    // ─────────────────────────────────────────────────────────────
-
-    /** Check whether an iX volume exists (`app.ix_volume.exists`). */
     suspend fun ixVolumeExistsWithResult(name: String): ApiResult<Boolean> {
         return manager.callWithResult(
             method = ApiMethods.Apps.IX_VOLUME_EXISTS,
@@ -122,7 +84,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /** Query iX volumes (`app.ix_volume.query`). */
     suspend fun queryIxVolumesWithResult(filters: List<Any> = emptyList()): ApiResult<List<Apps.AppIxVolumeQueryResultItem>> {
         val type = Types.newParameterizedType(List::class.java, Apps.AppIxVolumeQueryResultItem::class.java)
         return manager.callWithResult(
@@ -132,7 +93,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    // Start an app
     suspend fun startAppWithResult(appName: String): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.Apps.START_APP,
@@ -141,7 +101,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    // Stop App
     suspend fun stopAppWithResult(appName: String): ApiResult<Any> {
         return manager.callWithResult(
             method = ApiMethods.Apps.STOP_APP,
@@ -150,13 +109,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /**
-     * Upgrade an app to a new version
-     * @param appName
-     * @param version (optional)
-     * @param backup (optional)
-     *
-     */
     suspend fun upgradeAppWithResult(
         appName: String,
         version: String? = null,
@@ -198,11 +150,6 @@ class AppsService(val manager: TrueNASApiManager) {
         return error.message?.contains("must not be in stopped state", ignoreCase = true) == true
     }
 
-    /**
-     * Polls @see app.query for [appName] until its state is RUNNING.
-     * Returns false on timeout or query failure rather than throwing,
-     * so callers can decide how to surface that.
-     */
     private suspend fun waitUntilAppRunning(
         appName: String,
         pollIntervalMillis: Long = 1500L,
@@ -218,12 +165,6 @@ class AppsService(val manager: TrueNASApiManager) {
         return false
     }
 
-    /**
-     * Fetch app upgrade summary
-     * @param appName
-     * @param appVersion (Optional: default="latest")
-     * @return Apps.AppUpgradeSummaryResult
-     */
     suspend fun getUpgradeSummaryWithResult(
         appName: String,
         appVersion: String? = "latest"
@@ -235,12 +176,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /**
-     * Get rollback versions for an app.
-     *
-     * @param appName The name of the app.
-     * @return A list of rollback versions.
-     */
     suspend fun getRollbackVersionsWithResult(appName: String): ApiResult<List<String>> {
         val type = Types.newParameterizedType(List::class.java, String::class.java)
         return manager.callWithResult(
@@ -250,14 +185,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /**
-     * Rollback an app.
-     *
-     * @param appName The name of the app.
-     * @param version The version of the app to roll back to.
-     * @param rollbackSnapshot Whether to roll back the app's snapshot.
-     * @return The ID of the rollback job.
-     */
     suspend fun rollbackAppWithResult(appName: String, version: String = "latest", rollbackSnapshot:Boolean = true): ApiResult<Int> {
         return manager.callWithResult(
             method = ApiMethods.Apps.ROLLBACK_APP,
@@ -266,12 +193,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /**
-     * Query apps with optional filters and options.
-     * @param filters List of filter objects (see API docs). Default empty.
-     * @param options Query options (pagination, extra flags, etc.)
-     * @return List of apps matching the query.
-     */
     suspend fun queryApps(
         filters: List<Any> = emptyList(),
         options: Apps.AppQueryOptions = Apps.AppQueryOptions()
@@ -284,11 +205,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /**
-     * Get the available disk space (in bytes) in the configured apps pool that apps can consume.
-     *
-     * @return Available space in bytes, or an [ApiResult.Error] on failure.
-     */
     suspend fun getAvailableSpaceWithResult(): ApiResult<Long> {
         return manager.callWithResult(
             method = ApiMethods.Apps.APP_AVAILABLE_SPACE,
@@ -328,12 +244,6 @@ class AppsService(val manager: TrueNASApiManager) {
         )
     }
 
-    /**
-     * Retrieve applications similar to the given app name.
-     * @param appName Name of the application to find similar apps for.
-     * @param train The catalog train to search within (default "latest").
-     * @return List of similar applications.
-     */
     suspend fun getSimilarApps(
         appName: String,
         train: String = ApiMethods.Apps.STABLE_APPS_TRAIN
@@ -375,10 +285,6 @@ class AppsService(val manager: TrueNASApiManager) {
             resultType = Int::class.java
         )
     }
-    /**
-     * Retrieve certificate choices that applications can use during setup
-     * @return List of id and name of certificate choices
-     */
     suspend fun getCertificateChoices(): ApiResult<Apps.CertificateChoiceResponse>{
         val result = Types.newParameterizedType(List::class.java,Apps.CertificateChoiceResponse::class.java)
         return manager.callWithResult(
@@ -387,10 +293,6 @@ class AppsService(val manager: TrueNASApiManager) {
             resultType = result
         )
     }
-    /**
-     * Retrieve ports used by applications
-     * @return List of ports used by the applications installed
-     */
     suspend fun getAppPorts(): ApiResult<List<Int>>{
         val result = Types.newParameterizedType(List::class.java, Int::class.javaObjectType)
         return manager.callWithResult(
@@ -414,10 +316,6 @@ class AppsService(val manager: TrueNASApiManager) {
             resultType = Int::class.java
         )
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // Catalog, choices & metadata
-    // ─────────────────────────────────────────────────────────────
 
     suspend fun getCategories(): ApiResult<List<String>> {
         val type = Types.newParameterizedType(List::class.java, String::class.java)
@@ -466,10 +364,6 @@ class AppsService(val manager: TrueNASApiManager) {
         return manager.callWithResult(ApiMethods.Apps.APP_CONTAINER_CONSOLE_CHOICES, listOf(appName), type)
     }
 
-    // ─────────────────────────────────────────────────────────────
-    // Jobs (return the job id; track via core.get_jobs)
-    // ─────────────────────────────────────────────────────────────
-
     suspend fun pullImages(
         appName: String,
         options: Apps.PullImagesOptions = Apps.PullImagesOptions()
@@ -484,10 +378,6 @@ class AppsService(val manager: TrueNASApiManager) {
     suspend fun convertToCustomApp(appName: String): ApiResult<Int> {
         return manager.callWithResult(ApiMethods.Apps.APP_CONVERT_TO_CUSTOM, listOf(appName), Int::class.java)
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // Container registries (app.registry.*)
-    // ─────────────────────────────────────────────────────────────
 
     suspend fun getRegistries(filters: List<Any> = emptyList()): ApiResult<List<Apps.AppRegistryEntry>> {
         val type = Types.newParameterizedType(List::class.java, Apps.AppRegistryEntry::class.java)
@@ -521,10 +411,6 @@ class AppsService(val manager: TrueNASApiManager) {
     suspend fun deleteRegistry(id: Int): ApiResult<Unit> {
         return manager.callWithResult(ApiMethods.Apps.REGISTRY_DELETE, listOf(id), Unit::class.java)
     }
-
-    // ─────────────────────────────────────────────────────────────
-    // Catalog (catalog.*)
-    // ─────────────────────────────────────────────────────────────
 
     suspend fun getCatalogTrains(): ApiResult<List<String>> {
         val type = Types.newParameterizedType(List::class.java, String::class.java)

@@ -11,7 +11,6 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 object AppModule {
 
-    /** The manager for the active session. Feature ViewModels are only built post-login. */
     @Provides
     fun provideTrueNASApiManager(sessionCoordinator: SessionCoordinator): TrueNASApiManager =
         sessionCoordinator.currentAuthenticatedManager ?: error("No authenticated TrueNAS session")

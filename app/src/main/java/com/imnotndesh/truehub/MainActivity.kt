@@ -58,6 +58,7 @@ import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.ModernToastHost
 import com.imnotndesh.truehub.ui.components.NoInternetScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
+import com.imnotndesh.truehub.ui.setup.localNetworkPermissionNeeded
 import com.imnotndesh.truehub.ui.homepage.instancesettings.alertservice.AlertClassesConfigScreen
 import com.imnotndesh.truehub.ui.homepage.instancesettings.alertservice.AlertServiceCreateScreen
 import com.imnotndesh.truehub.ui.homepage.instancesettings.alertservice.AlertServiceDetailScreen
@@ -91,7 +92,7 @@ class MainActivity : ComponentActivity() {
             val systemDark = androidx.compose.foundation.isSystemInDarkTheme()
             TrueHubAppTheme(
                 theme = personalization.theme,
-                darkTheme = systemDark || personalization.blackMode,
+                darkTheme = systemDark,
                 isBlackMode = personalization.blackMode
             ) {
                 ProvideTrueHubWindow {
@@ -145,9 +146,7 @@ fun MainActivityContent(
     val notifPermission = rememberPermissionState(
         Manifest.permission.POST_NOTIFICATIONS
     )
-    val localNetworkPermission = if (
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN
-    ) {
+    val localNetworkPermission = if (localNetworkPermissionNeeded()) {
         rememberPermissionState(
             permission = Manifest.permission.ACCESS_LOCAL_NETWORK,
             onPermissionResult = {
@@ -159,7 +158,9 @@ fun MainActivityContent(
     }
 
     LaunchedEffect(Unit) {
-        if (localNetworkPermission != null && !localNetworkPermission.status.isGranted) {
+        // First-run users are asked in the setup flow (Welcome), so only returning users are asked here.
+        val returningUser = viewModel.hasSavedSetup(context)
+        if (localNetworkPermission != null && !localNetworkPermission.status.isGranted && returningUser) {
             localNetworkPermission.launchPermissionRequest()
         } else {
             viewModel.initializeApp(context)
@@ -181,7 +182,7 @@ fun MainActivityContent(
         when (appState) {
             is AppState.Initializing -> LoadingScreen("Initializing...")
             is AppState.CheckingConnection -> LoadingScreen("Connecting to server...")
-            is AppState.ValidatingToken -> LoadingScreen("Validating credentials...")
+            is AppState.ValidatingToken -> LoadingScreen("Signing In")
             is AppState.AttemptingAutoLogin -> LoadingScreen("Attempting auto sign-in...")
             is AppState.Ready -> {
                 AppNavigation(

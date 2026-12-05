@@ -38,11 +38,26 @@ class AuditConfigViewModel @Inject constructor(
         loadConfig()
     }
 
-    fun refresh() = loadConfig()
+    companion object {
+        private const val CACHE_KEY = "instance-settings/audit"
+    }
+
+    fun refresh() = loadConfig(forceRefresh = true)
 
     fun clearError() { _uiState.value = _uiState.value.copy(error = null) }
 
-    private fun loadConfig() {
+    private fun loadConfig(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<AuditConfigUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isSaving = false,
+                    saveResult = null,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
 
@@ -51,6 +66,7 @@ class AuditConfigViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(config = result.data, isLoading = false)
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
@@ -89,6 +105,7 @@ class AuditConfigViewModel @Inject constructor(
                             saveResult = AuditSaveResult.Success
                         )
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update {

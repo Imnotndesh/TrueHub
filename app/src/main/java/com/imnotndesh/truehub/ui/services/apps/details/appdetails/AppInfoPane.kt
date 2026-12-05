@@ -1,4 +1,3 @@
-// AppInfoPane.kt
 package com.imnotndesh.truehub.ui.services.apps.details.appdetails
 import com.imnotndesh.truehub.ui.components.HtmlDescription
 
@@ -128,7 +127,6 @@ fun AppInfoPane(
                                             Text(
                                                 text = "Changelog",
                                                 style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.padding(bottom = 6.dp)
                                             )
@@ -153,7 +151,6 @@ fun AppInfoPane(
                                             Text(
                                                 text = "Upgrade Notes",
                                                 style = MaterialTheme.typography.labelLarge,
-                                                fontWeight = FontWeight.SemiBold,
                                                 color = MaterialTheme.colorScheme.tertiary,
                                                 modifier = Modifier.padding(bottom = 6.dp)
                                             )
@@ -394,7 +391,6 @@ private fun AppInfoPaneHeader(
                 Text(
                     text = app.metadata?.title ?: app.name,
                     style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -414,7 +410,6 @@ private fun AppInfoPaneHeader(
                         Text(
                             text = "Custom",
                             style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onTertiaryContainer,
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                         )
@@ -446,7 +441,6 @@ private fun ServiceInfoSection(
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
@@ -647,7 +641,6 @@ private fun PaneContainerCard(container: Apps.ContainerDetail) {
                     Text(
                         text = container.state.replaceFirstChar { it.uppercase() },
                         style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
                         color = when (container.state.lowercase()) {
                             "running" -> Color(0xFF2E7D32)
                             "stopped", "exited" -> MaterialTheme.colorScheme.onSurfaceVariant
@@ -823,7 +816,6 @@ private fun PaneRunAsContextCard(context: Apps.RunAsContext) {
                         Text(
                             text = "UID: $it",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -831,7 +823,6 @@ private fun PaneRunAsContextCard(context: Apps.RunAsContext) {
                         Text(
                             text = "GID: $it",
                             style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
@@ -867,7 +858,6 @@ private fun PaneCapabilityCard(capability: Apps.Capability) {
             Text(
                 text = capability.name,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (capability.description.isNotBlank()) {
@@ -906,7 +896,6 @@ private fun PaneMaintainerCard(maintainer: Apps.Maintainer) {
                 Text(
                     text = maintainer.name.firstOrNull()?.uppercaseChar()?.toString() ?: "?",
                     style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer
                 )
             }

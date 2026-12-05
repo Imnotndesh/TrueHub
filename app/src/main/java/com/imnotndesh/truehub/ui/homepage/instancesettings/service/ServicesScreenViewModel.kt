@@ -14,12 +14,12 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val CACHE_KEY = "instance-settings/services"
+
 data class ServicesScreenUiState(
     val services: List<System.ServiceQueryResponse> = emptyList(),
     val isLoading: Boolean = false,
     val isRefreshing: Boolean = false,
-    // Service ids with an in-flight control call; drives the per-row spinner
-    // so toggling one service doesn't block interaction with the others.
     val pendingServiceIds: Set<Int> = emptySet(),
     val error: String? = null
 )
@@ -36,9 +36,20 @@ class ServicesScreenViewModel @Inject constructor(
         loadServices(isInitial = true)
     }
 
-    fun refresh() = loadServices(isInitial = false)
+    fun refresh() = loadServices(isInitial = false, forceRefresh = true)
 
-    private fun loadServices(isInitial: Boolean) {
+    private fun loadServices(isInitial: Boolean, forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<ServicesScreenUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    pendingServiceIds = emptySet(),
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update {
                 if (isInitial) it.copy(isLoading = true, error = null)
@@ -56,24 +67,18 @@ class ServicesScreenViewModel @Inject constructor(
                             isRefreshing = false
                         )
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
                         it.copy(isLoading = false, isRefreshing = false, error = result.message)
                     }
                 }
-                is ApiResult.Loading -> { /* no-op, callWithResult resolves synchronously to Success/Error */ }
+                is ApiResult.Loading -> { }
             }
         }
     }
 
-    /**
-     * Starts or stops a service from the list row's quick-toggle switch.
-     * Uses System.ServiceControlOptions.START / STOP via controlService,
-     * then re-fetches just that service instance to reflect the real
-     * resulting state (the control call's Boolean result doesn't carry
-     * the new state/pids).
-     */
     fun setServiceRunning(service: System.ServiceQueryResponse, running: Boolean) {
         viewModelScope.launch {
             _uiState.update { it.copy(pendingServiceIds = it.pendingServiceIds + service.id) }
@@ -105,6 +110,9 @@ class ServicesScreenViewModel @Inject constructor(
                             }
                         )
                     }
+                    if (_uiState.value.error == null) {
+                        manager.contentCache.put(CACHE_KEY, _uiState.value)
+                    }
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
@@ -114,7 +122,7 @@ class ServicesScreenViewModel @Inject constructor(
                         )
                     }
                 }
-                is ApiResult.Loading -> { /* no-op */ }
+                is ApiResult.Loading -> { }
             }
         }
     }

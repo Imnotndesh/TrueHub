@@ -79,17 +79,12 @@ import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.GlobalJobTracker
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.data.models.System
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.utils.AppCache
 import kotlinx.coroutines.launch
 
-/**
- * Screen listing all available system update versions (per train) that the
- * user can update to. Mirrors the visual language used in AppsScreen /
- * RollbackVersionScreen.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SystemUpdateScreen(
@@ -122,63 +117,71 @@ fun SystemUpdateScreen(
         activeJobs.values.find { it.type == "SYSTEM_UPDATE" && it.state !in listOf("SUCCESS", "FAILED", "ABORTED") }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
-            title = "System Updates",
-            subtitle = when {
-                loadError != null && versions.isEmpty() -> "Couldn't check for updates"
-                versions.isEmpty() -> "No updates available"
-                else -> "${versions.size} available"
-            },
-            isLoading = false,
-            isRefreshing = false,
-            error = loadError,
-            onDismissError = { loadError = null },
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        PullToRefreshContent(
-            isRefreshing = isRefreshing,
-            onRefresh = { scope.launch { refreshVersions() } },
-            modifier = Modifier.fillMaxSize()
-        ) {
+    CollapsingScreen(
+        title = "System Updates",
+        subtitle = when {
+            loadError != null && versions.isEmpty() -> "Couldn't check for updates"
+            versions.isEmpty() -> "No updates available"
+            else -> "${versions.size} available"
+        },
+        onBack = onNavigateBack,
+        error = loadError,
+        onDismissError = { loadError = null },
+        onRefresh = { scope.launch { refreshVersions() } },
+        refreshing = isRefreshing,
+        lazyContent = {
             if (versions.isEmpty() && loadError != null) {
-                ErrorState(loadError!!, onRetry = { scope.launch { refreshVersions() } })
+                item(key = "error") {
+                    Box(modifier = Modifier.fillParentMaxSize()) {
+                        ErrorState(loadError!!, onRetry = { scope.launch { refreshVersions() } })
+                    }
+                }
             } else if (versions.isEmpty()) {
-                EmptyUpdatesState()
+                item(key = "empty") {
+                    Box(modifier = Modifier.fillParentMaxSize()) {
+                        EmptyUpdatesState()
+                    }
+                }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + floatingNavBottomClearance()),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                item {
-                    UpdateHeaderCard(currentVersion = currentVersion)
+                item(key = "updates-header") {
+                    CascadeItem(index = 0) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                    ) {
+                        UpdateHeaderCard(currentVersion = currentVersion)
+                    }
+                    }
                 }
 
                 items(items = versions, key = { it.train + it.version.version }) { update ->
                     val matchingJob = activeUpdateJob?.takeIf { it.appName.endsWith(update.version.version) }
-                    UpdateVersionCard(
-                        update = update,
-                        isThisJobActive = matchingJob != null,
-                        activeJob = matchingJob,
-                        isAnotherJobActive = activeUpdateJob != null && matchingJob == null,
-                        onInfoClick = { selectedVersionForNotes = update },
-                        onDownloadRestart = {
-                            startSystemUpdateJob(context, manager, update, reboot = true)
-                        },
-                        onDownloadLater = {
-                            startSystemUpdateJob(context, manager, update, reboot = false)
-                        }
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                    ) {
+                        UpdateVersionCard(
+                            update = update,
+                            isThisJobActive = matchingJob != null,
+                            activeJob = matchingJob,
+                            isAnotherJobActive = activeUpdateJob != null && matchingJob == null,
+                            onInfoClick = { selectedVersionForNotes = update },
+                            onDownloadRestart = {
+                                startSystemUpdateJob(context, manager, update, reboot = true)
+                            },
+                            onDownloadLater = {
+                                startSystemUpdateJob(context, manager, update, reboot = false)
+                            }
+                        )
+                    }
                 }
 
-                item { Spacer(modifier = Modifier.height(24.dp)) }
-                }
+                item(key = "updates-footer") { Spacer(modifier = Modifier.height(24.dp)) }
             }
         }
-    }
+    )
 
     selectedVersionForNotes?.let { update ->
         val matchingJob = activeUpdateJob?.takeIf { it.appName.endsWith(update.version.version) }
@@ -239,70 +242,46 @@ private fun startSystemUpdateJob(
 
 @Composable
 private fun UpdateHeaderCard(currentVersion: String?) {
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.SystemUpdate,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.SystemUpdate,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(
+                    "Updates Available",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (currentVersion != null) {
                     Text(
-                        "Updates Available",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (currentVersion != null) {
-                        Text(
-                            "Currently running $currentVersion",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Surface(
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        "Review release notes before updating",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
+                        "Currently running $currentVersion",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                "Review release notes before updating",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -318,8 +297,12 @@ private fun UpdateVersionCard(
     onDownloadLater: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -328,26 +311,17 @@ private fun UpdateVersionCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.CloudDownload,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+                Icon(
+                    Icons.Default.CloudDownload,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         update.version.version,
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -383,7 +357,6 @@ private fun UpdateVersionCard(
                                 text = job.description ?: "Updating...",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -399,7 +372,7 @@ private fun UpdateVersionCard(
                             progress = { job.progress / 100f },
                             modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.primaryContainer
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     }
                 }
@@ -418,7 +391,6 @@ private fun UpdateVersionCard(
                         Text("Another update is running")
                     }
                 } else {
-                    // Restart now (primary)
                     Button(
                         onClick = onDownloadRestart,
                         shape = RoundedCornerShape(14.dp),
@@ -427,12 +399,11 @@ private fun UpdateVersionCard(
                     ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Download & Restart Now", fontWeight = FontWeight.SemiBold)
+                        Text("Download & Restart Now")
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
 
-                    // Restart later (secondary)
                     OutlinedButton(
                         onClick = onDownloadLater,
                         shape = RoundedCornerShape(14.dp),
@@ -440,7 +411,7 @@ private fun UpdateVersionCard(
                     ) {
                         Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Download & Restart Later", fontWeight = FontWeight.SemiBold)
+                        Text("Download & Restart Later")
                     }
                 }
             }
@@ -509,7 +480,6 @@ private fun ReleaseNotesSheet(
                     Text(
                         "Release Notes",
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
@@ -557,7 +527,7 @@ private fun ReleaseNotesSheet(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("View Full Release Notes", fontWeight = FontWeight.SemiBold)
+                        Text("View Full Release Notes")
                     }
                 }
             }
@@ -575,7 +545,6 @@ private fun ReleaseNotesSheet(
                             text = activeJob.description ?: "Updating...",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.primary,
-                            fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -591,11 +560,10 @@ private fun ReleaseNotesSheet(
                         progress = { activeJob.progress / 100f },
                         modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primaryContainer
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 }
             } else {
-                // Restart now (primary)
                 Button(
                     onClick = onDownloadRestart,
                     shape = RoundedCornerShape(14.dp),
@@ -604,12 +572,11 @@ private fun ReleaseNotesSheet(
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Download & Restart Now", fontWeight = FontWeight.SemiBold)
+                    Text("Download & Restart Now")
                 }
 
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Restart later (secondary)
                 OutlinedButton(
                     onClick = onDownloadLater,
                     shape = RoundedCornerShape(14.dp),
@@ -617,16 +584,12 @@ private fun ReleaseNotesSheet(
                 ) {
                     Icon(Icons.Default.CloudDownload, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Download & Restart Later", fontWeight = FontWeight.SemiBold)
+                    Text("Download & Restart Later")
                 }
             }
         }
     }
 }
-
-// ═══════════════════════════════════════════════════════════════
-//  Lightweight markdown renderer (headings, lists, bold, links)
-// ═══════════════════════════════════════════════════════════════
 
 @Composable
 private fun MarkdownContent(markdown: String) {
@@ -639,14 +602,12 @@ private fun MarkdownContent(markdown: String) {
             val trimmed = rawLine.trim()
 
             when {
-                // Headings: # , ## , ###
                 trimmed.startsWith("### ") -> {
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = inlineStyled(trimmed.removePrefix("### "), uriHandler),
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(6.dp))
@@ -657,7 +618,6 @@ private fun MarkdownContent(markdown: String) {
                         text = inlineStyled(trimmed.removePrefix("## "), uriHandler),
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(6.dp))
@@ -668,13 +628,11 @@ private fun MarkdownContent(markdown: String) {
                         text = inlineStyled(trimmed.removePrefix("# "), uriHandler),
                         modifier = Modifier.semantics { heading() },
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(6.dp))
                 }
 
-                // Unordered list item: - * + 
                 trimmed.startsWith("- ")
                         || trimmed.startsWith("* ")
                         || trimmed.startsWith("+ ") -> {
@@ -698,7 +656,6 @@ private fun MarkdownContent(markdown: String) {
                     }
                 }
 
-                // Ordered list item: 1. 2. etc.
                 trimmed.matches(Regex("^\\d+\\.\\s")) -> {
                     Row(
                         modifier = Modifier
@@ -709,7 +666,6 @@ private fun MarkdownContent(markdown: String) {
                         Text(
                             text = trimmed.substringBefore(".") + ".",
                             style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.padding(start = 8.dp, end = 8.dp, top = 2.dp)
                         )
@@ -721,7 +677,6 @@ private fun MarkdownContent(markdown: String) {
                     }
                 }
 
-                // Horizontal rule
                 trimmed == "---" || trimmed == "***" || trimmed == "___" -> {
                     HorizontalDivider(
                         modifier = Modifier.padding(vertical = 12.dp),
@@ -729,12 +684,10 @@ private fun MarkdownContent(markdown: String) {
                     )
                 }
 
-                // Blank line → vertical rhythm
                 trimmed.isEmpty() -> {
                     Spacer(Modifier.height(4.dp))
                 }
 
-                // Plain paragraph
                 else -> {
                     Text(
                         text = inlineStyled(trimmed, uriHandler),
@@ -747,7 +700,6 @@ private fun MarkdownContent(markdown: String) {
         }
 }
 
-/** Builds an [AnnotatedString] handling `**bold**` and `[text](url)` inline markdown. */
 @Composable
 private fun inlineStyled(text: String, uriHandler: androidx.compose.ui.platform.UriHandler): AnnotatedString {
     return buildAnnotatedString {
@@ -798,7 +750,6 @@ private fun inlineStyled(text: String, uriHandler: androidx.compose.ui.platform.
                             styles = TextLinkStyles(
                                 style = SpanStyle(
                                     color = MaterialTheme.colorScheme.primary,
-                                    fontWeight = FontWeight.SemiBold,
                                     textDecoration = TextDecoration.Underline
                                 )
                             )

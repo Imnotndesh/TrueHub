@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -87,16 +88,17 @@ import com.imnotndesh.truehub.data.helpers.VirtualizationJobTracker
 import com.imnotndesh.truehub.data.helpers.VirtualizationOperation
 import com.imnotndesh.truehub.data.helpers.virtualizationOperationLabel
 import com.imnotndesh.truehub.data.models.Vm
-import com.imnotndesh.truehub.ui.components.ServiceListSkeleton
+import com.imnotndesh.truehub.ui.alerts.AlertsBellButton
+import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
+import com.imnotndesh.truehub.ui.components.SkeletonBox
+import com.imnotndesh.truehub.ui.components.SkeletonHost
 import com.imnotndesh.truehub.ui.components.floatingNavBottomClearance
 import com.imnotndesh.truehub.ui.components.ExpressiveActionFab
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveFilterBar
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveIconActionButton
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveShapeBox
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusChip
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusDot
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.services.vm.details.VmInfoPane
 import com.imnotndesh.truehub.ui.utils.AdaptiveLayoutHelper
 
@@ -183,80 +185,150 @@ fun VmsScreen(
         )
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
+    val columnCount = AdaptiveLayoutHelper.getColumnCount(compact = 1, medium = 2, expanded = 3)
+    val contentPadding = AdaptiveLayoutHelper.getContentPadding()
+    val horizontalSpacing = AdaptiveLayoutHelper.getHorizontalSpacing()
+    val vmRows = remember(filteredVms, columnCount) { filteredVms.chunked(columnCount) }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        CollapsingScreen(
             title = "Virtual Machines",
             subtitle = if (isSelectionMode) "${selectedVmIds.size} Selected" else "${filteredVms.size} VMs",
-            isLoading = uiState.isLoading,
-            isRefreshing = uiState.isRefreshing,
+            onBack = {},
+            showBack = false,
+            headerTrailing = { AlertsBellButton(manager) },
             error = uiState.error,
             onDismissError = { viewModel.clearError() },
-            manager = manager,
-        )
+            onRefresh = { viewModel.refresh() },
+            refreshing = uiState.isRefreshing,
+            lazyContent = {
+                item(key = "filter-bar") {
+                    CascadeItem(index = 0, modifier = Modifier.fillMaxWidth()) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        ExpressiveFilterBar(
+                            items = VmFilterCategory.entries,
+                            selected = selectedCategory,
+                            label = { it.label },
+                            onSelect = { selectedCategory = it },
+                            modifier = Modifier
+                                .widthIn(max = 840.dp)
+                                .padding(bottom = 8.dp)
+                        )
+                    }
+                    }
+                }
 
-        ExpressiveFilterBar(
-            items = VmFilterCategory.entries,
-            selected = selectedCategory,
-            label = { it.label },
-            onSelect = { selectedCategory = it },
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
+                if (uiState.stale) {
+                    item(key = "stale") {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = contentPadding.dp)
+                        ) {
+                            Text(
+                                text = "Couldn't refresh — showing last known state",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(vertical = 4.dp)
+                            )
+                        }
+                    }
+                }
 
-        if (uiState.stale) {
-            androidx.compose.material3.Surface(
-                color = MaterialTheme.colorScheme.errorContainer,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 4.dp)
-            ) {
-                Text(
-                    text = "Couldn't refresh — showing last known state",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                )
-            }
-        }
-
-        Box(modifier = Modifier.weight(1f)) {
-            PullToRefreshContent(
-                isRefreshing = uiState.isRefreshing,
-                onRefresh = { viewModel.refresh() },
-                modifier = Modifier.fillMaxSize()
-            ) {
                 when {
-                    uiState.vms.isEmpty() && uiState.isLoading -> ServiceListSkeleton()
-                    uiState.vms.isEmpty() && !uiState.isLoading -> EmptyVmContent()
-                    filteredVms.isEmpty() && !uiState.isLoading && uiState.vms.isNotEmpty() -> EmptyVmFilterContent()
-                    else -> {
-                        VmsContent(
-                            vms = filteredVms,
-                            onStartVm = { id, overcommit -> viewModel.startVm(id, overcommit) },
-                            onStopVm = { id, force, timeout -> viewModel.stopVm(id, force, timeout) },
-                            onRestartVm = { id -> viewModel.restartVm(id) },
-                            onSuspendVm = { id -> viewModel.suspendVm(id) },
-                            onResumeVm = { id -> viewModel.resumeVm(id) },
-                            onPowerOffVm = { id -> viewModel.powerOffVm(id) },
-                            onDeleteVm = { id, zvols, force -> viewModel.deleteVm(id, zvols, force) },
-                            operations = operations,
-                            onVmInfoClick = onNavigateToVmInfo,
-                            selectedVm = null,
-                            isSelectionMode = isSelectionMode,
-                            selectedVmIds = selectedVmIds,
-                            onToggleSelection = ::toggleSelection,
-                            onLongPress = { id ->
-                                if (!isSelectionMode) {
-                                    isSelectionMode = true
-                                    selectedVmIds = setOf(id)
+                    uiState.vms.isEmpty() && uiState.isLoading -> {
+                        item(key = "skeleton") {
+                            SkeletonHost {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = contentPadding.dp),
+                                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                                ) {
+                                    repeat(3) {
+                                        SkeletonBox(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .height(160.dp)
+                                        )
+                                    }
                                 }
                             }
-                        )
+                        }
+                    }
+                    uiState.vms.isEmpty() -> {
+                        item(key = "empty") {
+                            Box(modifier = Modifier.fillParentMaxSize()) {
+                                EmptyVmContent()
+                            }
+                        }
+                    }
+                    filteredVms.isEmpty() -> {
+                        item(key = "filtered-empty") {
+                            Box(modifier = Modifier.fillParentMaxSize()) {
+                                EmptyVmFilterContent()
+                            }
+                        }
+                    }
+                    else -> {
+                        items(
+                            count = vmRows.size,
+                            key = { index -> vmRows[index].first().id }
+                        ) { index ->
+                            val rowVms = vmRows[index]
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = contentPadding.dp)
+                                    .padding(bottom = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(horizontalSpacing.dp),
+                                verticalAlignment = Alignment.Top
+                            ) {
+                                rowVms.forEach { vm ->
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        VmCard(
+                                            vm = vm,
+                                            onStartVm = { overcommit -> viewModel.startVm(vm.id, overcommit) },
+                                            onStopVm = { force, timeout -> viewModel.stopVm(vm.id, force, timeout) },
+                                            onRestartVm = { viewModel.restartVm(vm.id) },
+                                            onSuspendVm = { viewModel.suspendVm(vm.id) },
+                                            onResumeVm = { viewModel.resumeVm(vm.id) },
+                                            onPowerOffVm = { viewModel.powerOffVm(vm.id) },
+                                            onDeleteVm = { zvols, force -> viewModel.deleteVm(vm.id, zvols, force) },
+                                            operation = operations[vm.id.toString()],
+                                            onVmInfoClick = { onNavigateToVmInfo(vm) },
+                                            isSelected = false,
+                                            isSelectionMode = isSelectionMode,
+                                            isChecked = selectedVmIds.contains(vm.id),
+                                            onToggleSelection = { toggleSelection(vm.id) },
+                                            onLongPress = {
+                                                if (!isSelectionMode) {
+                                                    isSelectionMode = true
+                                                    selectedVmIds = setOf(vm.id)
+                                                }
+                                            }
+                                        )
+                                    }
+                                }
+                                repeat(columnCount - rowVms.size) {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
+                        }
+                        item(key = "bottom-clearance") {
+                            Spacer(modifier = Modifier.height(floatingNavBottomClearance()))
+                        }
                     }
                 }
             }
+        )
 
-            if (isSelectionMode) {
+        if (isSelectionMode) {
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
@@ -367,7 +439,6 @@ fun VmsScreen(
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = floatingNavBottomClearance())
                 )
             }
-        }
     }
 }
 
@@ -679,24 +750,10 @@ private fun VmCard(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    ExpressiveShapeBox(
-                        shape = vmShape(),
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
-                        modifier = Modifier.size(52.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Settings,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = vm.name,
                             style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -710,7 +767,7 @@ private fun VmCard(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
-                    ExpressiveStatusChip(
+                    ExpressiveStatusText(
                         label = vmStatusLabel(vm.status.state),
                         tone = tone,
                         icon = vmStatusIcon(vm.status.state)
@@ -735,13 +792,12 @@ private fun VmCard(
                                 modifier = Modifier.size(32.dp)
                             )
                         }
-                        ExpressiveStatusDot(tone = tone, label = vmStatusLabel(vm.status.state))
+                        ExpressiveStatusText(label = vmStatusLabel(vm.status.state), tone = tone)
                     }
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
                         text = vm.name,
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -1007,8 +1063,7 @@ private fun VmDetailItem(label: String, value: String) {
         Text(
             text = value,
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            fontWeight = FontWeight.SemiBold
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }

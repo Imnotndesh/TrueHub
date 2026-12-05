@@ -4,13 +4,6 @@ import com.squareup.moshi.Json
 import com.squareup.moshi.JsonClass
 
 object Storage {
-    /**
-     * Filesytem Work
-     */
-    /**
-     * Section for directory creation operations
-     * @see filesystem.mkdir
-     */
     data class FilesystemMkdirArgs(
         val path: String,
         val options : MkdirOptions
@@ -40,10 +33,6 @@ object Storage {
         val zfs_attrs: List<String> ?=null,
     )
 
-    /**
-     * Section that gets filesystem information about a specific directory
-     * @see filesystem.stat
-     */
     data class FilesystemStatArgs(
         val path: String
     )
@@ -72,10 +61,6 @@ object Storage {
         val group: String
     )
 
-    /**
-     * Section for returning stats of the filesystem given a specific path
-     * @see filesystem.statfs
-     */
     data class FilesystemStatfsArgs(
         val path: String
     )
@@ -104,15 +89,6 @@ object Storage {
         val avail_bytes_str: String
     )
 
-
-    /**
-     * Dataset Work
-     */
-    /**
-     * Dataset snapshot removal
-     * @see pool.dataset.destroy_snapshots
-     */
-
     data class DestroySnapshotsArgs(
         val name: String,
         val snapshots: SnapShotOptions
@@ -127,10 +103,6 @@ object Storage {
         val end :String ? = null
     )
 
-    /**
-     * Dataset details functions
-     * @see pool.dataset.details
-     */
     @Suppress("PropertyName")
     data class DatasetDetailsResponse(
         val id: String,
@@ -194,16 +166,10 @@ object Storage {
         val source_info: String?
     )
 
-    /**
-     * Dataset fetch Snapshot count
-     */
     data class DatasetFetchSnapshotCountArgs(
         val name: String,
     )
 
-    /** Query all Datasets
-     * @see pool.dataset.query
-     */
     @Suppress("PropertyName")
 
     data class ZfsGenericProperty(
@@ -273,14 +239,6 @@ object Storage {
         val locked: Boolean
     )
 
-
-    /**
-     * Scrub Work
-     */
-    /**
-     * Pool Scrub details query
-     * @see pool.scrub.query
-     */
     data class PoolScrubQueryArgs(
         val filters : List<Map<String,String>> ?= emptyList(),
         val options : PoolScrubQueryOptions = PoolScrubQueryOptions()
@@ -320,29 +278,15 @@ object Storage {
         val pool_name: String
     )
 
-    /**
-     * Pool scrub query a single instance
-     * @see pool.scrub.get_instance
-     * @see PoolScrubQueryResponse
-     */
     data class PoolScrubQuerySingleArgs(
         val id: Long
     )
 
-    /**
-     * Run a pool scrub (if last pool scrub was done more than threshold days before)
-     * Should return an integer for job tracking
-     * @see pool.scrub.run
-     */
     data class RunPoolScrubArgs(
         val name: String,
         val threshold: Int = 35
     )
 
-    /**
-     * Take action on a pool scrub job
-     * @see pool.scrub.scrub
-     */
     data class TakeActionOnPoolScrubArgs(
         val name: String,
         val action: PoolScrubAction = PoolScrubAction.START
@@ -353,12 +297,6 @@ object Storage {
         PAUSE
     }
 
-    /**
-     * Update a scrub task
-     *
-     * Should return an integer for job tracking
-     * @see pool.scrub.update
-     */
     @Suppress("PropertyName")
     data class UpdatePoolScrubArgs(
         val id_: Int,
@@ -372,23 +310,10 @@ object Storage {
         val enabled: Boolean,
     )
 
-    /**
-     * Delete a pool scrub task
-     *
-     * Should return an integer for job tracking
-     * @see pool.scrub.delete
-     */
     data class DeletePoolScrubArgs(
         val id: Int
     )
 
-    /**
-     * Snapshottask Work
-     */
-    /**
-     * Create Periodic Snapshot tasks per dataset at a schedule
-     * @see pool.snapshottask.create
-     */
     @Suppress("PropertyName")
     data class SnapshotTaskCreateArgs(
         val dataset: String,
@@ -410,11 +335,11 @@ object Storage {
     }
     data class SnapshotSchedule(
         val minute: String = "00",
-        val hour: String = "*", // "00" -> "23"
-        val dom: String = "*", // "1" -> "31"
-        val month: String = "*", // "1" -> "12"
-        val dow: String = "*", // "1" -> "7" (maps to day of the week starting with monday)
-        val begin : String = "00:00", // Defaults to 24Hr format for both
+        val hour: String = "*",
+        val dom: String = "*",
+        val month: String = "*",
+        val dow: String = "*",
+        val begin : String = "00:00",
         val end : String = "23:59"
     )
 
@@ -433,12 +358,6 @@ object Storage {
         val vmware_sync : Boolean,
         val state : Map<Any?,Any?>
     )
-    /**
-     * Delete a snapshot task
-     *
-     * NOTE : Should return an int for job tracking
-     * @see pool.snapshottask.delete
-     */
     data class DeleteSnapshotTaskArgs(
         val id: Int,
         val options : DeleteSnapshotTaskOptions = DeleteSnapshotTaskOptions()
@@ -448,47 +367,18 @@ object Storage {
         val fixate_removal_date : Boolean = false
     )
 
-    /**
-     * Returns a list of snapshots which will change the retention if periodic snapshot task id is deleted
-     * Should return: List<Map<String, List<String>>>
-     *
-     * @see pool.snapshottask.delete_will_change_retention_for
-     */
     data class DeleteWillChangeRetentionForArgs(
         val id: Int
     )
 
-    /**
-     * Get an instance of a Snapshottask
-     *
-     * Response should map to:
-     *  `SnapshotCreationResponse`
-     *
-     * @see pool.snapshottask.get_instance
-     * @see SnapshotCreationResponse
-     */
     data class GetSnapshotTaskInstanceArgs(
         val id: Int
     )
 
-
-
-    /**
-     * Execute a periodic snapshot task of `id`
-     *
-     * Should return an ID or nothing
-     * @see pool.snapshottask.run
-     */
     data class ExecuteSnapshotTaskArgs(
         val id: Int
     )
 
-    /**
-     * Update a Periodic Snapshot Task with specific id
-     * Should return `SnapshotCreationResponse`
-     * @see pool.snapshottask.update
-     * @see SnapshotCreationResponse
-     */
     data class UpdateSnapshotTaskArgs(
         val id: Int,
         val data : UpdateSnapshotTaskDetails
@@ -505,18 +395,11 @@ object Storage {
         val allow_empty: Boolean = true,
         val schedule: SnapshotSchedule
     )
-    /**
-     * Returns a list of snapshots which will change the retention if periodic snapshot task id is updated with data.
-     * Should return: List<Map<String, List<String>>>
-     *
-     * @see pool.snapshottask.update_will_change_retention_for
-     */
     data class UpdateWillChangeRetentionForArgs(
         val id: Int,
         val data: UpdateSnapshotTaskDetails
     )
 
-    // Dataset creation work
     enum class DatasetType {
         FILESYSTEM,
         VOLUME
@@ -570,7 +453,6 @@ object Storage {
         )
     }
 
-    // Dataset creation response
     @JsonClass(generateAdapter = true)
     data class ZfsProperty(
         val value: String?,
