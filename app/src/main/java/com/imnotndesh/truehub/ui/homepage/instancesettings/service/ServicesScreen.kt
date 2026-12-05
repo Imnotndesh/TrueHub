@@ -7,6 +7,7 @@ import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
@@ -59,9 +59,9 @@ import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,40 +79,33 @@ fun ServicesScreen(
     val showDetail = window.isAtLeastExpanded && selectedService != null
 
     Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
-            title = "Services",
-            subtitle = "${uiState.services.size} Services",
-            isLoading = uiState.isLoading,
-            isRefreshing = uiState.isRefreshing,
-            error = uiState.error,
-            onDismissError = { viewModel.clearError() },
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
         ListDetailLayout(
             showDetail = showDetail,
             modifier = Modifier.weight(1f),
             list = {
-        PullToRefreshBox(
-            isRefreshing = uiState.isRefreshing,
+        CollapsingScreen(
+            title = "Services",
+            subtitle = "${uiState.services.size} Services",
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { viewModel.clearError() },
             onRefresh = { viewModel.refresh() },
-            state = refreshState,
-            modifier = Modifier.fillMaxSize()
-        ) {
+            refreshing = uiState.isRefreshing,
+            lazyContent = {
             when {
-                uiState.services.isEmpty() && uiState.isLoading && !uiState.isRefreshing -> {
-                    LoadingScreen("Loading Services")
-                }
+                uiState.services.isEmpty() && uiState.isLoading && !uiState.isRefreshing ->
+                    item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            LoadingScreen("Loading Services")
+                        }
+                    }
                 uiState.services.isEmpty() && !uiState.isLoading && uiState.error != null ->
-                    ErrorState(uiState.error ?: "Couldn't load services", onRetry = { viewModel.refresh() })
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        items(uiState.services, key = { it.id }) { service ->
+                    item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            ErrorState(uiState.error ?: "Couldn't load services", onRetry = { viewModel.refresh() })
+                        }
+                    }
+                else -> items(uiState.services, key = { it.id }) { service ->
                             ServiceCard(
                                 service = service,
                                 isBusy = uiState.pendingServiceIds.contains(service.id),
@@ -122,10 +115,9 @@ fun ServicesScreen(
                                 onClick = { onNavigateToServiceDetail(service) }
                             )
                         }
-                    }
-                }
             }
-        }
+            }
+        )
             },
             detail = {
                 selectedService?.let { service ->
@@ -150,41 +142,21 @@ private fun ServiceCard(
     val isRunning = service.state.equals("running", ignoreCase = true)
     val statusColor = getServiceStatusColor(service.state)
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        onClick = onClick
-    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (service.state in setOf("failed", "error"))
-                            MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = getServiceStatusIcon(service.state),
-                    contentDescription = null,
-                    tint = if (service.state in setOf("failed", "error"))
-                        MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Icon(
+                imageVector = getServiceStatusIcon(service.state),
+                contentDescription = null,
+                tint = if (service.state in setOf("failed", "error"))
+                    MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -228,7 +200,6 @@ private fun ServiceCard(
                 )
             }
         }
-    }
 }
 
 private fun getServiceStatusIcon(state: String): ImageVector {

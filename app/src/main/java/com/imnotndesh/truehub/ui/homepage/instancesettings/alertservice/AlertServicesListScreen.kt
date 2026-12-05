@@ -6,6 +6,7 @@ import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,7 +22,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -85,9 +85,9 @@ import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Alerts
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -112,26 +112,6 @@ fun AlertServicesListScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(colorScheme.background)
-    ) {
-        UnifiedScreenHeader(
-            title = "Alert Services",
-            subtitle = "${uiState.services.size} service(s) configured",
-            isLoading = uiState.isLoading,
-            isRefreshing = uiState.isRefreshing,
-            error = uiState.error,
-            onDismissError = { viewModel.clearError() },
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        ListDetailLayout(
-            showDetail = showDetail,
-            modifier = Modifier.weight(1f),
-            list = {
         Scaffold(
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             floatingActionButton = {
@@ -141,37 +121,46 @@ fun AlertServicesListScreen(
                 )
             },
             snackbarHost = { SnackbarHost(snackbarHostState) { Snackbar(snackbarData = it) } },
-            containerColor = Color.Transparent
+            containerColor = MaterialTheme.colorScheme.background
         ) { innerPadding ->
-            PullToRefreshBox(
-                isRefreshing = uiState.isRefreshing,
-                onRefresh = { viewModel.refresh() },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
+        ListDetailLayout(
+            showDetail = showDetail,
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            list = {
+        CollapsingScreen(
+            title = "Alert Services",
+            subtitle = "${uiState.services.size} service(s) configured",
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { viewModel.clearError() },
+            onRefresh = { viewModel.refresh() },
+            refreshing = uiState.isRefreshing,
+            lazyContent = {
                 when {
-                    uiState.isLoading -> LoadingScreen("Loading alert services...")
-                    uiState.error != null && uiState.services.isEmpty() ->
-                        ErrorState(uiState.error!!, onRetry = { viewModel.refresh() })
-                    uiState.services.isEmpty() -> EmptyServicesState()
-                    else -> LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp, end = 16.dp, top = 12.dp, bottom = 96.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        items(uiState.services, key = { it.id }) { service ->
+                    uiState.isLoading -> item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            LoadingScreen("Loading alert services...")
+                        }
+                    }
+                    uiState.error != null && uiState.services.isEmpty() -> item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            ErrorState(uiState.error!!, onRetry = { viewModel.refresh() })
+                        }
+                    }
+                    uiState.services.isEmpty() -> item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            EmptyServicesState()
+                        }
+                    }
+                    else -> items(uiState.services, key = { it.id }) { service ->
                             AlertServiceCard(
                                 service = service,
                                 onClick = { onNavigateToDetail(service) }
                             )
                         }
-                    }
                 }
             }
-        }
+        )
             },
             detail = {
                 selectedServiceId?.let { serviceId ->
@@ -310,31 +299,16 @@ private fun AlertServiceCard(
         label = "statusColor"
     )
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(containerColor = colorScheme.surfaceContainerLow),
-        onClick = onClick
-    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (service.enabled) Icons.Default.Email else Icons.Default.NotificationsOff,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Icon(
+                imageVector = if (service.enabled) Icons.Default.Email else Icons.Default.NotificationsOff,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -369,5 +343,4 @@ private fun AlertServiceCard(
                 modifier = Modifier.size(18.dp)
             )
         }
-    }
 }

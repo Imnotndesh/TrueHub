@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -59,9 +58,8 @@ import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Cloudsync
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
 @Composable
 fun CloudSyncScreen(
@@ -87,61 +85,44 @@ fun CloudSyncScreen(
 
     LaunchedEffect(Unit) { viewModel.loadTasks() }
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        UnifiedScreenHeader(
-            title = "Cloud Sync",
-            subtitle = "Backup and sync tasks",
-            isLoading = state.isLoading,
-            isRefreshing = false,
-            error = state.error,
-            onDismissError = { viewModel.dismissError() },
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
         ListDetailLayout(
             showDetail = showDetail,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize(),
             list = {
                 Box(modifier = Modifier.fillMaxSize()) {
-                    PullToRefreshContent(
-                        isRefreshing = state.isLoading,
+                    CollapsingScreen(
+                        title = "Cloud Sync",
+                        subtitle = "Backup and sync tasks",
+                        onBack = onNavigateBack,
+                        error = state.error,
+                        onDismissError = { viewModel.dismissError() },
                         onRefresh = { viewModel.loadTasks() },
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            CloudSyncBetaBanner()
+                        refreshing = state.isLoading,
+                        lazyContent = {
+                            item { CloudSyncBetaBanner() }
                             if (state.tasks.isEmpty() && !state.isLoading) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                    Icon(
-                                        imageVector = Icons.Default.Cloud,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(48.dp)
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    Text(
-                                        text = "No cloud sync tasks",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
+                                item {
+                                    Box(
+                                        modifier = Modifier.fillParentMaxHeight(0.6f).fillMaxWidth(),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                            Icon(
+                                                imageVector = Icons.Default.Cloud,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(48.dp)
+                                            )
+                                            Spacer(Modifier.height(12.dp))
+                                            Text(
+                                                text = "No cloud sync tasks",
+                                                style = MaterialTheme.typography.titleMedium,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+                                    }
                                 }
-                            }
-                        } else {
-                            LazyColumn(
-                                modifier = Modifier.fillMaxSize(),
-                                contentPadding = PaddingValues(
-                                    start = 16.dp,
-                                    end = 16.dp,
-                                    top = 8.dp,
-                                    bottom = 96.dp + floatingNavBottomClearance()
-                                ),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
+                            } else {
                                 items(state.tasks, key = { it.id ?: it.hashCode() }) { task ->
                                     CloudSyncTaskRow(
                                         task = task,
@@ -151,8 +132,7 @@ fun CloudSyncScreen(
                                 }
                             }
                         }
-                        }
-                    }
+                    )
                     ExtendedFloatingActionButton(
                         onClick = onNavigateToCreate,
                         icon = { Icon(Icons.Default.Add, contentDescription = null) },
@@ -176,7 +156,6 @@ fun CloudSyncScreen(
                 }
             }
         )
-    }
 
     pendingDelete?.let { task ->
         AlertDialog(
@@ -207,35 +186,20 @@ private fun CloudSyncTaskRow(
     onDelete: () -> Unit
 ) {
     val enabled = task.enabled == true
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Cloud,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Spacer(Modifier.width(14.dp))
+            Icon(
+                imageVector = Icons.Default.Cloud,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = task.description?.ifBlank { null } ?: "Task ${task.id}",
@@ -265,20 +229,14 @@ private fun CloudSyncTaskRow(
                 )
             }
         }
-    }
 }
 
 @Composable
 private fun CloudSyncBetaBanner() {
-    Card(
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
         Row(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -294,5 +252,4 @@ private fun CloudSyncBetaBanner() {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-    }
 }

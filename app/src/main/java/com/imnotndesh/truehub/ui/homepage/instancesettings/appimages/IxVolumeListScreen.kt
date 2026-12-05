@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Storage
@@ -46,8 +45,8 @@ import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Apps
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import kotlinx.coroutines.launch
 
 @Composable
@@ -73,105 +72,68 @@ fun IxVolumeListScreen(
 
     LaunchedEffect(Unit) { load() }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.surface,
-                        MaterialTheme.colorScheme.surfaceContainer
-                    )
-                )
-            )
-    ) {
-        UnifiedScreenHeader(
-            title = "iX Volumes",
-            subtitle = "${volumes?.size ?: 0} volume(s)",
-            isLoading = isLoading && volumes == null,
-            isRefreshing = false,
-            error = error,
-            onDismissError = { error = null },
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        Scaffold(
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0)
-        ) { innerPadding ->
+    CollapsingScreen(
+        title = "iX Volumes",
+        subtitle = "${volumes?.size ?: 0} volume(s)",
+        onBack = onNavigateBack,
+        error = error,
+        onDismissError = { error = null },
+        onRefresh = { appScope.launch { load() } },
+        refreshing = isLoading,
+        lazyContent = {
             if (isLoading && volumes == null) {
-                LoadingScreen("Loading iX volumes…")
+                item {
+                    Box(Modifier.fillParentMaxHeight(0.6f)) {
+                        LoadingScreen("Loading iX volumes…")
+                    }
+                }
             } else {
-                PullToRefreshBox(
-                    isRefreshing = isLoading,
-                    onRefresh = { appScope.launch { load() } },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
-                    LazyColumn(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .widthIn(max = 840.dp)
-                            .fillMaxWidth()
-                            .fillMaxHeight(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        val items = volumes.orEmpty()
-                        if (items.isEmpty()) {
-                            item {
-                                Column(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text(
-                                        if (error != null) "Unable to load volumes." else "No iX volumes found.",
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    if (error != null) {
-                                        Spacer(Modifier.height(12.dp))
-                                        androidx.compose.material3.OutlinedButton(
-                                            onClick = { appScope.launch { load() } }
-                                        ) { Text("Retry") }
-                                    }
-                                }
-                            }
-                        } else {
-                            itemsIndexed(items, key = { i, _ -> "ixv_$i" }) { _, volume ->
-                                IxVolumeRow(volume)
+                val items = volumes.orEmpty()
+                if (items.isEmpty()) {
+                    item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                if (error != null) "Unable to load volumes." else "No iX volumes found.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            if (error != null) {
+                                Spacer(Modifier.height(12.dp))
+                                androidx.compose.material3.OutlinedButton(
+                                    onClick = { appScope.launch { load() } }
+                                ) { Text("Retry") }
                             }
                         }
+                    }
+                } else {
+                    itemsIndexed(items, key = { i, _ -> "ixv_$i" }) { _, volume ->
+                        IxVolumeRow(volume)
                     }
                 }
             }
         }
-    }
+    )
 }
 
 @Composable
 private fun IxVolumeRow(volume: Apps.AppIxVolumeQueryResultItem) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(Icons.Default.Storage, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer, modifier = Modifier.size(20.dp))
-            }
-            Spacer(modifier = Modifier.width(12.dp))
+            Icon(
+                Icons.Default.Storage,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(modifier = Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(volume.name ?: "Unknown", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
                 volume.appName?.let { Text("App: $it", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
         }
-    }
 }

@@ -6,6 +6,7 @@ import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -77,8 +77,8 @@ import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -96,21 +96,8 @@ fun ApiKeyListScreen(
 
     LaunchedEffect(Unit) { vm.loadKeys() }
 
-    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        UnifiedScreenHeader(
-            title = "API Keys",
-            subtitle = "${uiState.filteredKeys.size} / ${uiState.keys.size} key(s)",
-            isLoading = uiState.isLoading, isRefreshing = uiState.isRefreshing,
-            error = uiState.error, onDismissError = { vm.clearListError() },
-            manager = manager, onBackPressed = onNavigateBack
-        )
-
-        ListDetailLayout(
-            showDetail = showDetail,
-            modifier = Modifier.weight(1f),
-            list = {
-        Scaffold(
-            containerColor = Color.Transparent,
+    Scaffold(
+            containerColor = MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
             floatingActionButton = {
                 var expanded by rememberSaveable { mutableStateOf(false) }
@@ -147,9 +134,20 @@ fun ApiKeyListScreen(
                 }
             }
         ) { innerPadding ->
-            PullToRefreshBox(isRefreshing = uiState.isRefreshing, onRefresh = { vm.refreshKeys() },
-                modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-                Column(Modifier.fillMaxSize()) {
+        ListDetailLayout(
+            showDetail = showDetail,
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
+            list = {
+        CollapsingScreen(
+            title = "API Keys",
+            subtitle = "${uiState.filteredKeys.size} / ${uiState.keys.size} key(s)",
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { vm.clearListError() },
+            onRefresh = { vm.refreshKeys() },
+            refreshing = uiState.isRefreshing,
+            lazyContent = {
+                item {
                     OutlinedTextField(value = uiState.searchQuery, onValueChange = { vm.setSearchQuery(it) },
                         placeholder = { Text("Search keys…") },
                         leadingIcon = { Icon(Icons.Default.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -157,7 +155,9 @@ fun ApiKeyListScreen(
                         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                         shape = RoundedCornerShape(16.dp), singleLine = true,
                         colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f), unfocusedContainerColor = MaterialTheme.colorScheme.surface))
+                }
 
+                item {
                     LazyRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         val allSel = uiState.filterRevoked == null && uiState.filterLocal == null && !uiState.showMyKeys
                         item { FilterChip(selected = allSel, onClick = {
@@ -181,23 +181,21 @@ fun ApiKeyListScreen(
                                 vm.setFilterLocal(if (uiState.filterLocal == true) null else true)
                             }, label = { Text("Local") }, enabled = !uiState.showMyKeys) }
                     }
+                }
 
-
-
-                    when {
-                        uiState.isLoading -> LoadingScreen("Loading API keys...")
-                        uiState.filteredKeys.isEmpty() -> Unit
-                        else -> LazyColumn(Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            items(uiState.filteredKeys, key = { it.id }) { key ->
-                                KeyCard(key = key, onClick = { onNavigateToDetail(key.id) })
-                            }
+                if (uiState.isLoading) {
+                    item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            LoadingScreen("Loading API keys...")
                         }
+                    }
+                } else {
+                    items(uiState.filteredKeys, key = { it.id }) { key ->
+                        KeyCard(key = key, onClick = { onNavigateToDetail(key.id) })
                     }
                 }
             }
-        }
+        )
             },
             detail = {
                 selectedKeyId?.let { keyId ->
@@ -209,26 +207,17 @@ fun ApiKeyListScreen(
                 }
             }
         )
-    }
+        }
 }
 
 @Composable
 private fun KeyCard(key: System.ApiKeyEntry, onClick: () -> Unit) {
     val sc = animateColorAsState(if (key.revoked) StatusTone.NEGATIVE.color() else StatusTone.POSITIVE.color(), label = "")
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(0.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        onClick = onClick
-    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(44.dp).clip(CircleShape).background(sc.value.copy(alpha = 0.1f)), contentAlignment = Alignment.Center) {
-                Icon(Icons.Default.Key, null, tint = sc.value, modifier = Modifier.size(22.dp))
-            }
+            Icon(Icons.Default.Key, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(28.dp))
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(key.name, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold,
@@ -245,5 +234,4 @@ private fun KeyCard(key: System.ApiKeyEntry, onClick: () -> Unit) {
             Spacer(Modifier.width(4.dp))
             Icon(Icons.Default.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f), modifier = Modifier.size(18.dp))
         }
-    }
 }

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -53,9 +52,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
 
 @Composable
@@ -70,113 +68,88 @@ fun BootScreen(
 
     LaunchedEffect(Unit) { vm.loadAll() }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Boot",
-                subtitle = "Boot pool and environments",
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = uiState.error,
-                onDismissError = { vm.clearError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        }
-    ) { innerPadding ->
-        when {
-            uiState.isLoading && uiState.bootState == null ->
+    CollapsingScreen(
+        title = "Boot",
+        subtitle = "Boot pool and environments",
+        onBack = onNavigateBack,
+        error = uiState.error,
+        onDismissError = { vm.clearError() },
+        onRefresh = { vm.refresh() },
+        refreshing = uiState.isRefreshing,
+        content = {
+        if (uiState.isLoading && uiState.bootState == null) {
+            Box(Modifier.fillMaxWidth().height(320.dp)) {
                 LoadingScreen("Loading boot info...")
-            else ->
-                PullToRefreshContent(
-                    isRefreshing = uiState.isRefreshing,
-                    onRefresh = { vm.refresh() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
-                ) {
-                    InfoCardGrid(modifier = Modifier.fillMaxSize()) {
-                    uiState.actionMessage?.let { msg ->
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            ActionBanner(text = msg, onDismiss = { vm.clearActionMessage() }, isError = false)
-                        }
-                    }
+            }
+        } else {
+            uiState.actionMessage?.let { msg ->
+                ActionBanner(text = msg, onDismiss = { vm.clearActionMessage() }, isError = false)
+            }
 
+            ExpressiveSection(title = "Boot Pool", icon = Icons.Default.SdStorage) {
+                uiState.bootState?.let { state ->
+                    PoolHealthCard(state = state)
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (uiState.disks.isNotEmpty()) {
+                    ClickableEntryCard(
+                        icon = Icons.Default.Storage,
+                        title = "Disks",
+                        subtitle = "${uiState.disks.size} attached · tap to manage",
+                        onClick = onNavigateToBootPool
+                    )
+                } else {
+                    ClickableEntryCard(
+                        icon = Icons.Default.Storage,
+                        title = "Boot Pool Disks",
+                        subtitle = "Manage, attach, replace or detach disks",
+                        onClick = onNavigateToBootPool
+                    )
+                }
+            }
 
-                    item {
-                    ExpressiveSection(title = "Boot Pool", icon = Icons.Default.SdStorage) {
-                        uiState.bootState?.let { state ->
-                            PoolHealthCard(state = state)
-                            Spacer(Modifier.height(8.dp))
-                        }
-                        if (uiState.disks.isNotEmpty()) {
-                            ClickableEntryCard(
-                                icon = Icons.Default.Storage,
-                                title = "Disks",
-                                subtitle = "${uiState.disks.size} attached · tap to manage",
-                                onClick = onNavigateToBootPool
-                            )
-                        } else {
-                            ClickableEntryCard(
-                                icon = Icons.Default.Storage,
-                                title = "Boot Pool Disks",
-                                subtitle = "Manage, attach, replace or detach disks",
-                                onClick = onNavigateToBootPool
-                            )
-                        }
-                    }
-                    }
-
-
-                    item {
-                    ExpressiveSection(title = "Boot Environments", icon = Icons.Default.PowerSettingsNew) {
-                        ClickableEntryCard(
-                            icon = Icons.Default.PowerSettingsNew,
-                            title = "Environments",
-                            subtitle = if (uiState.environments.isNotEmpty())
-                                "${uiState.environments.size} available · tap to manage"
-                            else "Manage, clone, activate or destroy",
-                            onClick = onNavigateToBootEnvironments
-                        )
-                        if (uiState.environments.isNotEmpty()) {
-                            uiState.environments.take(3).forEach { env ->
-                                BootEnvironmentRow(env = env)
-                            }
-                        }
-                    }
-                    }
-
-
-                    item {
-                    ExpressiveSection(title = "Maintenance", icon = Icons.Default.Refresh) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            QuickActionButton(
-                                modifier = Modifier.weight(1f),
-                                label = "Scrub Pool",
-                                icon = Icons.Default.CheckCircle,
-                                enabled = !uiState.isActing,
-                                loading = uiState.isActing,
-                                onClick = { vm.scrubBootPool() }
-                            )
-                            QuickActionButton(
-                                modifier = Modifier.weight(1f),
-                                label = "Refresh",
-                                icon = Icons.Default.Refresh,
-                                enabled = !uiState.isActing,
-                                loading = false,
-                                onClick = { vm.refresh() }
-                            )
-                        }
-                    }
-                    }
+            ExpressiveSection(title = "Boot Environments", icon = Icons.Default.PowerSettingsNew) {
+                ClickableEntryCard(
+                    icon = Icons.Default.PowerSettingsNew,
+                    title = "Environments",
+                    subtitle = if (uiState.environments.isNotEmpty())
+                        "${uiState.environments.size} available · tap to manage"
+                    else "Manage, clone, activate or destroy",
+                    onClick = onNavigateToBootEnvironments
+                )
+                if (uiState.environments.isNotEmpty()) {
+                    uiState.environments.take(3).forEach { env ->
+                        BootEnvironmentRow(env = env)
                     }
                 }
+            }
+
+            ExpressiveSection(title = "Maintenance", icon = Icons.Default.Refresh) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    QuickActionButton(
+                        modifier = Modifier.weight(1f),
+                        label = "Scrub Pool",
+                        icon = Icons.Default.CheckCircle,
+                        enabled = !uiState.isActing,
+                        loading = uiState.isActing,
+                        onClick = { vm.scrubBootPool() }
+                    )
+                    QuickActionButton(
+                        modifier = Modifier.weight(1f),
+                        label = "Refresh",
+                        icon = Icons.Default.Refresh,
+                        enabled = !uiState.isActing,
+                        loading = false,
+                        onClick = { vm.refresh() }
+                    )
+                }
+            }
         }
-    }
+        }
+    )
 }
 
 @Composable
@@ -194,25 +167,14 @@ internal fun PoolHealthCard(state: System.BootGetState) {
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (state.healthy) MaterialTheme.colorScheme.surfaceVariant
-                            else MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = if (state.healthy) Icons.Default.CheckCircle else Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = if (state.healthy) MaterialTheme.colorScheme.onSurfaceVariant
-                        else MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
+                Icon(
+                    imageVector = if (state.healthy) Icons.Default.CheckCircle else Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = if (state.healthy) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(Modifier.width(16.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = state.status,
@@ -275,7 +237,7 @@ internal fun ClickableEntryCard(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
@@ -285,21 +247,13 @@ internal fun ClickableEntryCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-            Spacer(Modifier.width(12.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = title,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -340,7 +294,7 @@ private fun BootEnvironmentRow(env: System.BootEnvironmentQueryResultItem) {
             Text(
                 text = env.id ?: "Unknown",
                 style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

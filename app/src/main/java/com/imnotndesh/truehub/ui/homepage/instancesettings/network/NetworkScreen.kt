@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -48,9 +47,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.ExpressiveFAB
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.InfoRow
 import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
@@ -63,55 +61,35 @@ fun NetworkScreen(
 ) {
     val vm: NetworkConfigViewModel = hiltViewModel()
     val uiState by vm.uiState.collectAsState()
-    val scrollState = rememberScrollState()
-    val isFabVisible = !scrollState.isScrollInProgress
 
     LaunchedEffect(Unit) { vm.loadAll() }
 
     Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Network",
-                subtitle = "Configuration and status",
-                isLoading = uiState.isLoading,
-                isRefreshing = false,
-                error = uiState.error,
-                onDismissError = { vm.clearError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
         containerColor = MaterialTheme.colorScheme.background,
         floatingActionButton = {
             ExpressiveFAB(
                 onClick = onNavigateToEdit,
-                visible = isFabVisible,
                 modifier = Modifier.offset(y=10.dp),
                 initiallyExpanded = true,
                 expandedDurationMillis = 2500
             )
         }
     ) { innerPadding ->
-        when {
-            uiState.isLoading -> LoadingScreen("Loading network...")
-            uiState.summary != null && uiState.config != null -> {
-                PullToRefreshContent(
-                    isRefreshing = uiState.isRefreshing,
-                    onRefresh = { vm.refresh() },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(top = innerPadding.calculateTopPadding())
-                ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .widthIn(max = 840.dp)
-                        .fillMaxWidth()
-                        .fillMaxHeight()
-                        .verticalScroll(scrollState)
-                        .padding(start = 16.dp, end = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(24.dp)
-                ) {
+        CollapsingScreen(
+            title = "Network",
+            subtitle = "Configuration and status",
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { vm.clearError() },
+            onRefresh = { vm.refresh() },
+            refreshing = uiState.isRefreshing,
+            modifier = Modifier.padding(innerPadding),
+            content = {
+            when {
+                uiState.isLoading -> Box(Modifier.fillMaxWidth().height(320.dp)) {
+                    LoadingScreen("Loading network...")
+                }
+                uiState.summary != null && uiState.config != null -> {
 
                     if (uiState.summary!!.ips.isNotEmpty()) {
                         ExpressiveSection("Interfaces", Icons.Default.SettingsEthernet) {
@@ -278,11 +256,10 @@ fun NetworkScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(64.dp))
-                }
                 }
             }
         }
+        )
     }
 }
 
@@ -296,21 +273,13 @@ private fun InterfaceCard(iface: String, ipInfo: System.NetworkGeneralSummaryIP)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(40.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.SettingsEthernet,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
+                Icon(
+                    Icons.Default.SettingsEthernet,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(28.dp)
+                )
+                Spacer(modifier = Modifier.width(16.dp))
                 Text(
                     iface,
                     style = MaterialTheme.typography.titleMedium,

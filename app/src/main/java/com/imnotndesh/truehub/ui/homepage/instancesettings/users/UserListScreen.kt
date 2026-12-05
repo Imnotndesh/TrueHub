@@ -7,6 +7,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -90,8 +90,8 @@ import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
 
 @Composable
@@ -110,44 +110,30 @@ fun UserListScreen(
 
     LaunchedEffect(Unit) { viewModel.loadUsers() }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-    ) {
-        UnifiedScreenHeader(
-            title = "Users",
-            subtitle = "${uiState.filteredUsers.size} / ${uiState.users.size} user(s)",
-            isLoading = uiState.isLoading,
-            isRefreshing = uiState.isRefreshing,
-            error = uiState.error,
-            onDismissError = { viewModel.clearListError() },
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        floatingActionButton = {
+            UserFabMenu(
+                onCreateUserClick = onNavigateToCreateUser,
+                onSetupAdminClick = onNavigateToSetupAdmin
+            )
+        }
+    ) { innerPadding ->
         ListDetailLayout(
             showDetail = showDetail,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxSize().padding(innerPadding),
             list = {
-        Scaffold(
-            containerColor = Color.Transparent,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            floatingActionButton = {
-                UserFabMenu(
-                    onCreateUserClick = onNavigateToCreateUser,
-                    onSetupAdminClick = onNavigateToSetupAdmin
-                )
-            }
-        ) { innerPadding ->
-            PullToRefreshBox(
-                isRefreshing = uiState.isRefreshing,
-                onRefresh = { viewModel.refreshUsers() },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-            ) {
-                Column(modifier = Modifier.fillMaxSize()) {
+        CollapsingScreen(
+            title = "Users",
+            subtitle = "${uiState.filteredUsers.size} / ${uiState.users.size} user(s)",
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { viewModel.clearListError() },
+            onRefresh = { viewModel.refreshUsers() },
+            refreshing = uiState.isRefreshing,
+            lazyContent = {
+                    item {
                     OutlinedTextField(
                         value = uiState.searchQuery,
                         onValueChange = { viewModel.setSearchQuery(it) },
@@ -180,7 +166,9 @@ fun UserListScreen(
                             unfocusedContainerColor = MaterialTheme.colorScheme.surface
                         )
                     )
+                    }
 
+                    item {
                     LazyRow(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -285,34 +273,34 @@ fun UserListScreen(
                             )
                         }
                     }
+                    }
 
                     when {
-                        uiState.isLoading -> LoadingScreen("Loading users...")
-                        uiState.filteredUsers.isEmpty() -> EmptyUsersState(
-                            hasFilters = uiState.searchQuery.isNotBlank() ||
-                                    uiState.filterLocked != null ||
-                                    uiState.filterSmb != null ||
-                                    uiState.filterBuiltin != null ||
-                                    uiState.filterRole != null
-                        )
-                        else -> LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            items(uiState.filteredUsers, key = { it.id!! }) { user ->
-                                UserCard(
-                                    user = user,
-                                    onClick = { onNavigateToUserDetail(user.id!!) }
+                        uiState.isLoading -> item {
+                            Box(Modifier.fillParentMaxHeight(0.6f)) {
+                                LoadingScreen("Loading users...")
+                            }
+                        }
+                        uiState.filteredUsers.isEmpty() -> item {
+                            Box(Modifier.fillParentMaxHeight(0.6f)) {
+                                EmptyUsersState(
+                                    hasFilters = uiState.searchQuery.isNotBlank() ||
+                                            uiState.filterLocked != null ||
+                                            uiState.filterSmb != null ||
+                                            uiState.filterBuiltin != null ||
+                                            uiState.filterRole != null
                                 )
                             }
                         }
+                        else -> items(uiState.filteredUsers, key = { it.id!! }) { user ->
+                            UserCard(
+                                user = user,
+                                onClick = { onNavigateToUserDetail(user.id!!) }
+                            )
+                        }
                     }
-                }
             }
-        }
+        )
             },
             detail = {
                 selectedUserId?.let { userId ->
@@ -452,42 +440,21 @@ private fun UserCard(
         label = "statusColor"
     )
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .animateContentSize(),
-        shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        onClick = onClick
-    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .clickable(onClick = onClick)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (isLocked) MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (user.builtin) Icons.Default.PersonOff
-                    else Icons.Default.Person,
-                    contentDescription = null,
-                    tint = if (isLocked) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Icon(
+                imageVector = if (user.builtin) Icons.Default.PersonOff
+                else Icons.Default.Person,
+                contentDescription = null,
+                tint = if (isLocked) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
 
             Spacer(modifier = Modifier.width(16.dp))
 
@@ -529,5 +496,4 @@ private fun UserCard(
                 modifier = Modifier.size(18.dp)
             )
         }
-    }
 }

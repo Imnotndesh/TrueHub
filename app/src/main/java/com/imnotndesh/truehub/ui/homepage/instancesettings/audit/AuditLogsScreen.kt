@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -71,9 +70,8 @@ import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.ErrorState
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import kotlinx.coroutines.launch
 
 private val AUDIT_SERVICES = listOf("MIDDLEWARE", "SMB", "SUDO", "SYSTEM")
@@ -117,18 +115,6 @@ fun AuditLogsScreen(
     val showContent = uiState.logs.isNotEmpty()
 
     Scaffold(
-        topBar = {
-            UnifiedScreenHeader(
-                title = "Audit Logs",
-                subtitle = "${uiState.logs.size} entries · $selectedService",
-                isLoading = uiState.isLoading && uiState.logs.isEmpty(),
-                isRefreshing = uiState.isRefreshing,
-                error = uiState.error,
-                onDismissError = { viewModel.clearError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (showContent && !uiState.isRefreshing) {
@@ -167,54 +153,48 @@ fun AuditLogsScreen(
         },
         containerColor = MaterialTheme.colorScheme.background
     ) { padding ->
-        PullToRefreshContent(
-            isRefreshing = uiState.isRefreshing,
+        CollapsingScreen(
+            title = "Audit Logs",
+            subtitle = "${uiState.logs.size} entries · $selectedService",
+            onBack = onNavigateBack,
+            error = uiState.error,
+            onDismissError = { viewModel.clearError() },
             onRefresh = { viewModel.refresh() },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-        ) {
-            when {
-                uiState.logs.isEmpty() && uiState.isLoading && !uiState.isRefreshing -> {
-                    LoadingScreen("Loading audit logs…")
-                }
-                uiState.logs.isEmpty() && !uiState.isLoading && uiState.error != null ->
-                    ErrorState(uiState.error ?: "Couldn't load audit logs", onRetry = { viewModel.refresh() })
-                uiState.logs.isEmpty() -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Timelapse,
-                            contentDescription = null,
-                            modifier = Modifier.size(48.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "No audit entries found",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+            refreshing = uiState.isRefreshing,
+            modifier = Modifier.padding(padding),
+            lazyContent = {
+                when {
+                    uiState.logs.isEmpty() && uiState.isLoading && !uiState.isRefreshing -> item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            LoadingScreen("Loading audit logs…")
+                        }
                     }
-                }
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .widthIn(max = 840.dp)
-                            .fillMaxWidth()
-                            .fillMaxHeight(),
-                        contentPadding = PaddingValues(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 12.dp,
-                            bottom = 88.dp
-                        ),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
+                    uiState.logs.isEmpty() && !uiState.isLoading && uiState.error != null -> item {
+                        Box(Modifier.fillParentMaxHeight(0.6f)) {
+                            ErrorState(uiState.error ?: "Couldn't load audit logs", onRetry = { viewModel.refresh() })
+                        }
+                    }
+                    uiState.logs.isEmpty() -> item {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 48.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Timelapse,
+                                contentDescription = null,
+                                modifier = Modifier.size(48.dp),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "No audit entries found",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    else -> {
                         item {
                             ServiceFilterBar(
                                 selected = selectedService,
@@ -233,7 +213,7 @@ fun AuditLogsScreen(
                     }
                 }
             }
-        }
+        )
     }
 }
 
@@ -286,38 +266,19 @@ private fun AuditLogCard(item: System.AuditQueryResultItem) {
     val statusColor = if (succeeded) StatusTone.POSITIVE.color() else MaterialTheme.colorScheme.error
     val statusIcon = if (succeeded) Icons.Default.CheckCircle else Icons.Default.Warning
 
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(
-                        if (succeeded) MaterialTheme.colorScheme.surfaceVariant
-                        else MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = statusIcon,
-                    contentDescription = null,
-                    tint = if (succeeded) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.error,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+            Icon(
+                imageVector = statusIcon,
+                contentDescription = null,
+                tint = if (succeeded) MaterialTheme.colorScheme.onSurfaceVariant
+                else MaterialTheme.colorScheme.error,
+                modifier = Modifier.size(28.dp)
+            )
 
             Spacer(Modifier.width(16.dp))
 
@@ -429,5 +390,4 @@ private fun AuditLogCard(item: System.AuditQueryResultItem) {
                 )
             }
         }
-    }
 }

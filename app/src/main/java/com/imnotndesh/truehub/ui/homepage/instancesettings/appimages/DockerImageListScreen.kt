@@ -63,8 +63,8 @@ import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.ui.components.ToastManager
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Apps
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import kotlinx.coroutines.launch
 
 @Composable
@@ -125,107 +125,83 @@ fun DockerImageListScreen(
         }
     }
 
-    LaunchedEffect(listState) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-            .collect { lastVisible ->
-                val loaded = images.size
-                val threshold = (loaded - pageSize / 2).coerceAtLeast(0)
-                if (hasMore && !isLoadingMore && loaded > 0 && lastVisible != null && lastVisible >= threshold) {
-                    isLoadingMore = true
-                    loadImages(reset = false)
-                    isLoadingMore = false
+    CollapsingScreen(
+        title = "Docker Images",
+        subtitle = "${total ?: images.size} image(s) · ${images.size} loaded",
+        onBack = onNavigateBack,
+        error = error,
+        onDismissError = { error = null },
+        onRefresh = { appScope.launch { refresh() } },
+        refreshing = isLoading,
+        lazyContent = {
+            item {
+                OutlinedButton(
+                    onClick = { showPullDialog = true },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text("Pull Image")
                 }
             }
-    }
+            item {
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Search images…") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Clear, contentDescription = "Clear") }
+                    },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                )
+            }
+            rateLimit?.let { rl -> item { DockerHubRateLimitCard(rl) } }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceContainer)))
-    ) {
-        UnifiedScreenHeader(
-            title = "Docker Images",
-            subtitle = "${total ?: images.size} image(s) · ${images.size} loaded",
-            isLoading = isLoading,
-            isRefreshing = false,
-            error = error,
-            onDismissError = { error = null },
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        Scaffold(containerColor = Color.Transparent, contentWindowInsets = WindowInsets(0, 0, 0, 0)) { innerPadding ->
-            if (isLoading && images.isEmpty()) {
-                LoadingScreen("Loading images…")
-            } else {
-                PullToRefreshBox(
-                    isRefreshing = isLoading,
-                    onRefresh = { appScope.launch { refresh() } },
-                    modifier = Modifier.fillMaxSize().padding(innerPadding)
-                ) {
-                    LazyColumn(
-                        state = listState,
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .widthIn(max = 840.dp)
-                            .fillMaxWidth()
-                            .fillMaxHeight(),
-                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        item {
-                            OutlinedButton(
-                                onClick = { showPullDialog = true },
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("Pull Image")
-                            }
+            item {
+                Text("Docker Images (${filtered.size})", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp))
+            }
+            when {
+                isLoading && images.isEmpty() -> item {
+                    Box(Modifier.fillParentMaxHeight(0.6f)) {
+                        LoadingScreen("Loading images…")
+                    }
+                }
+                filtered.isEmpty() -> item {
+                    Text(
+                        if (searchQuery.isBlank()) "No images found. Pull one from a registry." else "No images match your search.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+                }
+                else -> itemsIndexed(filtered, key = { i, image -> image.id.ifBlank { "img_$i" } }) { _, image ->
+                    ImageRow(
+                        image = image,
+                        onDetail = { selectedImageId = image.id },
+                        onDelete = { selectedImageId = image.id }
+                    )
+                }
+            }
+            if (hasMore) {
+                item {
+                    LaunchedEffect(filtered.size, hasMore) {
+                        if (!isLoadingMore && filtered.isNotEmpty()) {
+                            isLoadingMore = true
+                            loadImages(reset = false)
+                            isLoadingMore = false
                         }
-                        item {
-                            OutlinedTextField(
-                                value = searchQuery,
-                                onValueChange = { searchQuery = it },
-                                placeholder = { Text("Search images…") },
-                                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
-                                trailingIcon = {
-                                    if (searchQuery.isNotEmpty()) IconButton(onClick = { searchQuery = "" }) { Icon(Icons.Default.Clear, contentDescription = "Clear") }
-                                },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        rateLimit?.let { rl -> item { DockerHubRateLimitCard(rl) } }
-
-                        item {
-                            Text("Docker Images (${filtered.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
-                        }
-                        if (filtered.isEmpty()) {
-                            item { Text(if (searchQuery.isBlank()) "No images found. Pull one from a registry." else "No images match your search.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                        } else {
-                            itemsIndexed(filtered, key = { i, image -> image.id.ifBlank { "img_$i" } }) { _, image ->
-                                ImageRow(
-                                    image = image,
-                                    onDetail = { selectedImageId = image.id },
-                                    onDelete = { selectedImageId = image.id }
-                                )
-                            }
-                        }
-                        if (hasMore) {
-                            item {
-                                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                                    if (isLoadingMore) CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
-                                    else Text("Scroll for more image(s)…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
+                    }
+                    Box(modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
+                        if (isLoadingMore) CircularProgressIndicator(modifier = Modifier.size(26.dp), strokeWidth = 2.dp)
+                        else Text("Scroll for more image(s)…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
         }
-    }
+    )
 
     if (showPullDialog) {
         PullImageDialog(
@@ -292,14 +268,10 @@ private fun RateLimitRow(label: String, value: Int) {
 @Composable
 private fun ImageRow(image: Apps.AppImageQueryResultItem, onDetail: () -> Unit, onDelete: () -> Unit) {
     val label = image.parsedRepoTags?.firstOrNull()?.completeTag ?: image.repoTags.firstOrNull() ?: image.id.take(19)
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onDetail), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
-        Row(modifier = Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                color = if (image.dangling) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f) else MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(8.dp)
-            ) {
+        Row(modifier = Modifier.fillMaxWidth().clickable(onClick = onDetail).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = MaterialTheme.colorScheme.surfaceVariant, shape = RoundedCornerShape(8.dp)) {
                 Text(if (image.dangling) "dangling" else "image", style = MaterialTheme.typography.labelSmall,
-                    color = if (image.dangling) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp))
             }
             Spacer(modifier = Modifier.width(12.dp))
@@ -309,7 +281,6 @@ private fun ImageRow(image: Apps.AppImageQueryResultItem, onDetail: () -> Unit, 
             }
             IconButton(onClick = onDelete) { Icon(Icons.Default.DeleteOutline, contentDescription = "Delete image", tint = MaterialTheme.colorScheme.error) }
         }
-    }
 }
 
 @Composable
