@@ -67,7 +67,7 @@ fun OnboardingScaffold(
                     modifier = Modifier
                         .weight(0.9f)
                         .fillMaxHeight()
-                        .background(MaterialTheme.colorScheme.primaryContainer)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
                         .systemBarsPadding()
                         .imePadding()
                         .padding(horizontal = 48.dp, vertical = 40.dp)

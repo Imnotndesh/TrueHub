@@ -1,6 +1,5 @@
 package com.imnotndesh.truehub.ui.setup
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.Scaffold
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.foundation.layout.WindowInsets
@@ -9,6 +8,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.fillMaxHeight
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,7 +47,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -218,22 +217,15 @@ fun ServerConfigBottomSheet(
 
                     InfoCard()
 
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    color = MaterialTheme.colorScheme.surface,
-                    shadowElevation = 8.dp
-                ) {
                     ActionButtons(
                         isConfiguring = uiState.isConfiguring,
                         isValid = uiState.urlValidation.isValid && uiState.serverUrl.isNotEmpty(),
                         showChangeUrlOption = showChangeUrlOption,
                         onDismiss = onDismiss,
-                        onConfigure = { viewModel.handleEvent(SetupEvent.Configure(context)) },
-                        modifier = Modifier.padding(24.dp)
+                        onConfigure = { viewModel.handleEvent(SetupEvent.Configure(context)) }
                     )
+
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
             }
         }
@@ -306,22 +298,6 @@ fun ServerSetupScreen(
                 shapeSize = if (window.isAtLeastMedium) 144.dp else 112.dp,
                 titleStyle = if (window.isAtLeastMedium) MaterialTheme.typography.displayMedium else MaterialTheme.typography.displaySmall
             )
-        },
-        actions = {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = MaterialTheme.colorScheme.surfaceContainerLow,
-                shadowElevation = 3.dp
-            ) {
-                ActionButtons(
-                    isConfiguring = uiState.isConfiguring,
-                    isValid = uiState.urlValidation.isValid && uiState.serverUrl.isNotEmpty(),
-                    showChangeUrlOption = false,
-                    onDismiss = onBack,
-                    onConfigure = { viewModel.handleEvent(SetupEvent.Configure(context)) },
-                    modifier = Modifier.padding(24.dp)
-                )
-            }
         }
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
@@ -345,6 +321,16 @@ fun ServerSetupScreen(
             )
 
             InfoCard()
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            ActionButtons(
+                isConfiguring = uiState.isConfiguring,
+                isValid = uiState.urlValidation.isValid && uiState.serverUrl.isNotEmpty(),
+                showChangeUrlOption = false,
+                onDismiss = onBack,
+                onConfigure = { viewModel.handleEvent(SetupEvent.Configure(context)) }
+            )
         }
     }
 }
@@ -358,9 +344,12 @@ private fun ServerUrlCard(
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -371,7 +360,7 @@ private fun ServerUrlCard(
             Text(
                 text = "Server Address",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             OutlinedTextField(
@@ -426,9 +415,12 @@ private fun SecurityCard(
 ) {
     Card(
         shape = RoundedCornerShape(20.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -439,7 +431,7 @@ private fun SecurityCard(
             Text(
                 text = "Security Settings",
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.primary
+                color = MaterialTheme.colorScheme.onSurface
             )
 
             Row(
@@ -487,9 +479,13 @@ private fun SecurityCard(
 @Composable
 private fun InfoCard() {
     Card(
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.3f)
+            containerColor = MaterialTheme.colorScheme.surface
+        ),
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
         ),
         modifier = Modifier.fillMaxWidth()
             .padding(10.dp)
@@ -527,7 +523,7 @@ private fun ErrorCard(error: String) {
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.3f)
+            containerColor = MaterialTheme.colorScheme.errorContainer
         ),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -538,14 +534,14 @@ private fun ErrorCard(error: String) {
             Icon(
                 imageVector = Icons.Default.Error,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
+                tint = MaterialTheme.colorScheme.onErrorContainer,
                 modifier = Modifier.size(24.dp)
             )
             Spacer(modifier = Modifier.width(12.dp))
             Text(
                 text = error,
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.error
+                color = MaterialTheme.colorScheme.onErrorContainer
             )
         }
     }
@@ -588,11 +584,7 @@ private fun ActionButtons(
             modifier = Modifier
                 .weight(1f)
                 .height(56.dp),
-            shape = RoundedCornerShape(16.dp),
-            elevation = ButtonDefaults.buttonElevation(
-                defaultElevation = 4.dp,
-                pressedElevation = 8.dp
-            )
+            shape = RoundedCornerShape(16.dp)
         ) {
             if (isConfiguring) {
                 Row(
