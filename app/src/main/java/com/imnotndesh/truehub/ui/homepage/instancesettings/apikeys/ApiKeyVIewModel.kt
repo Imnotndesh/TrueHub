@@ -52,8 +52,18 @@ data class ApiKeyDetailUiState(
 data class ApiKeyCreateUiState(
     val isCreating: Boolean = false,
     val createResult: System.ApiKeyEntryWithKey? = null,
+    val users: List<System.UserCreateUpdateResult> = emptyList(),
+    val isLoadingUsers: Boolean = false,
+    val usersLoaded: Boolean = false,
     val error: String? = null
-)
+) {
+    /**
+     * Accounts that can own an API key. TrueNAS refuses keys for built-in
+     * (system) accounts; administrator accounts are allowed.
+     */
+    val eligibleUsers: List<System.UserCreateUpdateResult>
+        get() = users.filter { user -> !user.builtin }
+}
 
 @HiltViewModel
 class ApiKeyViewModel @Inject constructor(
@@ -103,6 +113,26 @@ class ApiKeyViewModel @Inject constructor(
     }
 
     fun refreshKeys() = loadKeys(forceRefresh = true)
+
+    fun loadEligibleUsers(forceRefresh: Boolean = false) {
+        if (!forceRefresh && _createState.value.usersLoaded) return
+        viewModelScope.launch {
+            _createState.value = _createState.value.copy(isLoadingUsers = true, error = null)
+            when (val r = manager.system.queryUsersWithResult()) {
+                is ApiResult.Success -> _createState.value = _createState.value.copy(
+                    isLoadingUsers = false,
+                    usersLoaded = true,
+                    users = r.data
+                )
+                is ApiResult.Error -> _createState.value = _createState.value.copy(
+                    isLoadingUsers = false,
+                    usersLoaded = true,
+                    error = r.message
+                )
+                is ApiResult.Loading -> {}
+            }
+        }
+    }
 
     fun toggleMyKeys() {
         val newVal = !_listState.value.showMyKeys

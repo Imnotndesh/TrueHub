@@ -11,8 +11,7 @@ data class PersonalizationState(
     val theme: AppTheme = AppTheme.MONOCHROME,
     val blackMode: Boolean = false,
     val compactNav: Boolean = false,
-    val navbarDestinations: List<NavbarDestination> = NavbarDestination.defaults,
-    val searchBarBottom: Boolean = false
+    val navbarDestinations: List<NavbarDestination> = NavbarDestination.defaults
 )
 
 object PersonalizationManager {
@@ -39,7 +38,6 @@ object PersonalizationManager {
 
         val blackMode = prefs.getBoolean(key(userKey, "black_mode"), false)
         val compactNav = prefs.getBoolean(key(userKey, "compact_nav"), false)
-        val searchBarBottom = prefs.getBoolean(key(userKey, "search_bar_bottom"), false)
 
         val navbar = loadNavbar(prefs, userKey)
 
@@ -47,8 +45,7 @@ object PersonalizationManager {
             theme = theme,
             blackMode = blackMode,
             compactNav = compactNav,
-            navbarDestinations = navbar,
-            searchBarBottom = searchBarBottom
+            navbarDestinations = navbar
         )
     }
 
@@ -77,12 +74,6 @@ object PersonalizationManager {
                 putString(key(userKey, "navbar"), effective.joinToString(",") { it.name })
             }
         _state.value = _state.value.copy(navbarDestinations = effective)
-    }
-
-    fun saveSearchBarBottom(context: Context, userKey: String, bottom: Boolean) {
-        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            .edit { putBoolean(key(userKey, "search_bar_bottom"), bottom) }
-        _state.value = _state.value.copy(searchBarBottom = bottom)
     }
 
     fun deleteForUser(context: Context, userKey: String) {

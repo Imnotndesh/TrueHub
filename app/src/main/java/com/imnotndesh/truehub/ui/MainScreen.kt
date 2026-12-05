@@ -379,7 +379,7 @@ internal fun FloatingBottomBar(
                     color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(FloatingNavMetrics.barHeight / 2),
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    shadowElevation = 1.dp,
+                    shadowElevation = 0.dp,
                     modifier = Modifier.fillMaxWidth().height(FloatingNavMetrics.barHeight)
                 ) {
                     Row(
@@ -409,7 +409,7 @@ internal fun FloatingBottomBar(
                         color = MaterialTheme.colorScheme.surface,
                         shape = RoundedCornerShape(FloatingNavMetrics.barHeight / 2),
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                        shadowElevation = 1.dp,
+                        shadowElevation = 0.dp,
                         modifier = Modifier
                             .height(FloatingNavMetrics.barHeight)
                             .widthIn(max = maxPillWidth)
@@ -443,7 +443,7 @@ internal fun FloatingBottomBar(
                         color = MaterialTheme.colorScheme.primary,
                         contentColor = MaterialTheme.colorScheme.onPrimary,
                         shape = CircleShape,
-                        shadowElevation = 1.dp,
+                        shadowElevation = 0.dp,
                         modifier = Modifier.size(FloatingNavMetrics.searchButtonSize)
                     ) {
                         Box(contentAlignment = Alignment.Center) {

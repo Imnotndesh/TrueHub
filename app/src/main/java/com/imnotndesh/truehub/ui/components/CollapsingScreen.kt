@@ -4,7 +4,6 @@ package com.imnotndesh.truehub.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -21,6 +20,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -98,6 +98,8 @@ fun CollapsingScreen(
     fab: (@Composable () -> Unit)? = null,
     floatingNavBar: Boolean = false,
     statusFade: Boolean = true,
+    titleLeading: (@Composable () -> Unit)? = null,
+    heroContent: (@Composable () -> Unit)? = null,
     content: (@Composable ColumnScope.() -> Unit)? = null,
     lazyContent: (LazyListScope.() -> Unit)? = null,
 ) {
@@ -133,10 +135,14 @@ fun CollapsingScreen(
         else -> null
     }
 
-    val pillShown = when {
-        showBack -> true
-        homeAction != null -> progress > 0.15f
-        else -> progress > 0.5f
+    val pillShown by remember(showBack, homeAction) {
+        derivedStateOf {
+            when {
+                showBack -> true
+                homeAction != null -> progress > 0.15f
+                else -> progress > 0.5f
+            }
+        }
     }
 
     var backProgress by remember { mutableFloatStateOf(0f) }
@@ -182,19 +188,28 @@ fun CollapsingScreen(
                 ),
             ) {
                 item(key = "hero") {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        heroContent?.let { hero -> hero() }
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
                         Column(
                             modifier = Modifier
                                 .widthIn(max = 840.dp)
                                 .fillMaxWidth()
-                                .statusBarsPadding()
+                                .then(if (heroContent == null) Modifier.statusBarsPadding() else Modifier)
                                 .padding(horizontal = 20.dp)
-                                .padding(top = 96.dp, bottom = 24.dp),
+                                .padding(
+                                    top = if (heroContent != null) 20.dp else 96.dp,
+                                    bottom = 24.dp
+                                ),
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                titleLeading?.let { leading ->
+                                    leading()
+                                    Spacer(Modifier.width(16.dp))
+                                }
                                 AnimatedContent(
                                     targetState = title,
                                     transitionSpec = {
@@ -228,6 +243,7 @@ fun CollapsingScreen(
                                 )
                             }
                         }
+                    }
                     }
                 }
 
@@ -308,27 +324,7 @@ fun CollapsingScreen(
         }
 
         if (statusFade) {
-            val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-            val fade by animateFloatAsState(
-                targetValue = progress.coerceIn(0f, 1f),
-                animationSpec = tween(220),
-                label = "status-fade",
-            )
-            val page = MaterialTheme.colorScheme.background
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(statusTop + 40.dp)
-                    .graphicsLayer { alpha = fade }
-                    .background(
-                        Brush.verticalGradient(
-                            0f to page,
-                            0.6f to page.copy(alpha = 0.85f),
-                            1f to page.copy(alpha = 0f),
-                        )
-                    ),
-            )
+            StatusFadeOverlay(progress = { progress })
         }
 
         Row(
@@ -345,7 +341,7 @@ fun CollapsingScreen(
             ) {
                 BackPill(
                     title = title,
-                    progress = progress,
+                    progress = { progress },
                     leading = leading,
                     leadingDescription = if (showBack) "Back" else "Home",
                     onLeading = if (showBack) onBack else (homeAction ?: {}),
@@ -382,21 +378,22 @@ fun CollapsingScreen(
 @Composable
 private fun BackPill(
     title: String,
-    progress: Float,
+    progress: () -> Float,
     leading: ImageVector?,
     leadingDescription: String,
     onLeading: () -> Unit,
 ) {
-    val expanded = leading == null || progress > 0.5f
-    val titleAlpha = ((progress - 0.5f) / 0.5f).coerceIn(0f, 1f)
+    val expanded by remember(leading) {
+        derivedStateOf { leading == null || progress() > 0.5f }
+    }
 
     Surface(
         onClick = onLeading,
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        shadowElevation = 1.dp,
-        modifier = Modifier.height(48.dp).animateContentSize(),
+        shadowElevation = 0.dp,
+        modifier = Modifier.height(48.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (leading != null) {
@@ -415,7 +412,9 @@ private fun BackPill(
                             Modifier
                                 .width(1.dp)
                                 .height(20.dp)
-                                .graphicsLayer { alpha = titleAlpha }
+                                .graphicsLayer {
+                                    alpha = ((progress() - 0.5f) / 0.5f).coerceIn(0f, 1f)
+                                }
                                 .background(MaterialTheme.colorScheme.outlineVariant)
                         )
                     } else {
@@ -441,6 +440,8 @@ private fun BackPill(
                             .padding(start = 12.dp, end = 20.dp)
                             .widthIn(max = 220.dp)
                             .graphicsLayer {
+                                val titleAlpha =
+                                    ((progress() - 0.5f) / 0.5f).coerceIn(0f, 1f)
                                 alpha = if (leading == null) 1f else titleAlpha
                                 translationY = (1f - titleAlpha) * 12.dp.toPx()
                             },
@@ -456,4 +457,29 @@ private fun BackPill(
             }
         }
     }
+}
+
+@Composable
+private fun BoxScope.StatusFadeOverlay(progress: () -> Float) {
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val fade by animateFloatAsState(
+        targetValue = progress().coerceIn(0f, 1f),
+        animationSpec = tween(220),
+        label = "status-fade",
+    )
+    val page = MaterialTheme.colorScheme.background
+    Box(
+        Modifier
+            .align(Alignment.TopCenter)
+            .fillMaxWidth()
+            .height(statusTop + 40.dp)
+            .graphicsLayer { alpha = fade }
+            .background(
+                Brush.verticalGradient(
+                    0f to page,
+                    0.6f to page.copy(alpha = 0.85f),
+                    1f to page.copy(alpha = 0f),
+                )
+            ),
+    )
 }

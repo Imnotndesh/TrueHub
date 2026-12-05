@@ -55,7 +55,7 @@ jobs:
           fi
           VERSION_NAME=$(echo "$TAG" | sed 's/^v//')
           case "$TAG" in
-            *-rc*|*-RC*|*-beta*|*-Beta*|*-BETA*) CHANNEL=prerelease ;;
+            *-rc*|*-RC*|*-beta*|*-Beta*|*-BETA*|*-alpha*|*-Alpha*|*-ALPHA*) CHANNEL=prerelease ;;
             *) CHANNEL=stable ;;
           esac
           echo "TAG=$TAG" >> "$GITHUB_ENV"

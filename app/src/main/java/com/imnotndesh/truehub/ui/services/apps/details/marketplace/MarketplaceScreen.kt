@@ -456,6 +456,7 @@ fun RecommendedCarousel(
             state = pagerState,
             contentPadding = PaddingValues(horizontal = 20.dp),
             pageSpacing = 12.dp,
+            key = { apps[it].name },
             modifier = Modifier
                 .fillMaxWidth()
                 .pointerInput(Unit) {

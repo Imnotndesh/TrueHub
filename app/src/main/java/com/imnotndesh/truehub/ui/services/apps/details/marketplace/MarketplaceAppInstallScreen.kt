@@ -60,6 +60,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Error
 import androidx.compose.material.icons.filled.Folder
@@ -117,7 +118,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.data.models.Apps
+import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
+import com.imnotndesh.truehub.ui.components.expressive.FloatingActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarAction
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarActionEmphasis
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerSheet
 import com.imnotndesh.truehub.ui.homepage.dataset.toFullMountPath
@@ -194,8 +199,8 @@ fun MarketplaceAppInstallScreen(
         when {
             isLoadingDetails -> {
                 CollapsingScreen(
-                    title = appName,
-                    subtitle = "Deployment Wizard",
+                    title = "Install Application",
+                    subtitle = appName,
                     onBack = onBack,
                     content = {
                         Column(
@@ -216,8 +221,8 @@ fun MarketplaceAppInstallScreen(
 
             uiState.catalogDetailsError != null && uiState.catalogAppDetails == null -> {
                 CollapsingScreen(
-                    title = appName,
-                    subtitle = "Deployment Wizard",
+                    title = "Install Application",
+                    subtitle = appName,
                     onBack = onBack,
                     content = {
                         Column(
@@ -321,12 +326,37 @@ private fun InstallOptionsContent(
     }
 
     CollapsingScreen(
-        title = details.title ?: details.name,
-        subtitle = "Deployment Wizard",
+        title = "Install Application",
+        subtitle = details.title ?: details.name,
         onBack = onBack,
+        bottomBar = {
+            FloatingActionToolbar(
+                actions = listOf(
+                    ToolbarAction(
+                        icon = Icons.Default.Close,
+                        contentDescription = "Cancel installation",
+                        onClick = onBack
+                    ),
+                    ToolbarAction(
+                        icon = Icons.Default.Download,
+                        contentDescription = "Install application",
+                        onClick = {
+                            onInstallAction(targetedAppNameInstance, formState.toMap())
+                        },
+                        enabled = targetedAppNameInstance.isNotBlank() && !requiredMissing,
+                        emphasis = ToolbarActionEmphasis.Primary
+                    )
+                )
+            )
+        },
         lazyContent = {
             item(key = "instance") {
-                Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+                CascadeItem(index = 0) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 8.dp)
+                ) {
                     Text(
                         text = "Application Instance Name",
                         style = MaterialTheme.typography.labelLarge,
@@ -425,43 +455,40 @@ private fun InstallOptionsContent(
                         Spacer(modifier = Modifier.height(16.dp))
                     }
                 }
+                }
             }
 
             if (schema?.groups != null && schema.questions != null) {
                 item(key = "setup-header") {
-                    Text(
-                        text = "Configuration Setup",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                    )
+                    CascadeItem(index = 1) {
+                        Text(
+                            text = "Configuration Setup",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                        )
+                    }
                 }
 
-                schema.groups.forEach { group ->
+                schema.groups.forEachIndexed { groupIndex, group ->
                     val groupQuestions = questionsByGroup[group.name] ?: emptyList()
                     if (groupQuestions.isNotEmpty()) {
                         item(key = group.name) {
-                            SchemaGroupSection(
-                                group = group,
-                                questions = groupQuestions,
-                                 formState = formState,
-                                 manager = manager,
-                                 modifier = Modifier.padding(horizontal = 20.dp)
-                            )
-                            Spacer(Modifier.height(8.dp))
+                            CascadeItem(index = groupIndex + 2) {
+                                SchemaGroupSection(
+                                    group = group,
+                                    questions = groupQuestions,
+                                    formState = formState,
+                                    manager = manager,
+                                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                                    flat = true
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            item(key = "install") {
-                Spacer(Modifier.height(8.dp))
-                InstallBottomAction(
-                    title = details.title ?: details.name,
-                    enabled = targetedAppNameInstance.isNotBlank() && !requiredMissing,
-                    onInstall = { onInstallAction(targetedAppNameInstance, formState.toMap()) }
-                )
-            }
         }
     )
 }
@@ -860,23 +887,6 @@ private fun DefaultField(type: String?, path: String, formState: MutableMap<Stri
         shape = RoundedCornerShape(12.dp),
         placeholder = { Text("($type) raw syntax entry...") }
     )
-}
-
-@Composable
-private fun InstallBottomAction(title: String, enabled: Boolean = true, onInstall: () -> Unit) {
-    Button(
-        onClick = onInstall,
-        enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 8.dp)
-            .height(52.dp)
-    ) {
-        Icon(Icons.Default.Download, null)
-        Spacer(Modifier.width(8.dp))
-        Text("Deploy instance: $title", style = MaterialTheme.typography.labelLarge)
-    }
 }
 
 private fun flattenDefaults(source: Map<String, Any?>, target: MutableMap<String, Any?>, prefix: String = "") {
