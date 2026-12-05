@@ -1,24 +1,16 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.apikeys
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
@@ -44,18 +35,16 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
-import com.imnotndesh.truehub.ui.adaptive.AdaptiveFormScreen
 import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.TrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.fakeTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ProvideTrueHubWindowForPreview
 import com.imnotndesh.truehub.ui.adaptive.WidthClass
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import androidx.compose.ui.tooling.preview.Preview
 
 @Composable
@@ -89,57 +78,29 @@ fun ApiKeyCreateScreen(
         ))
     }
 
-    Column(Modifier.fillMaxSize().background(
-        Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceContainer))
-    )) {
-        val header: @Composable () -> Unit = {
-            UnifiedScreenHeader(
-                title = "Create API Key",
-                subtitle = "Generate a new API access key",
-                isLoading = false, isRefreshing = false,
-                error = uiState.error, onDismissError = { vm.clearCreateError() },
-                manager = manager, onBackPressed = onNavigateBack
+    CollapsingScreen(
+        title = "Create API Key",
+        subtitle = "Generate a new API access key",
+        onBack = onNavigateBack,
+        error = uiState.error,
+        onDismissError = { vm.clearCreateError() },
+        content = {
+            ApiKeyCreateContent(
+                window = window,
+                name = name,
+                onNameChange = { name = it },
+                username = username,
+                onUsernameChange = { username = it },
+                expiresAt = expiresAt,
+                onExpiresAtChange = { expiresAt = it },
+                isCreating = uiState.isCreating,
+                createResult = uiState.createResult,
+                onCancel = onCancel,
+                onCreate = onCreate,
+                onDismissReveal = { vm.clearCreateResult(); onNavigateBack() }
             )
         }
-
-        if (window.isCompactWidth) {
-            header()
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                ApiKeyCreateContent(
-                    window = window,
-                    name = name,
-                    onNameChange = { name = it },
-                    username = username,
-                    onUsernameChange = { username = it },
-                    expiresAt = expiresAt,
-                    onExpiresAtChange = { expiresAt = it },
-                    isCreating = uiState.isCreating,
-                    createResult = uiState.createResult,
-                    onCancel = onCancel,
-                    onCreate = onCreate,
-                    onDismissReveal = { vm.clearCreateResult(); onNavigateBack() }
-                )
-            }
-        } else {
-            AdaptiveFormScreen(header = header) {
-                ApiKeyCreateContent(
-                    window = window,
-                    name = name,
-                    onNameChange = { name = it },
-                    username = username,
-                    onUsernameChange = { username = it },
-                    expiresAt = expiresAt,
-                    onExpiresAtChange = { expiresAt = it },
-                    isCreating = uiState.isCreating,
-                    createResult = uiState.createResult,
-                    onCancel = onCancel,
-                    onCreate = onCreate,
-                    onDismissReveal = { vm.clearCreateResult(); onNavigateBack() }
-                )
-            }
-        }
-    }
+    )
 }
 
 @Composable
@@ -179,7 +140,7 @@ private fun ColumnScope.ApiKeyCreateContent(
                 },
             verticalArrangement = Arrangement.spacedBy(if (fullWidth) 16.dp else 12.dp)
         ) {
-            ApiKeyCreateCard(
+            ApiKeyCreateSection(
                 name = name, onNameChange = onNameChange,
                 username = username, onUsernameChange = onUsernameChange,
                 expiresAt = expiresAt, onExpiresAtChange = onExpiresAtChange,
@@ -197,7 +158,7 @@ private fun ColumnScope.ApiKeyCreateContent(
 }
 
 @Composable
-private fun ApiKeyCreateCard(
+private fun ApiKeyCreateSection(
     name: String,
     onNameChange: (String) -> Unit,
     username: String,
@@ -206,25 +167,22 @@ private fun ApiKeyCreateCard(
     onExpiresAtChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(modifier, shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.VpnKey, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                Text("New API Key", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-            OutlinedTextField(value = name, onValueChange = onNameChange,
-                label = { Text("Key Name") }, placeholder = { Text("e.g. My App Key") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = username, onValueChange = onUsernameChange,
-                label = { Text("Username *") }, placeholder = { Text("e.g. admin") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true)
-            OutlinedTextField(value = expiresAt, onValueChange = onExpiresAtChange,
-                label = { Text("Expires At (optional)") }, placeholder = { Text("YYYY-MM-DD or leave empty") },
-                modifier = Modifier.fillMaxWidth(), singleLine = true)
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Default.VpnKey, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            Text("New API Key", style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+        OutlinedTextField(value = name, onValueChange = onNameChange,
+            label = { Text("Key Name") }, placeholder = { Text("e.g. My App Key") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = username, onValueChange = onUsernameChange,
+            label = { Text("Username *") }, placeholder = { Text("e.g. admin") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true)
+        OutlinedTextField(value = expiresAt, onValueChange = onExpiresAtChange,
+            label = { Text("Expires At (optional)") }, placeholder = { Text("YYYY-MM-DD or leave empty") },
+            modifier = Modifier.fillMaxWidth(), singleLine = true)
     }
 }
 
@@ -284,44 +242,21 @@ private fun ApiKeyRevealPreview() {
 private fun PreviewShell(width: WidthClass) {
     val window = fakeTrueHubWindow(width)
     ProvideTrueHubWindowForPreview {
-        Column(Modifier.fillMaxSize().background(
-            Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceContainer))
-        )) {
-            val header: @Composable () -> Unit = {
-                UnifiedScreenHeader(
-                    title = "Create API Key",
-                    subtitle = "Generate a new API access key",
-                    isLoading = false,
-                    isRefreshing = false,
-                    onDismissError = {},
-                    manager = null,
-                    onBackPressed = {}
+        var name by remember { mutableStateOf("") }
+        var username by remember { mutableStateOf("") }
+        var expiresAt by remember { mutableStateOf("") }
+        CollapsingScreen(
+            title = "Create API Key",
+            subtitle = "Generate a new API access key",
+            onBack = {},
+            content = {
+                ApiKeyCreateContent(
+                    window = window, name = name, onNameChange = { name = it },
+                    username = username, onUsernameChange = { username = it },
+                    expiresAt = expiresAt, onExpiresAtChange = { expiresAt = it },
+                    isCreating = false, createResult = null, onCancel = {}, onCreate = {}, onDismissReveal = {}
                 )
             }
-            var name by remember { mutableStateOf("") }
-            var username by remember { mutableStateOf("") }
-            var expiresAt by remember { mutableStateOf("") }
-            if (window.isCompactWidth) {
-                header()
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    ApiKeyCreateContent(
-                        window = window, name = name, onNameChange = { name = it },
-                        username = username, onUsernameChange = { username = it },
-                        expiresAt = expiresAt, onExpiresAtChange = { expiresAt = it },
-                        isCreating = false, createResult = null, onCancel = {}, onCreate = {}, onDismissReveal = {}
-                    )
-                }
-            } else {
-                AdaptiveFormScreen(header = header) {
-                    ApiKeyCreateContent(
-                        window = window, name = name, onNameChange = { name = it },
-                        username = username, onUsernameChange = { username = it },
-                        expiresAt = expiresAt, onExpiresAtChange = { expiresAt = it },
-                        isCreating = false, createResult = null, onCancel = {}, onCreate = {}, onDismissReveal = {}
-                    )
-                }
-            }
-        }
+        )
     }
 }

@@ -2,21 +2,16 @@ package com.imnotndesh.truehub.ui.homepage.instancesettings.cloudsync
 import androidx.compose.foundation.layout.ColumnScope
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Cloud
@@ -30,7 +25,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -46,7 +40,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,9 +47,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Cloudsync
-import com.imnotndesh.truehub.ui.background.ExpressiveScreenBackground
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerSheet
 import com.imnotndesh.truehub.ui.homepage.dataset.toFullMountPath
@@ -158,138 +150,112 @@ fun CloudSyncFormScreen(
     val canSave = !state.isSaving && path.isNotBlank() && selectedCredential != null &&
         (!supportsBuckets || bucket.isNotBlank()) && loadError == null
 
-    Scaffold(
-        containerColor = Color.Transparent,
-        topBar = {
-            UnifiedScreenHeader(
-                title = if (isEdit) "Edit Task" else "New Task",
-                subtitle = "Cloud Sync",
-                isLoading = false,
-                isRefreshing = false,
-                error = loadError ?: state.error,
-                onDismissError = { loadError = null; viewModel.dismissError() },
-                manager = manager,
-                onBackPressed = onNavigateBack
-            )
-        }
-    ) { innerPadding ->
-        ExpressiveScreenBackground {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = innerPadding.calculateTopPadding()),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                Column(
-                    modifier = Modifier
-                        .widthIn(max = 720.dp)
-                        .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
-                        .navigationBarsPadding()
-                        .padding(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
-                ) {
-                    FormCard(title = "Credential", icon = Icons.Default.Cloud) {
-                        CredentialRow(
-                            credential = selectedCredential,
-                            onClick = { showCredentialPicker = true }
-                        )
-                    }
+    CollapsingScreen(
+        title = if (isEdit) "Edit Task" else "New Task",
+        subtitle = "Cloud Sync",
+        onBack = onNavigateBack,
+        error = loadError ?: state.error,
+        onDismissError = { loadError = null; viewModel.dismissError() },
+        content = {
+            FormSection(title = "Credential", icon = Icons.Default.Cloud) {
+                CredentialRow(
+                    credential = selectedCredential,
+                    onClick = { showCredentialPicker = true }
+                )
+            }
 
-                    FormCard(title = "Destination", icon = Icons.Default.FolderOpen) {
-                        OutlinedTextField(
-                            value = description,
-                            onValueChange = { description = it },
-                            label = { Text("Description") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        OutlinedTextField(
-                            value = path,
-                            onValueChange = { path = it },
-                            label = { Text("Local path") },
-                            placeholder = { Text("/mnt/…") },
-                            singleLine = true,
-                            trailingIcon = {
-                                IconButton(onClick = { showDatasetPicker = true }) {
-                                    Icon(Icons.Default.FolderOpen, contentDescription = "Choose dataset")
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        if (supportsBuckets) {
-                            OutlinedTextField(
-                                value = bucket,
-                                onValueChange = { bucket = it },
-                                label = { Text("Bucket") },
-                                singleLine = true,
-                                supportingText = { Text("Required for this provider") },
-                                modifier = Modifier.fillMaxWidth()
-                            )
+            FormSection(title = "Destination", icon = Icons.Default.FolderOpen) {
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Description") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = path,
+                    onValueChange = { path = it },
+                    label = { Text("Local path") },
+                    placeholder = { Text("/mnt/…") },
+                    singleLine = true,
+                    trailingIcon = {
+                        IconButton(onClick = { showDatasetPicker = true }) {
+                            Icon(Icons.Default.FolderOpen, contentDescription = "Choose dataset")
                         }
-                        OutlinedTextField(
-                            value = folder,
-                            onValueChange = { folder = it },
-                            label = { Text("Remote folder (optional)") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (supportsBuckets) {
+                    OutlinedTextField(
+                        value = bucket,
+                        onValueChange = { bucket = it },
+                        label = { Text("Bucket") },
+                        singleLine = true,
+                        supportingText = { Text("Required for this provider") },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                OutlinedTextField(
+                    value = folder,
+                    onValueChange = { folder = it },
+                    label = { Text("Remote folder (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
 
-                    FormCard(title = "Behaviour", icon = Icons.Default.Cloud) {
-                        FieldLabel("Direction")
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            DIRECTIONS.forEachIndexed { index, value ->
-                                SegmentedButton(
-                                    selected = direction == value,
-                                    onClick = { direction = value },
-                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = DIRECTIONS.size)
-                                ) { Text(value) }
-                            }
-                        }
-                        FieldLabel("Transfer mode")
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            TRANSFER_MODES.forEachIndexed { index, value ->
-                                SegmentedButton(
-                                    selected = transferMode == value,
-                                    onClick = { transferMode = value },
-                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = TRANSFER_MODES.size)
-                                ) { Text(value) }
-                            }
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .toggleable(
-                                    value = enabled,
-                                    role = Role.Switch,
-                                    onValueChange = { enabled = it }
-                                ),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            FieldLabel("Enabled")
-                            Switch(checked = enabled, onCheckedChange = null)
-                        }
-                    }
-
-                    Button(
-                        onClick = { save() },
-                        enabled = canSave,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(56.dp),
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Text(
-                            text = if (isEdit) "Save Changes" else "Create Task",
-                            style = MaterialTheme.typography.titleMedium
-                        )
+            FormSection(title = "Behaviour", icon = Icons.Default.Cloud) {
+                FieldLabel("Direction")
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    DIRECTIONS.forEachIndexed { index, value ->
+                        SegmentedButton(
+                            selected = direction == value,
+                            onClick = { direction = value },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = DIRECTIONS.size)
+                        ) { Text(value) }
                     }
                 }
+                FieldLabel("Transfer mode")
+                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    TRANSFER_MODES.forEachIndexed { index, value ->
+                        SegmentedButton(
+                            selected = transferMode == value,
+                            onClick = { transferMode = value },
+                            shape = SegmentedButtonDefaults.itemShape(index = index, count = TRANSFER_MODES.size)
+                        ) { Text(value) }
+                    }
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = enabled,
+                            role = Role.Switch,
+                            onValueChange = { enabled = it }
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    FieldLabel("Enabled")
+                    Switch(checked = enabled, onCheckedChange = null)
+                }
+            }
+
+            Button(
+                onClick = { save() },
+                enabled = canSave,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(56.dp),
+                shape = RoundedCornerShape(20.dp)
+            ) {
+                Text(
+                    text = if (isEdit) "Save Changes" else "Create Task",
+                    style = MaterialTheme.typography.titleMedium
+                )
             }
         }
-    }
+    )
 
     if (showDatasetPicker) {
         DatasetPickerSheet(
@@ -337,31 +303,27 @@ fun CloudSyncFormScreen(
 }
 
 @Composable
-private fun FormCard(
+private fun FormSection(
     title: String,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleMedium
-                )
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            content()
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+        content()
     }
 }
 
@@ -374,6 +336,10 @@ private fun CredentialRow(
         onClick = onClick,
         shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        ),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -385,7 +351,7 @@ private fun CredentialRow(
             Icon(
                 imageVector = Icons.Default.Cloud,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {

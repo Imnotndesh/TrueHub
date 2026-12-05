@@ -3,22 +3,15 @@ import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
 import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Key
@@ -27,14 +20,10 @@ import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,21 +37,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
-import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System.formatDate
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
 @Composable
 fun ApiKeyDetailScreen(
@@ -85,39 +70,23 @@ fun ApiKeyDetailScreen(
     }
 
     val current = uiState.key
-    val sc = animateColorAsState(
-        if (current?.revoked == true) StatusTone.NEGATIVE.color() else StatusTone.POSITIVE.color(), label = ""
-    )
 
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        UnifiedScreenHeader(
-            title = current?.name ?: "API Key",
-            subtitle = current?.username ?: "Key details",
-            isLoading = uiState.isLoading, isRefreshing = false,
-            error = uiState.error, onDismissError = { vm.clearDetailError() },
-            manager = manager, onBackPressed = onNavigateBack
-        )
-        Box(Modifier.weight(1f)) {
+    CollapsingScreen(
+        title = current?.name ?: "API Key",
+        subtitle = current?.username ?: "Key details",
+        onBack = onNavigateBack,
+        error = uiState.error,
+        onDismissError = { vm.clearDetailError() },
+        content = {
             when {
-                uiState.isLoading -> LoadingScreen("Loading key details")
-                current != null -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                uiState.isLoading -> Box(Modifier.fillMaxWidth().height(320.dp)) {
+                    LoadingScreen("Loading key details")
+                }
+                current != null -> {
                     DetailHeroCard(
                         title = current.name,
                         leading = {
-                            DetailHeroIcon(
-                                icon = Icons.Default.Key,
-                                containerColor = if (current.revoked) {
-                                    MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                },
-                                contentColor = if (current.revoked) {
-                                    MaterialTheme.colorScheme.error
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
+                            DetailHeroIcon(icon = Icons.Default.Key)
                         },
                         badge = {
                             ExpressiveStatusText(
@@ -127,16 +96,14 @@ fun ApiKeyDetailScreen(
                         }
                     )
 
-                    SectionCard(title = "Key Info", icon = Icons.Default.VpnKey) {
+                    DetailSection(title = "Key Info", icon = Icons.Default.VpnKey) {
                         DetailRow("Name", current.name)
                         DetailRow("Username", current.username ?: "—")
                         DetailRow("Key Hash", current.keyhash.take(16) + "...")
                         DetailRow("Created", current.created_at.formatDate())
                         DetailRow("Expires", current.expires_at?.formatDate() ?: "Never")
-
-
                     }
-                    SectionCard(title = "Status", icon = Icons.Default.Security) {
+                    DetailSection(title = "Status", icon = Icons.Default.Security) {
                         DetailRow("Local", if (current.local) "Yes" else "No")
                         DetailRow("Revoked", if (current.revoked) "Yes" else "No")
                         if (current.revoked_reason != null) DetailRow("Reason", current.revoked_reason)
@@ -162,7 +129,7 @@ fun ApiKeyDetailScreen(
                 }
             }
         }
-    }
+    )
 
     if (showDeleteDialog) AlertDialog(
         onDismissRequest = { showDeleteDialog = false },
@@ -195,18 +162,14 @@ fun ApiKeyDetailScreen(
 }
 
 @Composable
-private fun SectionCard(title: String, icon: ImageVector, content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(icon, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
-                Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.primary)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-            content()
+private fun DetailSection(title: String, icon: ImageVector, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+            Text(title, modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        content()
     }
 }
 
@@ -217,4 +180,3 @@ private fun DetailRow(label: String, value: String) {
         Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
     }
 }
-

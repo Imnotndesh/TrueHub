@@ -1,33 +1,24 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.cloudsync
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material.icons.filled.Add
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.ErrorOutline
@@ -44,7 +35,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -118,165 +108,153 @@ fun CloudSyncCredentialWizard(
         onDismissRequest = { if (!isSaving) onDismiss() },
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                UnifiedScreenHeader(
-                    title = when (step) {
-                        0 -> "New credential"
-                        1 -> provider?.title ?: "Provider"
-                        else -> "Name & save"
-                    },
-                    subtitle = "Cloud Sync · step ${step + 1} of 3",
-                    isLoading = false,
-                    isRefreshing = false,
-                    error = null,
-                    onDismissError = {},
-                    manager = manager,
-                    onBackPressed = {
-                        when {
-                            step > 0 -> step--
-                            else -> onDismiss()
-                        }
-                    }
-                )
-            }
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .navigationBarsPadding()
-                    .imePadding()
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    when (step) {
-                        0 -> ProviderPicker(
-                            onPick = { spec ->
-                                provider = spec
-                                values.clear()
-                                spec.fields.forEach { field ->
-                                    field.defaultValue?.let { values[field.key] = it.trim('"') }
-                                }
-                                verifyMessage = null
-                                verifyOk = null
-                                step = 1
-                            }
-                        )
-                        1 -> ProviderFields(
-                            spec = provider!!,
-                            values = values,
-                            onValueChange = { key, value -> values[key] = value }
-                        )
-                        else -> NameStep(
-                            name = name,
-                            onNameChange = { name = it },
-                            verifyMessage = verifyMessage,
-                            verifyOk = verifyOk
-                        )
-                    }
+        CollapsingScreen(
+            title = when (step) {
+                0 -> "New credential"
+                1 -> provider?.title ?: "Provider"
+                else -> "Name & save"
+            },
+            subtitle = "Cloud Sync · step ${step + 1} of 3",
+            onBack = {
+                when {
+                    step > 0 -> step--
+                    else -> onDismiss()
                 }
-
-                error?.let { message ->
-                    Text(
-                        text = message,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+            },
+            content = {
+                when (step) {
+                    0 -> ProviderPicker(
+                        onPick = { spec ->
+                            provider = spec
+                            values.clear()
+                            spec.fields.forEach { field ->
+                                field.defaultValue?.let { values[field.key] = it.trim('"') }
+                            }
+                            verifyMessage = null
+                            verifyOk = null
+                            step = 1
+                        }
+                    )
+                    1 -> ProviderFields(
+                        spec = provider!!,
+                        values = values,
+                        onValueChange = { key, value -> values[key] = value }
+                    )
+                    else -> NameStep(
+                        name = name,
+                        onNameChange = { name = it },
+                        verifyMessage = verifyMessage,
+                        verifyOk = verifyOk
                     )
                 }
-
-                Row(
+            },
+            bottomBar = {
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        .navigationBarsPadding()
+                        .imePadding(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (step == 1) {
-                        OutlinedButton(
-                            onClick = {
-                                val missing = missingRequired()
-                                if (missing != null) {
-                                    error = "${missing.label} is required"
+                    error?.let { message ->
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        if (step == 1) {
+                            OutlinedButton(
+                                onClick = {
+                                    val missing = missingRequired()
+                                    if (missing != null) {
+                                        error = "${missing.label} is required"
+                                    } else {
+                                        error = null
+                                        step = 2
+                                    }
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp),
+                                shape = RoundedCornerShape(18.dp)
+                            ) { Text("Continue") }
+                        } else if (step == 2) {
+                            OutlinedButton(
+                                onClick = {
+                                    isVerifying = true
+                                    verifyMessage = null
+                                    verifyOk = null
+                                    scope.launch {
+                                        when (val r = manager.cloudsync.verifyCredential(buildPayload())) {
+                                            is ApiResult.Success -> {
+                                                verifyOk = r.data.valid ?: true
+                                                verifyMessage = if (r.data.valid == false) "Credentials look invalid" else "Credentials verified"
+                                            }
+                                            is ApiResult.Error -> {
+                                                verifyOk = false
+                                                verifyMessage = r.message
+                                            }
+                                            is ApiResult.Loading -> Unit
+                                        }
+                                        isVerifying = false
+                                    }
+                                },
+                                enabled = !isVerifying && !isSaving,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp),
+                                shape = RoundedCornerShape(18.dp)
+                            ) {
+                                if (isVerifying) {
+                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                 } else {
-                                    error = null
-                                    step = 2
+                                    Text("Verify")
                                 }
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp),
-                            shape = RoundedCornerShape(18.dp)
-                        ) { Text("Continue") }
-                    } else if (step == 2) {
-                        OutlinedButton(
-                            onClick = {
-                                isVerifying = true
-                                verifyMessage = null
-                                verifyOk = null
-                                scope.launch {
-                                    when (val r = manager.cloudsync.verifyCredential(buildPayload())) {
-                                        is ApiResult.Success -> {
-                                            verifyOk = r.data.valid ?: true
-                                            verifyMessage = if (r.data.valid == false) "Credentials look invalid" else "Credentials verified"
-                                        }
-                                        is ApiResult.Error -> {
-                                            verifyOk = false
-                                            verifyMessage = r.message
-                                        }
-                                        is ApiResult.Loading -> Unit
-                                    }
-                                    isVerifying = false
-                                }
-                            },
-                            enabled = !isVerifying && !isSaving,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp),
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
-                            if (isVerifying) {
-                                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                            } else {
-                                Text("Verify")
                             }
-                        }
-                        Button(
-                            onClick = {
-                                isSaving = true
-                                error = null
-                                scope.launch {
-                                    when (val r = manager.cloudsync.createCredential(buildPayload())) {
-                                        is ApiResult.Success -> {
-                                            ToastManager.showSuccess("Credential created")
-                                            onCreated(r.data)
+                            Button(
+                                onClick = {
+                                    isSaving = true
+                                    error = null
+                                    scope.launch {
+                                        when (val r = manager.cloudsync.createCredential(buildPayload())) {
+                                            is ApiResult.Success -> {
+                                                ToastManager.showSuccess("Credential created")
+                                                onCreated(r.data)
+                                            }
+                                            is ApiResult.Error -> error = r.message
+                                            is ApiResult.Loading -> Unit
                                         }
-                                        is ApiResult.Error -> error = r.message
-                                        is ApiResult.Loading -> Unit
+                                        isSaving = false
                                     }
-                                    isSaving = false
+                                },
+                                enabled = !isSaving && name.isNotBlank(),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(52.dp),
+                                shape = RoundedCornerShape(18.dp)
+                            ) {
+                                if (isSaving) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                } else {
+                                    Text("Create")
                                 }
-                            },
-                            enabled = !isSaving && name.isNotBlank(),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(52.dp),
-                            shape = RoundedCornerShape(18.dp)
-                        ) {
-                            if (isSaving) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(18.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            } else {
-                                Text("Create")
                             }
                         }
                     }
                 }
             }
-        }
+        )
     }
 }
 
@@ -292,7 +270,7 @@ private fun ProviderPicker(onPick: (CloudSyncProviderSpec) -> Unit) {
             }
         }
     }
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -301,18 +279,21 @@ private fun ProviderPicker(onPick: (CloudSyncProviderSpec) -> Unit) {
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 8.dp)
+                .padding(vertical = 8.dp)
         )
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(providers) { spec ->
+            providers.forEach { spec ->
             Card(
                 onClick = { onPick(spec) },
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                ),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -321,23 +302,13 @@ private fun ProviderPicker(onPick: (CloudSyncProviderSpec) -> Unit) {
                         .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(42.dp)
-                            .background(
-                                MaterialTheme.colorScheme.primaryContainer,
-                                RoundedCornerShape(14.dp)
-                            ),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Cloud,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(14.dp))
+                    Icon(
+                        Icons.Default.Cloud,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(28.dp)
+                    )
+                    Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
                         Text(spec.title, style = MaterialTheme.typography.titleMedium)
                         Text(
@@ -361,9 +332,7 @@ private fun ProviderFields(
 ) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         if (spec.oauth) {
@@ -464,9 +433,7 @@ private fun NameStep(
 ) {
     Column(
         modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 8.dp),
+            .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         OutlinedTextField(
@@ -538,7 +505,11 @@ fun CloudSyncCredentialPicker(
                         onClick = { onSelect(cred) },
                         shape = RoundedCornerShape(18.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                            containerColor = MaterialTheme.colorScheme.surface
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
                         ),
                         modifier = Modifier.fillMaxWidth()
                     ) {
