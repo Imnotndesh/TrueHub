@@ -79,9 +79,8 @@ import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.GlobalJobTracker
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.data.models.System
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ToastManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import com.imnotndesh.truehub.ui.utils.AppCache
 import kotlinx.coroutines.launch
 
@@ -117,63 +116,69 @@ fun SystemUpdateScreen(
         activeJobs.values.find { it.type == "SYSTEM_UPDATE" && it.state !in listOf("SUCCESS", "FAILED", "ABORTED") }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
-            title = "System Updates",
-            subtitle = when {
-                loadError != null && versions.isEmpty() -> "Couldn't check for updates"
-                versions.isEmpty() -> "No updates available"
-                else -> "${versions.size} available"
-            },
-            isLoading = false,
-            isRefreshing = false,
-            error = loadError,
-            onDismissError = { loadError = null },
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        PullToRefreshContent(
-            isRefreshing = isRefreshing,
-            onRefresh = { scope.launch { refreshVersions() } },
-            modifier = Modifier.fillMaxSize()
-        ) {
+    CollapsingScreen(
+        title = "System Updates",
+        subtitle = when {
+            loadError != null && versions.isEmpty() -> "Couldn't check for updates"
+            versions.isEmpty() -> "No updates available"
+            else -> "${versions.size} available"
+        },
+        onBack = onNavigateBack,
+        error = loadError,
+        onDismissError = { loadError = null },
+        onRefresh = { scope.launch { refreshVersions() } },
+        refreshing = isRefreshing,
+        lazyContent = {
             if (versions.isEmpty() && loadError != null) {
-                ErrorState(loadError!!, onRetry = { scope.launch { refreshVersions() } })
+                item(key = "error") {
+                    Box(modifier = Modifier.fillParentMaxSize()) {
+                        ErrorState(loadError!!, onRetry = { scope.launch { refreshVersions() } })
+                    }
+                }
             } else if (versions.isEmpty()) {
-                EmptyUpdatesState()
+                item(key = "empty") {
+                    Box(modifier = Modifier.fillParentMaxSize()) {
+                        EmptyUpdatesState()
+                    }
+                }
             } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + floatingNavBottomClearance()),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                item {
-                    UpdateHeaderCard(currentVersion = currentVersion)
+                item(key = "updates-header") {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                    ) {
+                        UpdateHeaderCard(currentVersion = currentVersion)
+                    }
                 }
 
                 items(items = versions, key = { it.train + it.version.version }) { update ->
                     val matchingJob = activeUpdateJob?.takeIf { it.appName.endsWith(update.version.version) }
-                    UpdateVersionCard(
-                        update = update,
-                        isThisJobActive = matchingJob != null,
-                        activeJob = matchingJob,
-                        isAnotherJobActive = activeUpdateJob != null && matchingJob == null,
-                        onInfoClick = { selectedVersionForNotes = update },
-                        onDownloadRestart = {
-                            startSystemUpdateJob(context, manager, update, reboot = true)
-                        },
-                        onDownloadLater = {
-                            startSystemUpdateJob(context, manager, update, reboot = false)
-                        }
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 7.dp)
+                    ) {
+                        UpdateVersionCard(
+                            update = update,
+                            isThisJobActive = matchingJob != null,
+                            activeJob = matchingJob,
+                            isAnotherJobActive = activeUpdateJob != null && matchingJob == null,
+                            onInfoClick = { selectedVersionForNotes = update },
+                            onDownloadRestart = {
+                                startSystemUpdateJob(context, manager, update, reboot = true)
+                            },
+                            onDownloadLater = {
+                                startSystemUpdateJob(context, manager, update, reboot = false)
+                            }
+                        )
+                    }
                 }
 
-                item { Spacer(modifier = Modifier.height(24.dp)) }
-                }
+                item(key = "updates-footer") { Spacer(modifier = Modifier.height(24.dp)) }
             }
         }
-    }
+    )
 
     selectedVersionForNotes?.let { update ->
         val matchingJob = activeUpdateJob?.takeIf { it.appName.endsWith(update.version.version) }
@@ -234,69 +239,46 @@ private fun startSystemUpdateJob(
 
 @Composable
 private fun UpdateHeaderCard(currentVersion: String?) {
-    Surface(
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Column(modifier = Modifier.padding(24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(56.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Default.SystemUpdate,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(30.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(16.dp))
-                Column {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.SystemUpdate,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(28.dp)
+            )
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(
+                    "Updates Available",
+                    style = MaterialTheme.typography.headlineSmall,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                if (currentVersion != null) {
                     Text(
-                        "Updates Available",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    if (currentVersion != null) {
-                        Text(
-                            "Currently running $currentVersion",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            Surface(
-                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.08f),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Default.Info,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        "Review release notes before updating",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Medium
+                        "Currently running $currentVersion",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Default.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                "Review release notes before updating",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }
@@ -312,8 +294,12 @@ private fun UpdateVersionCard(
     onDownloadLater: () -> Unit
 ) {
     Card(
-        shape = RoundedCornerShape(24.dp),
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        ),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -322,20 +308,12 @@ private fun UpdateVersionCard(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.CloudDownload,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
+                Icon(
+                    Icons.Default.CloudDownload,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -391,7 +369,7 @@ private fun UpdateVersionCard(
                             progress = { job.progress / 100f },
                             modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                             color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.primaryContainer
+                            trackColor = MaterialTheme.colorScheme.surfaceVariant
                         )
                     }
                 }
@@ -579,7 +557,7 @@ private fun ReleaseNotesSheet(
                         progress = { activeJob.progress / 100f },
                         modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
                         color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primaryContainer
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
                 }
             } else {

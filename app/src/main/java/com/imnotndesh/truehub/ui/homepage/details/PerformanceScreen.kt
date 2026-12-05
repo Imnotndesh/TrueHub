@@ -75,7 +75,7 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.ToastManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import kotlinx.coroutines.delay
 import java.text.DecimalFormat
 import java.text.SimpleDateFormat
@@ -171,169 +171,169 @@ fun PerformanceScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
-            title = headerTitle,
-            subtitle = headerSubtitle,
-            isLoading = isLoading,
-            isRefreshing = isLoading,
-            error = null,
-            onDismissError = {},
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        if (availableMetrics.size > 1) {
-            MetricSelectorRow(
-                metrics = availableMetrics,
-                selectedIndex = selectedTab,
-                onMetricSelected = { selectedTab = it },
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                MetricHeroCard(
-                    metricType = displayMetric,
-                    cpuData = currentCpu,
-                    memoryData = currentMemory,
-                    temperatureData = currentTemp
-                )
-            }
-
-            item {
-                MetricHealthBanner(
-                    metricType = displayMetric,
-                    cpuData = currentCpu,
-                    memoryData = currentMemory,
-                    temperatureData = currentTemp
-                )
-            }
-
-            item {
-                when (displayMetric) {
-                    MetricType.CPU -> {
-                        currentCpu?.let { cpu ->
-                            val processedCpuData = cpu.copy(
-                                data = cpu.data.map { point ->
-                                    val timestamp = point[0]
-                                    val cpuValue = if (point.size > 1) point.drop(1).average() else 0.0
-                                    listOf(timestamp, cpuValue)
-                                }
-                            )
-                            PerformanceInfoSection(title = "Current Status", icon = Icons.Default.Info) {
-                                MetricCurrentValueCard(
-                                    title = "CPU Usage",
-                                    icon = Icons.Default.Memory,
-                                    currentValue = formatDataValue(
-                                        processedCpuData.data.lastOrNull()?.getOrNull(1) ?: 0.0, "%", false
-                                    ),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
-                    }
-                    MetricType.MEMORY -> {
-                        currentMemory?.let { memory ->
-                            PerformanceInfoSection(title = "Current Status", icon = Icons.Default.Info) {
-                                MetricCurrentValueCard(
-                                    title = "Memory Usage",
-                                    icon = Icons.Default.Storage,
-                                    currentValue = formatDataValue(
-                                        memory.data.lastOrNull()?.getOrNull(1) ?: 0.0, "GB", true
-                                    ),
-                                    color = MaterialTheme.colorScheme.secondary
-                                )
-                            }
-                        }
-                    }
-                    MetricType.TEMPERATURE -> {
-                        currentTemp?.let { temp ->
-                            val processedTempData = temp.copy(
-                                data = temp.data.map { point ->
-                                    val timestamp = point[0]
-                                    val temperature = if (point.size > 1) point[1] else 0.0
-                                    listOf(timestamp, temperature)
-                                }
-                            )
-                            PerformanceInfoSection(title = "Current Status", icon = Icons.Default.Info) {
-                                MetricCurrentValueCard(
-                                    title = "CPU Temperature",
-                                    icon = Icons.Default.DeviceThermostat,
-                                    currentValue = formatDataValue(
-                                        processedTempData.data.lastOrNull()?.getOrNull(1) ?: 0.0, "°C", false
-                                    ),
-                                    color = MaterialTheme.colorScheme.error
-                                )
-                            }
-                        }
-                    }
-                    MetricType.ALL -> {}
+    CollapsingScreen(
+        title = headerTitle,
+        subtitle = headerSubtitle,
+        onBack = onNavigateBack,
+        onRefresh = onRefresh,
+        refreshing = isLoading,
+        lazyContent = {
+            if (availableMetrics.size > 1) {
+                item(key = "metric-selector") {
+                    MetricSelectorRow(
+                        metrics = availableMetrics,
+                        selectedIndex = selectedTab,
+                        onMetricSelected = { selectedTab = it },
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
                 }
             }
 
-            item {
-                when (displayMetric) {
-                    MetricType.CPU -> {
-                        currentCpu?.let { cpu ->
-                            val processedCpuData = cpu.copy(
-                                data = cpu.data.map { point ->
-                                    val timestamp = point[0]
-                                    val cpuValue = if (point.size > 1) point.drop(1).average() else 0.0
-                                    listOf(timestamp, cpuValue)
-                                }
-                            )
-                            PerformanceInfoSection(title = "CPU Usage Over Time", icon = Icons.Default.Timeline) {
-                                MetricChartCard(
-                                    data = processedCpuData,
-                                    color = MaterialTheme.colorScheme.primary,
-                                    unit = "%"
-                                )
-                            }
-                        }
-                    }
-                    MetricType.MEMORY -> {
-                        currentMemory?.let { memory ->
-                            PerformanceInfoSection(title = "Memory Usage Over Time", icon = Icons.Default.Timeline) {
-                                MetricChartCard(
-                                    data = memory,
-                                    color = MaterialTheme.colorScheme.secondary,
-                                    unit = "GB",
-                                    isMemory = true
-                                )
-                            }
-                        }
-                    }
-                    MetricType.TEMPERATURE -> {
-                        currentTemp?.let { temp ->
-                            val processedTempData = temp.copy(
-                                data = temp.data.map { point ->
-                                    val timestamp = point[0]
-                                    val temperature = if (point.size > 1) point[1] else 0.0
-                                    listOf(timestamp, temperature)
-                                }
-                            )
-                            PerformanceInfoSection(title = "Temperature Over Time", icon = Icons.Default.Timeline) {
-                                MetricChartCard(
-                                    data = processedTempData,
-                                    color = MaterialTheme.colorScheme.error,
-                                    unit = "°C"
-                                )
-                            }
-                        }
-                    }
-                    MetricType.ALL -> {}
+            item(key = "metric-hero") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    MetricHeroCard(
+                        metricType = displayMetric,
+                        cpuData = currentCpu,
+                        memoryData = currentMemory,
+                        temperatureData = currentTemp
+                    )
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(24.dp)) }
+            item(key = "metric-health") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    MetricHealthBanner(
+                        metricType = displayMetric,
+                        cpuData = currentCpu,
+                        memoryData = currentMemory,
+                        temperatureData = currentTemp
+                    )
+                }
+            }
+
+            item(key = "metric-current") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    when (displayMetric) {
+                        MetricType.CPU -> {
+                            currentCpu?.let { cpu ->
+                                val processedCpuData = cpu.copy(
+                                    data = cpu.data.map { point ->
+                                        val timestamp = point[0]
+                                        val cpuValue = if (point.size > 1) point.drop(1).average() else 0.0
+                                        listOf(timestamp, cpuValue)
+                                    }
+                                )
+                                PerformanceInfoSection(title = "Current Status", icon = Icons.Default.Info) {
+                                    MetricCurrentValueCard(
+                                        title = "CPU Usage",
+                                        icon = Icons.Default.Memory,
+                                        currentValue = formatDataValue(
+                                            processedCpuData.data.lastOrNull()?.getOrNull(1) ?: 0.0, "%", false
+                                        ),
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                }
+                            }
+                        }
+                        MetricType.MEMORY -> {
+                            currentMemory?.let { memory ->
+                                PerformanceInfoSection(title = "Current Status", icon = Icons.Default.Info) {
+                                    MetricCurrentValueCard(
+                                        title = "Memory Usage",
+                                        icon = Icons.Default.Storage,
+                                        currentValue = formatDataValue(
+                                            memory.data.lastOrNull()?.getOrNull(1) ?: 0.0, "GB", true
+                                        ),
+                                        color = MaterialTheme.colorScheme.secondary
+                                    )
+                                }
+                            }
+                        }
+                        MetricType.TEMPERATURE -> {
+                            currentTemp?.let { temp ->
+                                val processedTempData = temp.copy(
+                                    data = temp.data.map { point ->
+                                        val timestamp = point[0]
+                                        val temperature = if (point.size > 1) point[1] else 0.0
+                                        listOf(timestamp, temperature)
+                                    }
+                                )
+                                PerformanceInfoSection(title = "Current Status", icon = Icons.Default.Info) {
+                                    MetricCurrentValueCard(
+                                        title = "CPU Temperature",
+                                        icon = Icons.Default.DeviceThermostat,
+                                        currentValue = formatDataValue(
+                                            processedTempData.data.lastOrNull()?.getOrNull(1) ?: 0.0, "°C", false
+                                        ),
+                                        color = MaterialTheme.colorScheme.error
+                                    )
+                                }
+                            }
+                        }
+                        MetricType.ALL -> {}
+                    }
+                }
+            }
+
+            item(key = "metric-chart") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    when (displayMetric) {
+                        MetricType.CPU -> {
+                            currentCpu?.let { cpu ->
+                                val processedCpuData = cpu.copy(
+                                    data = cpu.data.map { point ->
+                                        val timestamp = point[0]
+                                        val cpuValue = if (point.size > 1) point.drop(1).average() else 0.0
+                                        listOf(timestamp, cpuValue)
+                                    }
+                                )
+                                PerformanceInfoSection(title = "CPU Usage Over Time", icon = Icons.Default.Timeline) {
+                                    MetricChartCard(
+                                        data = processedCpuData,
+                                        color = MaterialTheme.colorScheme.primary,
+                                        unit = "%"
+                                    )
+                                }
+                            }
+                        }
+                        MetricType.MEMORY -> {
+                            currentMemory?.let { memory ->
+                                PerformanceInfoSection(title = "Memory Usage Over Time", icon = Icons.Default.Timeline) {
+                                    MetricChartCard(
+                                        data = memory,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        unit = "GB",
+                                        isMemory = true
+                                    )
+                                }
+                            }
+                        }
+                        MetricType.TEMPERATURE -> {
+                            currentTemp?.let { temp ->
+                                val processedTempData = temp.copy(
+                                    data = temp.data.map { point ->
+                                        val timestamp = point[0]
+                                        val temperature = if (point.size > 1) point[1] else 0.0
+                                        listOf(timestamp, temperature)
+                                    }
+                                )
+                                PerformanceInfoSection(title = "Temperature Over Time", icon = Icons.Default.Timeline) {
+                                    MetricChartCard(
+                                        data = processedTempData,
+                                        color = MaterialTheme.colorScheme.error,
+                                        unit = "°C"
+                                    )
+                                }
+                            }
+                        }
+                        MetricType.ALL -> {}
+                    }
+                }
+            }
+
+            item(key = "metric-footer") { Spacer(modifier = Modifier.height(24.dp)) }
         }
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -353,7 +353,7 @@ private fun MetricSelectorRow(
             val metric = metrics[index]
             val isSelected = selectedIndex == index
             val animColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                 label = "chipColor"
             )
             FilterChip(
@@ -382,7 +382,8 @@ private fun MetricSelectorRow(
                 } else null,
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = animColor,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
@@ -577,50 +578,36 @@ private fun MetricCurrentValueCard(
     currentValue: String,
     color: Color
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.1f)),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(color.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = color
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "Current Value",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-                )
-            }
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(24.dp),
+            tint = color
+        )
+        Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = currentValue,
-                style = MaterialTheme.typography.headlineSmall,
-                color = color
+                text = title,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            Text(
+                text = "Current Value",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+        Text(
+            text = currentValue,
+            style = MaterialTheme.typography.headlineSmall,
+            color = color
+        )
     }
 }
 
@@ -632,9 +619,13 @@ private fun MetricChartCard(
     isMemory: Boolean = false
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(16.dp)) {
@@ -718,24 +709,16 @@ private fun PerformanceInfoSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Column(content = content)

@@ -105,10 +105,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Storage
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 
 enum class DatasetViewMode { TREE, LIST, GRID }
 
@@ -199,79 +198,87 @@ fun DatasetExplorerScreen(
                 modifier = Modifier
                     .fillMaxSize()
             ) {
-                UnifiedScreenHeader(
+                CollapsingScreen(
                     title = "Datasets",
                     subtitle = poolName,
-                    isLoading = uiState is DatasetExplorerViewModel.UiState.Loading,
-                    isRefreshing = false,
+                    onBack = onNavigateBack,
                     error = (uiState as? DatasetExplorerViewModel.UiState.Error)?.message,
                     onDismissError = { },
-                    manager = manager,
-                    onBackPressed = onNavigateBack
-                )
-                DatasetToolbar(
-                    isSearchActive = isSearchActive,
-                    searchQuery = searchQuery,
-                    viewMode = viewMode,
-                    onSearchToggle = {
-                        isSearchActive = !isSearchActive
-                        if (!isSearchActive) searchQuery = ""
-                    },
-                    onQueryChange = { searchQuery = it },
-                    onViewModeChange = { viewMode = it }
-                )
-                PullToRefreshContent(
-                    isRefreshing = uiState is DatasetExplorerViewModel.UiState.LoadingWithCache,
                     onRefresh = { viewModel.loadDatasets(poolName) },
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                when (val state = uiState) {
-                    is DatasetExplorerViewModel.UiState.Loading -> LoadingScreen("Loading Datasets…")
-                    is DatasetExplorerViewModel.UiState.Error ->
-                        ErrorState(state.message, onRetry = { viewModel.loadDatasets(poolName) })
-                    is DatasetExplorerViewModel.UiState.Success,
-                    is DatasetExplorerViewModel.UiState.LoadingWithCache -> {
-                        val rootNode = when (val s = uiState) {
-                            is DatasetExplorerViewModel.UiState.Success -> s.rootNode
-                            is DatasetExplorerViewModel.UiState.LoadingWithCache -> s.rootNode
-                            else -> null
-                        }
-
-                        if (rootNode == null || (rootNode.children.isEmpty() && allNodes.size <= 1)) {
-                            NoDatasetsCard(poolName = poolName)
-                        } else {
-                            BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-                                val isTablet = maxWidth > 840.dp
-
-                                if (isTablet) {
-                                    TabletDatasetLayout(
-                                        rootNode = rootNode,
-                                        allNodes = if (isSearchActive) filteredNodes else allNodes,
+                    refreshing = uiState is DatasetExplorerViewModel.UiState.LoadingWithCache,
+                    lazyContent = {
+                        item(key = "dataset-content") {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .fillParentMaxHeight()
+                            ) {
+                                Column(modifier = Modifier.fillMaxSize()) {
+                                    DatasetToolbar(
                                         isSearchActive = isSearchActive,
+                                        searchQuery = searchQuery,
                                         viewMode = viewMode,
-                                        expandedIds = viewModel.expandedNodeIds,
-                                        selectedDataset = selectedDataset,
-                                        onToggle = { viewModel.toggleExpansion(it) },
-                                        onSelect = { viewModel.selectNode(it) },
-                                        onCreateChild = { showCreateDialog = true }
+                                        onSearchToggle = {
+                                            isSearchActive = !isSearchActive
+                                            if (!isSearchActive) searchQuery = ""
+                                        },
+                                        onQueryChange = { searchQuery = it },
+                                        onViewModeChange = { viewMode = it }
                                     )
-                                } else {
-                                    PhoneDatasetLayout(
-                                        rootNode = rootNode,
-                                        allNodes = if (isSearchActive) filteredNodes else allNodes,
-                                        isSearchActive = isSearchActive,
-                                        viewMode = viewMode,
-                                        expandedIds = viewModel.expandedNodeIds,
-                                        selectedDataset = selectedDataset,
-                                        onToggle = { viewModel.toggleExpansion(it) },
-                                        onSelect = { viewModel.selectNode(it) }
-                                    )
+                                    Box(modifier = Modifier.weight(1f)) {
+                                        when (val state = uiState) {
+                                            is DatasetExplorerViewModel.UiState.Loading ->
+                                                LoadingScreen("Loading Datasets…")
+                                            is DatasetExplorerViewModel.UiState.Error ->
+                                                ErrorState(state.message, onRetry = { viewModel.loadDatasets(poolName) })
+                                            is DatasetExplorerViewModel.UiState.Success,
+                                            is DatasetExplorerViewModel.UiState.LoadingWithCache -> {
+                                                val rootNode = when (val s = uiState) {
+                                                    is DatasetExplorerViewModel.UiState.Success -> s.rootNode
+                                                    is DatasetExplorerViewModel.UiState.LoadingWithCache -> s.rootNode
+                                                    else -> null
+                                                }
+
+                                                if (rootNode == null || (rootNode.children.isEmpty() && allNodes.size <= 1)) {
+                                                    NoDatasetsCard(poolName = poolName)
+                                                } else {
+                                                    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                                                        val isTablet = maxWidth > 840.dp
+
+                                                        if (isTablet) {
+                                                            TabletDatasetLayout(
+                                                                rootNode = rootNode,
+                                                                allNodes = if (isSearchActive) filteredNodes else allNodes,
+                                                                isSearchActive = isSearchActive,
+                                                                viewMode = viewMode,
+                                                                expandedIds = viewModel.expandedNodeIds,
+                                                                selectedDataset = selectedDataset,
+                                                                onToggle = { viewModel.toggleExpansion(it) },
+                                                                onSelect = { viewModel.selectNode(it) },
+                                                                onCreateChild = { showCreateDialog = true }
+                                                            )
+                                                        } else {
+                                                            PhoneDatasetLayout(
+                                                                rootNode = rootNode,
+                                                                allNodes = if (isSearchActive) filteredNodes else allNodes,
+                                                                isSearchActive = isSearchActive,
+                                                                viewMode = viewMode,
+                                                                expandedIds = viewModel.expandedNodeIds,
+                                                                selectedDataset = selectedDataset,
+                                                                onToggle = { viewModel.toggleExpansion(it) },
+                                                                onSelect = { viewModel.selectNode(it) }
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
-                }
-                }
+                )
             }
         }
 
@@ -553,8 +560,8 @@ private fun FlatListView(
             Surface(
                 onClick = { onSelect(ds) },
                 shape = RoundedCornerShape(14.dp),
-                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                else MaterialTheme.colorScheme.surfaceContainerLow,
+                color = if (isSelected) MaterialTheme.colorScheme.surfaceVariant
+                else Color.Transparent,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
@@ -564,8 +571,8 @@ private fun FlatListView(
                     Icon(
                         imageVector = if (ds.children.isEmpty()) Icons.Default.Folder else Icons.Default.Storage,
                         contentDescription = null,
-                        tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.primary,
+                        tint = if (isSelected) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(Modifier.width(12.dp))
@@ -573,35 +580,24 @@ private fun FlatListView(
                         Text(
                             text = ds.name.substringAfterLast("/").ifEmpty { ds.name },
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                            else MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
                             text = ds.name,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(0.7f)
-                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
                     ds.used!!.value?.let { used ->
-                        Surface(
-                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(0.2f)
-                            else MaterialTheme.colorScheme.surfaceContainer,
-                            shape = RoundedCornerShape(8.dp)
-                        ) {
-                            Text(
-                                text = used,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                            )
-                        }
+                        Text(
+                            text = used,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -637,16 +633,21 @@ private fun GridView(
                 else -> Icons.Default.FolderOpen
             }
             val elevation by animateDpAsState(
-                targetValue = if (isSelected) 6.dp else 1.dp,
+                targetValue = 0.dp,
                 label = "gridElevation"
             )
             Card(
                 onClick = { onSelect(ds) },
                 shape = RoundedCornerShape(20.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = elevation),
+                border = androidx.compose.foundation.BorderStroke(
+                    1.dp,
+                    if (isSelected) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                ),
                 colors = CardDefaults.cardColors(
-                    containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surfaceContainerLow
+                    containerColor = if (isSelected) MaterialTheme.colorScheme.surfaceVariant
+                    else MaterialTheme.colorScheme.surface
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -658,17 +659,13 @@ private fun GridView(
                         modifier = Modifier
                             .size(containerSize)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(
-                                if (isSelected) MaterialTheme.colorScheme.primary.copy(0.15f)
-                                else MaterialTheme.colorScheme.secondaryContainer
-                            ),
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = icon,
                             contentDescription = null,
-                            tint = if (isSelected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.onSecondaryContainer,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(iconSize)
                         )
                     }
@@ -676,9 +673,7 @@ private fun GridView(
                     Text(
                         text = ds.name.substringAfterLast("/").ifEmpty { ds.name },
                         style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                        else MaterialTheme.colorScheme.onSurface,
+                        color = MaterialTheme.colorScheme.onSurface,
                         textAlign = TextAlign.Center,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
@@ -688,8 +683,7 @@ private fun GridView(
                         Text(
                             text = it,
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(0.7f)
-                            else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
@@ -873,8 +867,7 @@ fun DatasetTreeItem(
             onClick = { onSelect(dataset) },
             shape = if (isRoot) RoundedCornerShape(16.dp) else RoundedCornerShape(12.dp),
             color = when {
-                isSelected -> MaterialTheme.colorScheme.primaryContainer
-                isRoot -> MaterialTheme.colorScheme.surfaceContainerHighest
+                isSelected -> MaterialTheme.colorScheme.surfaceVariant
                 else -> Color.Transparent
             },
             modifier = Modifier
@@ -921,9 +914,9 @@ fun DatasetTreeItem(
                     },
                     contentDescription = null,
                     tint = when {
-                        isSelected -> MaterialTheme.colorScheme.onPrimaryContainer
-                        isRoot -> MaterialTheme.colorScheme.primary
-                        else -> MaterialTheme.colorScheme.secondary
+                        isSelected -> MaterialTheme.colorScheme.onSurface
+                        isRoot -> MaterialTheme.colorScheme.onSurfaceVariant
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
                     },
                     modifier = Modifier.size(if (isRoot) 24.dp else 20.dp)
                 )
@@ -935,9 +928,7 @@ fun DatasetTreeItem(
                     else dataset.name.substringAfterLast("/"),
                     style = if (isRoot) MaterialTheme.typography.titleMedium
                     else MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isRoot || isSelected) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                    else MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
@@ -946,19 +937,11 @@ fun DatasetTreeItem(
                 dataset.used!!.value?.let { used ->
                     if (used != "0" && used != "-") {
                         Spacer(Modifier.width(8.dp))
-                        Surface(
-                            color = if (isSelected) MaterialTheme.colorScheme.primary.copy(0.2f)
-                            else MaterialTheme.colorScheme.surfaceContainer,
-                            shape = RoundedCornerShape(6.dp)
-                        ) {
-                            Text(
-                                text = used,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
-                            )
-                        }
+                        Text(
+                            text = used,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -1115,8 +1098,13 @@ private fun DatasetDetailsContent(
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             shape = RoundedCornerShape(16.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            ),
             modifier = Modifier.fillMaxWidth()
         ) {
             Row(
@@ -1124,9 +1112,9 @@ private fun DatasetDetailsContent(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(24.dp))
+                Icon(Icons.Default.Folder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(24.dp))
                 Column {
-                    Text("Mount Path", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                    Text("Mount Path", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     dataset.mountpoint?.let {
                         Text(
                             text = it,
@@ -1148,8 +1136,13 @@ private fun DatasetDetailsContent(
         )
 
         Card(
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-            shape = RoundedCornerShape(24.dp)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(24.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+            )
         ) {
             DatasetSpaceDonutChart(
                 usedStr = dataset.used!!.value ?: "0B",
@@ -1184,14 +1177,19 @@ private fun DatasetDetailsContent(
 @Composable
 private fun ParamCard(label: String, value: String, modifier: Modifier = Modifier) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(14.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        ),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(4.dp))
-            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.ExtraBold)
+            Text(value, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

@@ -84,9 +84,8 @@ import com.imnotndesh.truehub.ui.components.ToastManager
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Shares
 import com.imnotndesh.truehub.ui.background.ExpressiveScreenBackground
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
-import com.imnotndesh.truehub.ui.components.PullToRefreshContent
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 
 sealed class ShareType {
@@ -123,75 +122,69 @@ fun ShareInfoScreen(
     }
     val subtitle = if (smb != null) "SMB Share" else "NFS Share"
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
-            title = title,
-            subtitle = subtitle,
-            isLoading = state.isLoading,
-            isRefreshing = state.isLoading,
-            error = state.error,
-            onDismissError = { viewModel.dismissError() },
-            manager = manager,
-            onBackPressed = onNavigateBack,
-            trailingActions = {
-                ExpressiveIconButton(
-                    onClick = { showDeleteDialog = true },
-                    icon = Icons.Default.Delete,
-                    contentDescription = "Delete share",
-                    enabled = !state.isDeleting,
-                    tint = MaterialTheme.colorScheme.error
-                )
-            }
-        )
-
-        PullToRefreshContent(
-            isRefreshing = state.isLoading,
-            onRefresh = { viewModel.refresh() },
-            modifier = Modifier.fillMaxSize()
-        ) {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-            item {
-                when {
-                    smb != null -> ShareHeroCard(
-                        name = smb.name.orEmpty(),
-                        path = smb.path,
-                        enabled = smb.enabled,
-                        icon = if (smb.timemachine == true) Icons.Default.Backup
-                        else if (smb.home == true) Icons.Default.Home
-                        else Icons.Default.Folder,
-                        badgeLabel = "SMB",
-                        featureChips = { ShareFeatureChips(share = smb) }
-                    )
-                    nfs != null -> ShareHeroCard(
-                        name = nfs.path.substringAfterLast('/').ifEmpty { "NFS Share" },
-                        path = nfs.path,
-                        enabled = nfs.enabled,
-                        icon = Icons.Default.Storage,
-                        badgeLabel = "NFS",
-                        featureChips = { NfsFeatureChips(share = nfs) }
-                    )
+    CollapsingScreen(
+        title = title,
+        subtitle = subtitle,
+        onBack = onNavigateBack,
+        error = state.error,
+        onDismissError = { viewModel.dismissError() },
+        onRefresh = { viewModel.refresh() },
+        refreshing = state.isLoading,
+        headerTrailing = {
+            ExpressiveIconButton(
+                onClick = { showDeleteDialog = true },
+                icon = Icons.Default.Delete,
+                contentDescription = "Delete share",
+                enabled = !state.isDeleting,
+                tint = MaterialTheme.colorScheme.error
+            )
+        },
+        lazyContent = {
+            item(key = "share-hero") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    when {
+                        smb != null -> ShareHeroCard(
+                            name = smb.name.orEmpty(),
+                            path = smb.path,
+                            enabled = smb.enabled,
+                            icon = if (smb.timemachine == true) Icons.Default.Backup
+                            else if (smb.home == true) Icons.Default.Home
+                            else Icons.Default.Folder,
+                            badgeLabel = "SMB",
+                            featureChips = { ShareFeatureChips(share = smb) }
+                        )
+                        nfs != null -> ShareHeroCard(
+                            name = nfs.path.substringAfterLast('/').ifEmpty { "NFS Share" },
+                            path = nfs.path,
+                            enabled = nfs.enabled,
+                            icon = Icons.Default.Storage,
+                            badgeLabel = "NFS",
+                            featureChips = { NfsFeatureChips(share = nfs) }
+                        )
+                    }
                 }
             }
 
-            item {
-                when {
-                    smb != null -> SmbShareSections(share = smb)
-                    nfs != null -> NfsShareSections(share = nfs)
+            item(key = "share-sections") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    when {
+                        smb != null -> SmbShareSections(share = smb)
+                        nfs != null -> NfsShareSections(share = nfs)
+                    }
                 }
             }
 
             state.smbAcl?.let { acl ->
-                item { SmbAclSection(acl = acl) }
+                item(key = "share-acl") {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        SmbAclSection(acl = acl)
+                    }
+                }
             }
 
-            item { Spacer(modifier = Modifier.height(24.dp)) }
-            }
+            item(key = "share-footer") { Spacer(modifier = Modifier.height(24.dp)) }
         }
-    }
+    )
 
     if (showDeleteDialog) {
         AlertDialog(
@@ -227,24 +220,21 @@ private fun SmbAclSection(acl: Shares.SmbAcl) {
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 acl.shareAcl.forEach { entry ->
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                        modifier = Modifier.fillMaxWidth()
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 8.dp)
                     ) {
-                        Column(modifier = Modifier.padding(14.dp)) {
-                            Text(
-                                text = entry.aeWhoStr ?: entry.aeWhoSid ?: "Unknown",
-                                style = MaterialTheme.typography.bodyLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = listOfNotNull(entry.aeType, entry.aePerm).joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                        Text(
+                            text = entry.aeWhoStr ?: entry.aeWhoSid ?: "Unknown",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = listOfNotNull(entry.aeType, entry.aePerm).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -321,18 +311,13 @@ private fun SmbShareSections(share: Shares.SmbShare) {
 
         if (!share.auxsmbconf.isNullOrEmpty()) {
             ShareInfoSection(title = "Additional Configuration", icon = Icons.Default.Code) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(
-                        text = share.auxsmbconf,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(16.dp)
-                    )
-                }
+                Text(
+                    text = share.auxsmbconf,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
             }
         }
     }
@@ -371,18 +356,13 @@ private fun NfsShareSections(share: Shares.NfsShare) {
 
         if (share.aliases.isNotEmpty()) {
             ShareInfoSection(title = "Aliases", icon = Icons.AutoMirrored.Filled.Label) {
-                Card(
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        share.aliases.forEach { alias ->
-                            Text(
-                                text = "• $alias",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    share.aliases.forEach { alias ->
+                        Text(
+                            text = "• $alias",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -392,47 +372,39 @@ private fun NfsShareSections(share: Shares.NfsShare) {
 
 @Composable
 private fun ExpressiveInfoGrid(items: List<Pair<String, String>>) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp)
-        ) {
-            items.forEachIndexed { index, (label, value) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (index < items.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    )
-                }
+        items.forEachIndexed { index, (label, value) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (index < items.lastIndex) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                )
             }
         }
     }
@@ -448,8 +420,8 @@ private fun ShareInfoSection(
         Text(
             text = title,
             modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Column(content = content)
     }
@@ -517,7 +489,7 @@ private fun AccessDetailRow(label: String, value: String, isEnabled: Boolean) {
 @Composable
 private fun FeatureChip(text: String, icon: ImageVector) {
     Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
+        color = MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(8.dp)
     ) {
         Row(
@@ -529,12 +501,12 @@ private fun FeatureChip(text: String, icon: ImageVector) {
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.onSecondaryContainer
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = text,
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Medium
             )
         }
@@ -563,11 +535,7 @@ private fun NfsFeatureChips(share: Shares.NfsShare) {
 
 @Composable
 private fun ShareAccessCard(share: Shares.SmbShare) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -591,11 +559,7 @@ private fun ShareAccessCard(share: Shares.SmbShare) {
 
 @Composable
 private fun ShareAdvancedCard(share: Shares.SmbShare) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -623,11 +587,7 @@ private fun ShareAdvancedCard(share: Shares.SmbShare) {
 
 @Composable
 private fun ShareNetworkCard(share: Shares.SmbShare) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (!share.hostsallow.isNullOrEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -659,11 +619,7 @@ private fun ShareNetworkCard(share: Shares.SmbShare) {
 
 @Composable
 private fun ShareTimeMachineCard(share: Shares.SmbShare) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Backup, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -681,11 +637,7 @@ private fun ShareTimeMachineCard(share: Shares.SmbShare) {
 
 @Composable
 private fun ShareAuditCard(share: Shares.SmbShare) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.CheckCircle, null, tint = StatusTone.POSITIVE.color(), modifier = Modifier.size(16.dp))
@@ -714,11 +666,7 @@ private fun ShareAuditCard(share: Shares.SmbShare) {
 
 @Composable
 private fun NfsNetworkAccessCard(share: Shares.NfsShare) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (share.networks.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -750,11 +698,7 @@ private fun NfsNetworkAccessCard(share: Shares.NfsShare) {
 
 @Composable
 private fun NfsUserMappingCard(share: Shares.NfsShare) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!share.maproot_user.isNullOrEmpty()) ShareInfoRow("Map Root User", share.maproot_user)
             if (!share.maproot_group.isNullOrEmpty()) ShareInfoRow("Map Root Group", share.maproot_group)
@@ -766,11 +710,7 @@ private fun NfsUserMappingCard(share: Shares.NfsShare) {
 
 @Composable
 private fun NfsSecurityCard(share: Shares.NfsShare) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Default.Security, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
@@ -785,7 +725,7 @@ private fun NfsSecurityCard(share: Shares.NfsShare) {
                         text = flavor,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                     )
                 }

@@ -5,12 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.Button
@@ -38,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.ui.components.ToastManager
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveKeyValueRow
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSectionHeader
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
@@ -70,25 +67,13 @@ fun CreateShareScreen(
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
-            title = "Create share",
-            subtitle = "Expose a dataset over SMB or NFS",
-            isLoading = state.isSaving,
-            isRefreshing = false,
-            error = state.error,
-            onDismissError = viewModel::dismissError,
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
+    CollapsingScreen(
+        title = "Create share",
+        subtitle = "Expose a dataset over SMB or NFS",
+        onBack = onNavigateBack,
+        error = state.error,
+        onDismissError = viewModel::dismissError,
+        content = {
             ExpressiveSectionHeader(title = "Type")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(
@@ -188,7 +173,7 @@ fun CreateShareScreen(
                 Text(if (state.isSaving) "Creating..." else "Create share")
             }
         }
-    }
+    )
 
     if (showDatasetPicker) {
         DatasetPickerSheet(

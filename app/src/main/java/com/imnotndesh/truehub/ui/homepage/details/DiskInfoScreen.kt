@@ -64,7 +64,7 @@ import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.R.drawable.ic_drive
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
-import com.imnotndesh.truehub.ui.components.UnifiedScreenHeader
+import com.imnotndesh.truehub.ui.components.CollapsingScreen
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -76,91 +76,95 @@ fun DiskInfoScreen(
     var selectedTab by remember { mutableIntStateOf(0) }
     val currentDisk = disks[selectedTab]
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        UnifiedScreenHeader(
-            title = "Disks",
-            subtitle = currentDisk.model ?: currentDisk.name,
-            isLoading = false,
-            isRefreshing = false,
-            error = null,
-            onDismissError = {},
-            manager = manager,
-            onBackPressed = onNavigateBack
-        )
-
-        if (disks.size > 1) {
-            DiskSelectorRow(
-                disks = disks,
-                selectedIndex = selectedTab,
-                onDiskSelected = { selectedTab = it },
-                modifier = Modifier.padding(vertical = 8.dp)
-            )
-        }
-
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                DiskHeroCard(disk = currentDisk)
-            }
-
-            item {
-                DiskHealthBanner(disk = currentDisk)
-            }
-
-            item {
-                DiskInfoSection(title = "Basic Information", icon = Icons.Default.Info) {
-                    ExpressiveInfoGrid(
-                        items = listOf(
-                            "Name" to currentDisk.name,
-                            "Model" to (currentDisk.model ?: "Generic"),
-                            "Serial" to currentDisk.serial,
-                            "Bus" to currentDisk.bus,
-                            "Size" to "${currentDisk.size / (1024 * 1024 * 1024)} GB",
-                            "Type" to currentDisk.type
-                        )
+    CollapsingScreen(
+        title = "Disks",
+        subtitle = currentDisk.model ?: currentDisk.name,
+        onBack = onNavigateBack,
+        lazyContent = {
+            if (disks.size > 1) {
+                item(key = "disk-selector") {
+                    DiskSelectorRow(
+                        disks = disks,
+                        selectedIndex = selectedTab,
+                        onDiskSelected = { selectedTab = it },
+                        modifier = Modifier.padding(vertical = 8.dp)
                     )
                 }
             }
 
-            item {
-                DiskInfoSection(title = "Status & Health", icon = Icons.Default.HealthAndSafety) {
-                    SmartStatusCard(disk = currentDisk)
-                    currentDisk.supports_smart?.let {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        DiskInfoRow("Supports SMART", it.toString())
-                    }
-                    if (!currentDisk.smartoptions.isNullOrEmpty()) {
-                        DiskInfoRow("SMART Options", currentDisk.smartoptions)
+            item(key = "disk-hero") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    DiskHeroCard(disk = currentDisk)
+                }
+            }
+
+            item(key = "disk-health") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    DiskHealthBanner(disk = currentDisk)
+                }
+            }
+
+            item(key = "disk-basic") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    DiskInfoSection(title = "Basic Information", icon = Icons.Default.Info) {
+                        ExpressiveInfoGrid(
+                            items = listOf(
+                                "Name" to currentDisk.name,
+                                "Model" to (currentDisk.model ?: "Generic"),
+                                "Serial" to currentDisk.serial,
+                                "Bus" to currentDisk.bus,
+                                "Size" to "${currentDisk.size / (1024 * 1024 * 1024)} GB",
+                                "Type" to currentDisk.type
+                            )
+                        )
                     }
                 }
             }
 
-            item {
-                DiskInfoSection(title = "Power Management", icon = Icons.Default.Bolt) {
-                    PowerManagementCard(disk = currentDisk)
+            item(key = "disk-status") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    DiskInfoSection(title = "Status & Health", icon = Icons.Default.HealthAndSafety) {
+                        SmartStatusCard(disk = currentDisk)
+                        currentDisk.supports_smart?.let {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            DiskInfoRow("Supports SMART", it.toString())
+                        }
+                        if (!currentDisk.smartoptions.isNullOrEmpty()) {
+                            DiskInfoRow("SMART Options", currentDisk.smartoptions)
+                        }
+                    }
+                }
+            }
+
+            item(key = "disk-power") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    DiskInfoSection(title = "Power Management", icon = Icons.Default.Bolt) {
+                        PowerManagementCard(disk = currentDisk)
+                    }
                 }
             }
 
             currentDisk.pool?.let { pool ->
-                item {
-                    DiskInfoSection(title = "Pool Association", icon = Icons.Default.Storage) {
-                        DiskPoolCard(poolName = pool, zfsGuid = currentDisk.zfs_guid)
+                item(key = "disk-pool") {
+                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        DiskInfoSection(title = "Pool Association", icon = Icons.Default.Storage) {
+                            DiskPoolCard(poolName = pool, zfsGuid = currentDisk.zfs_guid)
+                        }
                     }
                 }
             }
 
-            item {
-                DiskInfoSection(title = "Technical Details", icon = Icons.Default.Settings) {
-                    DiskTechnicalCard(disk = currentDisk)
+            item(key = "disk-technical") {
+                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    DiskInfoSection(title = "Technical Details", icon = Icons.Default.Settings) {
+                        DiskTechnicalCard(disk = currentDisk)
+                    }
                 }
             }
 
-            item { Spacer(modifier = Modifier.height(24.dp)) }
+            item(key = "disk-footer") { Spacer(modifier = Modifier.height(24.dp)) }
         }
-    }
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -180,7 +184,7 @@ private fun DiskSelectorRow(
             val disk = disks[index]
             val isSelected = selectedIndex == index
             val animColor by animateColorAsState(
-                targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
                 label = "chipColor"
             )
             FilterChip(
@@ -204,7 +208,8 @@ private fun DiskSelectorRow(
                 } else null,
                 colors = FilterChipDefaults.filterChipColors(
                     selectedContainerColor = animColor,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                    selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimary
                 ),
                 border = FilterChipDefaults.filterChipBorder(
                     enabled = true,
@@ -223,7 +228,7 @@ private fun DiskHeroCard(disk: System.DiskDetails) {
         title = disk.model ?: "Generic Drive",
         leading = {
             Surface(
-                color = MaterialTheme.colorScheme.primaryContainer,
+                color = MaterialTheme.colorScheme.surfaceVariant,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier.size(52.dp)
             ) {
@@ -231,7 +236,7 @@ private fun DiskHeroCard(disk: System.DiskDetails) {
                     Icon(
                         painter = painterResource(id = ic_drive),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -253,45 +258,36 @@ private fun DiskHealthBanner(disk: System.DiskDetails) {
         label = "bannerContent"
     )
 
-    Card(
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Icon(
-                        imageVector = if (smartEnabled) Icons.Default.Check else Icons.Default.Warning,
-                        contentDescription = null,
-                        tint = contentColor,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = "SMART Monitoring",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = contentColor
-                    )
-                }
+                Icon(
+                    imageVector = if (smartEnabled) Icons.Default.Check else Icons.Default.Warning,
+                    contentDescription = null,
+                    tint = contentColor,
+                    modifier = Modifier.size(20.dp)
+                )
                 Text(
-                    text = if (smartEnabled) "Enabled" else "Disabled",
-                    style = MaterialTheme.typography.labelMedium,
+                    text = "SMART Monitoring",
+                    style = MaterialTheme.typography.titleSmall,
                     color = contentColor
                 )
             }
+            Text(
+                text = if (smartEnabled) "Enabled" else "Disabled",
+                style = MaterialTheme.typography.labelMedium,
+                color = contentColor
+            )
         }
     }
 }
@@ -301,36 +297,21 @@ private fun SmartStatusCard(disk: System.DiskDetails) {
     val isEnabled = disk.togglesmart ?: true
     val isUnknown = disk.togglesmart == null
 
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(
-                        if (!isUnknown && !isEnabled) MaterialTheme.colorScheme.error.copy(alpha = 0.12f)
-                        else MaterialTheme.colorScheme.surfaceVariant
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.HealthAndSafety,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = if (!isUnknown && !isEnabled) MaterialTheme.colorScheme.error
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Icon(
+                imageVector = Icons.Default.HealthAndSafety,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+                tint = if (!isUnknown && !isEnabled) MaterialTheme.colorScheme.error
+                else MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "SMART Monitoring",
@@ -359,20 +340,13 @@ private fun SmartStatusCard(disk: System.DiskDetails) {
 
 @Composable
 private fun PowerManagementCard(disk: System.DiskDetails) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(0.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            PowerManagementRow(
+        PowerManagementRow(
                 icon = Icons.Default.Bolt,
                 label = "Transfer Mode",
                 value = disk.transfermode
@@ -395,7 +369,6 @@ private fun PowerManagementCard(disk: System.DiskDetails) {
                 label = "APM Level",
                 value = disk.advpowermgmt
             )
-        }
     }
 }
 
@@ -419,7 +392,7 @@ private fun PowerManagementRow(
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(16.dp),
-                tint = MaterialTheme.colorScheme.primary
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = label,
@@ -439,47 +412,37 @@ private fun PowerManagementRow(
 
 @Composable
 private fun ExpressiveInfoGrid(items: List<Pair<String, String>>) {
-    Card(
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp)
-        ) {
-            items.forEachIndexed { index, (label, value) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = value,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                if (index < items.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 12.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                    )
-                }
+        items.forEachIndexed { index, (label, value) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+            if (index < items.lastIndex) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                )
             }
         }
     }
@@ -496,25 +459,17 @@ private fun DiskInfoSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(MaterialTheme.colorScheme.secondaryContainer),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(16.dp)
+            )
             Text(
                 text = title,
                 modifier = Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurface
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
         Column(content = content)
@@ -548,47 +503,31 @@ private fun DiskInfoRow(label: String, value: String) {
 
 @Composable
 private fun DiskPoolCard(poolName: String, zfsGuid: String?) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-        ),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.15f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Storage,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
+        Icon(
+            imageVector = Icons.Default.Storage,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(24.dp)
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = poolName,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+            zfsGuid?.let {
                 Text(
-                    text = poolName,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onTertiaryContainer
+                    text = "ZFS GUID: $it",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                zfsGuid?.let {
-                    Text(
-                        text = "ZFS GUID: $it",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.75f)
-                    )
-                }
             }
         }
     }
@@ -596,41 +535,17 @@ private fun DiskPoolCard(poolName: String, zfsGuid: String?) {
 
 @Composable
 private fun DiskTechnicalCard(disk: System.DiskDetails) {
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-        ),
-        shape = RoundedCornerShape(16.dp),
-        modifier = Modifier.fillMaxWidth()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Memory,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Technical Specifications",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                TechnicalDetailRow("Bus Interface", disk.bus)
-                TechnicalDetailRow("Disk Type", disk.type)
-                TechnicalDetailRow("Transfer Mode", disk.transfermode)
-            }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TechnicalDetailRow("Bus Interface", disk.bus)
+            TechnicalDetailRow("Disk Type", disk.type)
+            TechnicalDetailRow("Transfer Mode", disk.transfermode)
         }
     }
 }
@@ -647,17 +562,10 @@ private fun TechnicalDetailRow(label: String, value: String) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
         )
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-            shape = RoundedCornerShape(8.dp)
-        ) {
-            Text(
-                text = value,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
+        Text(
+            text = value,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
