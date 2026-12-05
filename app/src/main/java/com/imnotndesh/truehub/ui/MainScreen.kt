@@ -12,6 +12,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -375,9 +376,10 @@ internal fun FloatingBottomBar(
         ) { expanded ->
             if (expanded) {
                 Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    color = MaterialTheme.colorScheme.surface,
                     shape = RoundedCornerShape(FloatingNavMetrics.barHeight / 2),
-                    shadowElevation = 3.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    shadowElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth().height(FloatingNavMetrics.barHeight)
                 ) {
                     Row(
@@ -404,9 +406,10 @@ internal fun FloatingBottomBar(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Surface(
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = MaterialTheme.colorScheme.surface,
                         shape = RoundedCornerShape(FloatingNavMetrics.barHeight / 2),
-                        shadowElevation = 3.dp,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        shadowElevation = 1.dp,
                         modifier = Modifier
                             .height(FloatingNavMetrics.barHeight)
                             .widthIn(max = maxPillWidth)
@@ -437,10 +440,10 @@ internal fun FloatingBottomBar(
                     Spacer(Modifier.width(FloatingNavMetrics.barGap))
                     Surface(
                         onClick = onSearchClick,
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary,
                         shape = CircleShape,
-                        shadowElevation = 3.dp,
+                        shadowElevation = 1.dp,
                         modifier = Modifier.size(FloatingNavMetrics.searchButtonSize)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -467,8 +470,8 @@ private fun FloatingNavItem(
 ) {
     Surface(
         onClick = onClick,
-        color = if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-        contentColor = if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+        color = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent,
+        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
         else MaterialTheme.colorScheme.onSurfaceVariant,
         shape = RoundedCornerShape(100.dp),
         modifier = modifier.height(FloatingNavMetrics.barHeight - 8.dp)
