@@ -67,6 +67,8 @@ class GeneralSystemSettingsViewModel @Inject constructor(
     fun refresh() = loadAll(forceRefresh = true)
 
     companion object {
+        private const val CACHE_KEY = "instance-settings/general"
+
         private var cachedTimezoneChoices: Map<String, String>? = null
         private var cachedKbdmapChoices: Map<String, String>? = null
         private var cachedUiAddressChoices: Map<String, String>? = null
@@ -87,6 +89,18 @@ class GeneralSystemSettingsViewModel @Inject constructor(
     }
 
     fun loadAll(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<GeneralSystemSettingsUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isSaving = false,
+                    error = null,
+                    saveSuccess = false
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
@@ -148,6 +162,7 @@ class GeneralSystemSettingsViewModel @Inject constructor(
                         checkinWaiting = (checkinResult as? ApiResult.Success)?.data
                     )
                 }
+                manager.contentCache.put(CACHE_KEY, _uiState.value)
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = e.message ?: "Unknown error") }
             }
@@ -166,6 +181,7 @@ class GeneralSystemSettingsViewModel @Inject constructor(
                             saveSuccess = true
                         )
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isSaving = false, error = result.message) }

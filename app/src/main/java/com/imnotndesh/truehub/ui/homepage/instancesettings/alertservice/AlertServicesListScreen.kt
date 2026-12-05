@@ -4,13 +4,10 @@ import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,7 +17,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -45,7 +41,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleFloatingActionButton
 import androidx.compose.material3.ToggleFloatingActionButtonDefaults.animateIcon
@@ -53,7 +48,6 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.animateFloatingActionButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -66,9 +60,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
@@ -77,12 +68,10 @@ import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.traversalIndex
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.ui.components.expressive.StatusTone
-import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Alerts
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
@@ -112,55 +101,55 @@ fun AlertServicesListScreen(
         }
     }
 
-        Scaffold(
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            floatingActionButton = {
-                AlertServicesFabMenu(
-                    onAddClick = onNavigateToCreate,
-                    onConfigureCategoriesClick = onNavigateToClassesConfig
-                )
-            },
-            snackbarHost = { SnackbarHost(snackbarHostState) { Snackbar(snackbarData = it) } },
-            containerColor = MaterialTheme.colorScheme.background
-        ) { innerPadding ->
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        snackbarHost = { SnackbarHost(snackbarHostState) { Snackbar(snackbarData = it) } },
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
         ListDetailLayout(
             showDetail = showDetail,
             modifier = Modifier.fillMaxSize().padding(innerPadding),
             list = {
-        CollapsingScreen(
-            title = "Alert Services",
-            subtitle = "${uiState.services.size} service(s) configured",
-            onBack = onNavigateBack,
-            error = uiState.error,
-            onDismissError = { viewModel.clearError() },
-            onRefresh = { viewModel.refresh() },
-            refreshing = uiState.isRefreshing,
-            lazyContent = {
-                when {
-                    uiState.isLoading -> item {
-                        Box(Modifier.fillParentMaxHeight(0.6f)) {
-                            LoadingScreen("Loading alert services...")
+                CollapsingScreen(
+                    title = "Alert Services",
+                    subtitle = "${uiState.services.size} service(s) configured",
+                    onBack = onNavigateBack,
+                    error = uiState.error,
+                    onDismissError = { viewModel.clearError() },
+                    onRefresh = { viewModel.refresh() },
+                    refreshing = uiState.isRefreshing,
+                    fab = {
+                        AlertServicesFabMenu(
+                            onAddClick = onNavigateToCreate,
+                            onConfigureCategoriesClick = onNavigateToClassesConfig
+                        )
+                    },
+                    lazyContent = {
+                        when {
+                            uiState.isLoading -> item {
+                                Box(Modifier.fillParentMaxHeight(0.6f)) {
+                                    LoadingScreen("Loading alert services...")
+                                }
+                            }
+                            uiState.error != null && uiState.services.isEmpty() -> item {
+                                Box(Modifier.fillParentMaxHeight(0.6f)) {
+                                    ErrorState(uiState.error!!, onRetry = { viewModel.refresh() })
+                                }
+                            }
+                            uiState.services.isEmpty() -> item {
+                                Box(Modifier.fillParentMaxHeight(0.6f)) {
+                                    EmptyServicesState()
+                                }
+                            }
+                            else -> items(uiState.services, key = { it.id }) { service ->
+                                AlertServiceCard(
+                                    service = service,
+                                    onClick = { onNavigateToDetail(service) }
+                                )
+                            }
                         }
                     }
-                    uiState.error != null && uiState.services.isEmpty() -> item {
-                        Box(Modifier.fillParentMaxHeight(0.6f)) {
-                            ErrorState(uiState.error!!, onRetry = { viewModel.refresh() })
-                        }
-                    }
-                    uiState.services.isEmpty() -> item {
-                        Box(Modifier.fillParentMaxHeight(0.6f)) {
-                            EmptyServicesState()
-                        }
-                    }
-                    else -> items(uiState.services, key = { it.id }) { service ->
-                            AlertServiceCard(
-                                service = service,
-                                onClick = { onNavigateToDetail(service) }
-                            )
-                        }
-                }
-            }
-        )
+                )
             },
             detail = {
                 selectedServiceId?.let { serviceId ->
@@ -294,28 +283,34 @@ private fun AlertServiceCard(
     service: Alerts.AlertServiceEntry,
     onClick: () -> Unit
 ) {
-    val statusColor by animateColorAsState(
-        targetValue = if (service.enabled) StatusTone.POSITIVE.color() else colorScheme.outline,
-        label = "statusColor"
-    )
-
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = if (service.enabled) Icons.Default.Email else Icons.Default.NotificationsOff,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(28.dp)
+                tint = if (service.enabled) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp)
             )
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = service.name,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.titleSmall,
                     color = colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -343,4 +338,5 @@ private fun AlertServiceCard(
                 modifier = Modifier.size(18.dp)
             )
         }
+    }
 }

@@ -1,36 +1,30 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.alertservice
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Send
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.Icon
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -48,17 +42,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Alerts
 import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
+import com.imnotndesh.truehub.ui.components.expressive.FloatingActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarAction
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarActionEmphasis
 import com.imnotndesh.truehub.ui.homepage.instancesettings.alertsservice.AlertServiceDetailViewModel
+
+private data class ServiceEditValues(
+    val name: String,
+    val level: Alerts.AlertLevels,
+    val enabled: Boolean,
+    val attrs: Alerts.AlertServiceAttributes
+)
 
 @Composable
 fun AlertServiceDetailScreen(
@@ -75,12 +78,14 @@ fun AlertServiceDetailScreen(
     var editLevel by remember { mutableStateOf(Alerts.AlertLevels.WARNING) }
     var editEnabled by remember { mutableStateOf(true) }
     var editAttrs by remember { mutableStateOf(Alerts.AlertServiceAttributes()) }
+    var baseline by remember { mutableStateOf<ServiceEditValues?>(null) }
 
     fun enterEditMode(service: Alerts.AlertServiceEntry) {
         editName = service.name
         editLevel = service.level
         editEnabled = service.enabled
         editAttrs = service.attributes
+        baseline = ServiceEditValues(service.name, service.level, service.enabled, service.attributes)
         isEditing = true
     }
 
@@ -109,6 +114,9 @@ fun AlertServiceDetailScreen(
     val current = uiState.service
     var showDeleteDialog by remember { mutableStateOf(false) }
 
+    val editValues = ServiceEditValues(editName, editLevel, editEnabled, editAttrs)
+    val hasChanges = baseline != null && editValues != baseline
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -120,6 +128,66 @@ fun AlertServiceDetailScreen(
             modifier = Modifier.padding(innerPadding),
             error = uiState.error,
             onDismissError = { viewModel.clearError() },
+            bottomBar = {
+                when {
+                    isEditing -> FormActionToolbar(
+                        onCancel = { isEditing = false },
+                        onUndo = {
+                            baseline?.let {
+                                editName = it.name
+                                editLevel = it.level
+                                editEnabled = it.enabled
+                                editAttrs = it.attrs
+                            }
+                        },
+                        onSave = {
+                            viewModel.updateService(
+                                Alerts.AlertServiceUpdate(
+                                    name = editName,
+                                    attributes = editAttrs,
+                                    level = editLevel,
+                                    enabled = editEnabled
+                                )
+                            )
+                        },
+                        undoEnabled = hasChanges,
+                        saveEnabled = editName.isNotBlank(),
+                        isSaving = uiState.isUpdating
+                    )
+                    current != null -> FloatingActionToolbar(
+                        actions = listOf(
+                            ToolbarAction(
+                                icon = Icons.Default.Edit,
+                                contentDescription = "Edit service",
+                                onClick = { enterEditMode(current) },
+                                emphasis = ToolbarActionEmphasis.Primary
+                            ),
+                            ToolbarAction(
+                                icon = Icons.Default.Send,
+                                contentDescription = "Send test alert",
+                                onClick = {
+                                    viewModel.testService(
+                                        Alerts.AlertServiceCreate(
+                                            current.name,
+                                            current.attributes,
+                                            current.level,
+                                            current.enabled
+                                        )
+                                    )
+                                },
+                                enabled = !uiState.isTesting
+                            ),
+                            ToolbarAction(
+                                icon = Icons.Default.Delete,
+                                contentDescription = "Delete service",
+                                onClick = { showDeleteDialog = true },
+                                enabled = !uiState.isDeleting,
+                                emphasis = ToolbarActionEmphasis.Destructive
+                            )
+                        )
+                    )
+                }
+            },
             content = {
                 when {
                     uiState.error != null && current == null && !uiState.isLoading ->
@@ -130,108 +198,61 @@ fun AlertServiceDetailScreen(
                         LoadingScreen("Loading service details")
                     }
                     current != null -> {
-                        CascadeItem(index = 0) {
-                        DetailHeroCard(
-                            title = current.name,
-                            leading = {
-                                DetailHeroIcon(icon = Icons.Default.NotificationsActive)
-                            },
-                            badge = {
-                                ExpressiveStatusText(
-                                    label = if (current.enabled) "Enabled" else "Disabled",
-                                    tone = if (current.enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
-                                )
-                            }
-                        )
-                        }
-
                         if (isEditing) {
-                            CascadeItem(index = 1) {
-                            EditServiceForm(
-                                name = editName, onNameChange = { editName = it },
-                                level = editLevel, onLevelChange = { editLevel = it },
-                                enabled = editEnabled, onEnabledChange = { editEnabled = it },
-                                attrs = editAttrs, onAttrsChange = { editAttrs = it }
-                            )
-                            }
-
-                            CascadeItem(index = 2) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(onClick = { isEditing = false }, modifier = Modifier.weight(1f)) {
-                                    Text("Cancel")
-                                }
-                                Button(
-                                    onClick = {
-                                        viewModel.updateService(
-                                            Alerts.AlertServiceUpdate(
-                                                name = editName, attributes = editAttrs,
-                                                level = editLevel, enabled = editEnabled
-                                            )
+                            CascadeItem(index = 0) {
+                                ExpressiveSection(title = "Edit Service", icon = Icons.Default.Edit) {
+                                    ExpressiveInfoCard {
+                                        EditServiceForm(
+                                            name = editName, onNameChange = { editName = it },
+                                            level = editLevel, onLevelChange = { editLevel = it },
+                                            enabled = editEnabled, onEnabledChange = { editEnabled = it },
+                                            attrs = editAttrs, onAttrsChange = { editAttrs = it }
                                         )
-                                    },
-                                    enabled = !uiState.isUpdating && editName.isNotBlank(),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    if (uiState.isUpdating) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                    else Icon(Icons.Default.Save, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Save")
+                                    }
                                 }
-                            }
                             }
                         } else {
-                            CascadeItem(index = 1) {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(12.dp)
-                            ) {
-                                Text("Attributes", style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                AlertServiceAttributesSummary(current.attributes)
-                            }
-                            }
-
-                            CascadeItem(index = 2) {
-                            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text("Minimum Level", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                Spacer(modifier = Modifier.weight(1f))
-                                Text(current.level.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
-                            }
-                            }
-
-                            CascadeItem(index = 3) {
-                            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(onClick = { enterEditMode(current) }, modifier = Modifier.weight(1f)) {
-                                    Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Edit")
-                                }
-                                OutlinedButton(
-                                    onClick = {
-                                        viewModel.testService(
-                                            Alerts.AlertServiceCreate(current.name, current.attributes, current.level, current.enabled)
+                            CascadeItem(index = 0) {
+                                ExpressiveSection(title = "Configuration", icon = Icons.Default.Tune) {
+                                    ExpressiveInfoCard {
+                                        InfoRow(label = "Type", value = current.type__title)
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 12.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                                         )
-                                    },
-                                    enabled = !uiState.isTesting,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    if (uiState.isTesting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                    else Icon(Icons.Default.Send, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Test")
-                                }
-                                OutlinedButton(
-                                    onClick = { showDeleteDialog = true },
-                                    enabled = !uiState.isDeleting,
-                                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    if (uiState.isDeleting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                    else Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Delete")
+                                        InfoRow(label = "Minimum Level", value = current.level.name)
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(vertical = 12.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        )
+                                        InfoRow(label = "Enabled", value = if (current.enabled) "Yes" else "No")
+                                    }
                                 }
                             }
+
+                            CascadeItem(index = 1) {
+                                ExpressiveSection(title = "Attributes", icon = Icons.Default.NotificationsActive) {
+                                    ExpressiveInfoCard {
+                                        val rows = alertServiceAttributeRows(current.attributes)
+                                        if (rows.isEmpty()) {
+                                            Text(
+                                                text = "No attributes configured",
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        } else {
+                                            rows.forEachIndexed { index, (label, value) ->
+                                                InfoRow(label = label, value = value)
+                                                if (index < rows.lastIndex) {
+                                                    HorizontalDivider(
+                                                        modifier = Modifier.padding(vertical = 12.dp),
+                                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -354,31 +375,46 @@ private fun EditServiceForm(
     }
 }
 
-@Composable
-private fun AlertServiceAttributesSummary(attrs: Alerts.AlertServiceAttributes) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        when (attrs.type) {
-            "AWSSNS" -> { DetailRow("Region", attrs.region); DetailRow("Topic ARN", attrs.topic_arn) }
-            "InfluxDB" -> { DetailRow("Host", attrs.host); DetailRow("Username", attrs.username); DetailRow("Database", attrs.database); DetailRow("Series Name", attrs.series_name) }
-            "Mail" -> DetailRow("Email", attrs.email)
-            "Mattermost" -> { DetailRow("URL", attrs.url); DetailRow("Username", attrs.username); DetailRow("Channel", attrs.channel) }
-            "OpsGenie" -> { DetailRow("API Key", attrs.api_key?.take(8) + "..."); DetailRow("API URL", attrs.api_url) }
-            "PagerDuty" -> { DetailRow("Service Key", attrs.service_key?.take(8) + "..."); DetailRow("Client Name", attrs.client_name) }
-            "Slack" -> DetailRow("Webhook URL", attrs.url)
-            "SNMPTrap" -> { DetailRow("Host", attrs.host); DetailRow("Port", attrs.port?.toString()); DetailRow("v3", attrs.v3?.toString()) }
-            "Telegram" -> { DetailRow("Bot Token", attrs.bot_token?.take(8) + "..."); DetailRow("Chat IDs", attrs.chat_ids?.joinToString(", ")) }
-            "VictorOps" -> { DetailRow("API Key", attrs.api_key?.take(8) + "..."); DetailRow("Routing Key", attrs.routing_key) }
-            else -> DetailRow("Type", attrs.type ?: "Unknown")
-        }
-    }
-}
-
-@Composable
-private fun DetailRow(label: String, value: String?) {
-    if (value != null) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface)
-        }
+private fun alertServiceAttributeRows(attrs: Alerts.AlertServiceAttributes): List<Pair<String, String>> {
+    return when (attrs.type) {
+        "AWSSNS" -> listOfNotNull(
+            attrs.region?.let { "Region" to it },
+            attrs.topic_arn?.let { "Topic ARN" to it }
+        )
+        "InfluxDB" -> listOfNotNull(
+            attrs.host?.let { "Host" to it },
+            attrs.username?.let { "Username" to it },
+            attrs.database?.let { "Database" to it },
+            attrs.series_name?.let { "Series Name" to it }
+        )
+        "Mail" -> listOfNotNull(attrs.email?.let { "Email" to it })
+        "Mattermost" -> listOfNotNull(
+            attrs.url?.let { "URL" to it },
+            attrs.username?.let { "Username" to it },
+            attrs.channel?.let { "Channel" to it }
+        )
+        "OpsGenie" -> listOfNotNull(
+            attrs.api_key?.let { "API Key" to it.take(8) + "..." },
+            attrs.api_url?.let { "API URL" to it }
+        )
+        "PagerDuty" -> listOfNotNull(
+            attrs.service_key?.let { "Service Key" to it.take(8) + "..." },
+            attrs.client_name?.let { "Client Name" to it }
+        )
+        "Slack" -> listOfNotNull(attrs.url?.let { "Webhook URL" to it })
+        "SNMPTrap" -> listOfNotNull(
+            attrs.host?.let { "Host" to it },
+            attrs.port?.let { "Port" to it.toString() },
+            attrs.v3?.let { "v3" to it.toString() }
+        )
+        "Telegram" -> listOfNotNull(
+            attrs.bot_token?.let { "Bot Token" to it.take(8) + "..." },
+            attrs.chat_ids?.let { "Chat IDs" to it.joinToString(", ") }
+        )
+        "VictorOps" -> listOfNotNull(
+            attrs.api_key?.let { "API Key" to it.take(8) + "..." },
+            attrs.routing_key?.let { "Routing Key" to it }
+        )
+        else -> listOfNotNull("Type" to (attrs.type ?: "Unknown"))
     }
 }

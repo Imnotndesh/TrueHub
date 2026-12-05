@@ -52,6 +52,7 @@ import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.NetworkCheck
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.filled.Update
@@ -111,6 +112,9 @@ import com.imnotndesh.truehub.data.helpers.TrueHubLogger
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.data.models.Apps
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
+import com.imnotndesh.truehub.ui.services.apps.AppRuntimeState
+import com.imnotndesh.truehub.ui.services.apps.appRuntimeLabel
+import com.imnotndesh.truehub.ui.services.apps.appRuntimeState
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.InfoRow
@@ -136,8 +140,9 @@ fun AppInfoScreen(
     val viewModel: AppDetailsViewModel = hiltViewModel(key = app.name)
     val remoteState by viewModel.appState.collectAsState()
     val displayState = remoteState ?: app.state
-    val isRunning = displayState.equals("running", ignoreCase = true)
-    val isTransitioning = displayState.equals("starting", true) || displayState.equals("stopping", true) || displayState.equals("deploying", true)
+    val runtimeState = displayState.appRuntimeState()
+    val isRunning = runtimeState == AppRuntimeState.RUNNING
+    val isTransitioning = runtimeState == AppRuntimeState.TRANSITIONING
     var showDeleteConfigDialog by remember { mutableStateOf(false) }
     val deletionJobId by viewModel.deletionJobId.collectAsState()
     val activeJobs by JobRepository.activeJobs.collectAsState()
@@ -210,21 +215,26 @@ fun AppInfoScreen(
                             icon = Icons.Default.Edit,
                             contentDescription = "Edit ${app.metadata?.title ?: app.name} Configuration"
                         )
+                        val appName = app.metadata?.title ?: app.name
                         ExpressiveIconButton(
                             onClick = {
                                 if (isRunning) viewModel.stopApp(app.name) else viewModel.startApp(app.name)
                             },
-                            icon = if (isRunning) Icons.Rounded.Stop else Icons.Rounded.PlayArrow,
-                            contentDescription = if (isRunning) {
-                                "Stop ${app.metadata?.title ?: app.name}"
-                            } else {
-                                "Start ${app.metadata?.title ?: app.name}"
+                            icon = when (runtimeState) {
+                                AppRuntimeState.RUNNING -> Icons.Rounded.Stop
+                                AppRuntimeState.TRANSITIONING -> Icons.Rounded.Pause
+                                AppRuntimeState.STOPPED -> Icons.Rounded.PlayArrow
+                            },
+                            contentDescription = when (runtimeState) {
+                                AppRuntimeState.RUNNING -> "Stop $appName"
+                                AppRuntimeState.TRANSITIONING -> "${displayState.appRuntimeLabel()} $appName"
+                                AppRuntimeState.STOPPED -> "Start $appName"
                             },
                             enabled = !isTransitioning,
-                            tint = if (isRunning) {
-                                MaterialTheme.colorScheme.error
-                            } else {
-                                MaterialTheme.colorScheme.primary
+                            tint = when (runtimeState) {
+                                AppRuntimeState.RUNNING -> MaterialTheme.colorScheme.error
+                                AppRuntimeState.TRANSITIONING -> MaterialTheme.colorScheme.onSurfaceVariant
+                                AppRuntimeState.STOPPED -> MaterialTheme.colorScheme.primary
                             }
                         )
                     }

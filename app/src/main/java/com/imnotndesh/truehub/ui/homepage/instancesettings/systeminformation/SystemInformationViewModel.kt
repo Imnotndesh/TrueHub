@@ -48,7 +48,21 @@ class SystemInformationViewModel @Inject constructor(
 
     fun refresh() = load(forceRefresh = true)
 
-    private fun load(forceRefresh: Boolean = false) {
+    companion object {
+        private const val CACHE_KEY = "instance-settings/system-information"
+    }
+
+    fun load(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<SystemInformationUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
@@ -113,6 +127,9 @@ class SystemInformationViewModel @Inject constructor(
                     isEulaAccepted = eulaAccepted ?: it.isEulaAccepted,
                     managedByTruecommand = managedBy ?: it.managedByTruecommand
                 )
+            }
+            if (_uiState.value.error == null) {
+                manager.contentCache.put(CACHE_KEY, _uiState.value)
             }
         }
     }

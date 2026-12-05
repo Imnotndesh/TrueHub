@@ -3,7 +3,6 @@ package com.imnotndesh.truehub.ui.homepage.instancesettings.boot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -20,7 +20,6 @@ import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -41,16 +40,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
-import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.homepage.instancesettings.advanced.InfoRow
-import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 
 @Composable
 fun BootEnvironmentDetailScreen(
@@ -76,6 +76,20 @@ fun BootEnvironmentDetailScreen(
 
     val environment = uiState.environments.firstOrNull { it.id == environmentId }
 
+    var baselineKeep by remember { mutableStateOf<Boolean?>(null) }
+    var pendingKeep by remember { mutableStateOf<Boolean?>(null) }
+
+    LaunchedEffect(environment?.keep) {
+        val keep = environment?.keep
+        if (keep != null) {
+            baselineKeep = keep
+            pendingKeep = keep
+        }
+    }
+
+    val currentKeep = pendingKeep ?: environment?.keep ?: false
+    val hasChanges = baselineKeep != null && pendingKeep != null && pendingKeep != baselineKeep
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -89,6 +103,18 @@ fun BootEnvironmentDetailScreen(
             onRefresh = { vm.refresh() },
             refreshing = uiState.isRefreshing,
             modifier = Modifier.fillMaxSize(),
+            bottomBar = {
+                if (environment != null) {
+                    FormActionToolbar(
+                        onCancel = onNavigateBack,
+                        onUndo = { baselineKeep?.let { pendingKeep = it } },
+                        onSave = { pendingKeep?.let { vm.keep(environmentId, it) } },
+                        undoEnabled = hasChanges,
+                        saveEnabled = hasChanges,
+                        isSaving = uiState.isActing
+                    )
+                }
+            },
             content = {
                 when {
                     uiState.isLoading && environment == null -> {
@@ -98,91 +124,99 @@ fun BootEnvironmentDetailScreen(
                     }
                     environment != null -> {
                         CascadeItem(index = 0) {
-                        ExpressiveSection(title = "Details", icon = Icons.Default.Storage) {
-                            InfoRow("ID", environment.id ?: "—")
-                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                            InfoRow("Dataset", environment.dataset ?: "—")
-                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                            InfoRow("Created", environment.created ?: "—")
-                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                            InfoRow("Used", environment.used ?: "—")
-                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                            InfoRow("Used Bytes", formatBytes(environment.usedBytes))
-                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                            InfoRow("Activated for next boot", booleanLabel(environment.activated))
-                        }
+                            ExpressiveSection(title = "Details", icon = Icons.Default.Storage) {
+                                ExpressiveInfoCard {
+                                    InfoRow("ID", environment.id ?: "—")
+                                    ExpressiveDivider()
+                                    InfoRow("Dataset", environment.dataset ?: "—")
+                                    ExpressiveDivider()
+                                    InfoRow("Created", environment.created ?: "—")
+                                    ExpressiveDivider()
+                                    InfoRow("Used", environment.used ?: "—")
+                                    ExpressiveDivider()
+                                    InfoRow("Used Bytes", formatBytes(environment.usedBytes))
+                                    ExpressiveDivider()
+                                    InfoRow("Activated for next boot", booleanLabel(environment.activated))
+                                }
+                            }
                         }
 
                         CascadeItem(index = 1) {
-                        ExpressiveSection(title = "State", icon = Icons.Default.PowerSettingsNew) {
-                            InfoRow("Active", booleanLabel(environment.active))
-                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                            InfoRow("Can Activate", booleanLabel(environment.canActivate))
-                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .toggleable(
-                                        value = environment.keep == true,
-                                        enabled = !uiState.isActing,
-                                        role = Role.Switch,
-                                        onValueChange = { value -> vm.keep(environmentId, value) }
-                                    ),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    "Keep (protect from deletion)",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                Switch(
-                                    checked = environment.keep == true,
-                                    enabled = !uiState.isActing,
-                                    onCheckedChange = null
-                                )
+                            ExpressiveSection(title = "State", icon = Icons.Default.PowerSettingsNew) {
+                                ExpressiveInfoCard {
+                                    InfoRow("Active", booleanLabel(environment.active))
+                                    ExpressiveDivider()
+                                    InfoRow("Can Activate", booleanLabel(environment.canActivate))
+                                    ExpressiveDivider()
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .toggleable(
+                                                value = currentKeep,
+                                                enabled = !uiState.isActing,
+                                                role = Role.Switch,
+                                                onValueChange = { value -> pendingKeep = value }
+                                            ),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            "Keep (protect from deletion)",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        Switch(
+                                            checked = currentKeep,
+                                            enabled = !uiState.isActing,
+                                            onCheckedChange = null
+                                        )
+                                    }
+                                }
                             }
-                        }
                         }
 
                         CascadeItem(index = 2) {
-                        ExpressiveSection(title = "Actions", icon = Icons.Default.Refresh) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(
-                                    modifier = Modifier.weight(1f).height(52.dp),
-                                    shape = RoundedCornerShape(16.dp),
-                                    enabled = !uiState.isActing && environment.active != true && environment.canActivate == true,
-                                    onClick = { vm.activate(environmentId) }
-                                ) {
-                                    Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Activate")
+                            ExpressiveSection(title = "Actions", icon = Icons.Default.Refresh) {
+                                ExpressiveInfoCard {
+                                    OutlinedButton(
+                                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                                        shape = RoundedCornerShape(14.dp),
+                                        enabled = !uiState.isActing && environment.active != true && environment.canActivate == true,
+                                        onClick = { vm.activate(environmentId) }
+                                    ) {
+                                        Icon(Icons.Default.CheckCircle, null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Activate")
+                                    }
+                                    Spacer(Modifier.height(10.dp))
+                                    OutlinedButton(
+                                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                                        shape = RoundedCornerShape(14.dp),
+                                        enabled = !uiState.isActing,
+                                        onClick = { showCloneDialog = true }
+                                    ) {
+                                        Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Clone")
+                                    }
+                                    Spacer(Modifier.height(10.dp))
+                                    OutlinedButton(
+                                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                                        shape = RoundedCornerShape(14.dp),
+                                        enabled = !uiState.isActing && environment.active != true,
+                                        onClick = { showDestroyDialog = true }
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Delete,
+                                            null,
+                                            modifier = Modifier.size(18.dp),
+                                            tint = MaterialTheme.colorScheme.error
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Destroy", color = MaterialTheme.colorScheme.error)
+                                    }
                                 }
                             }
-                            Spacer(Modifier.height(12.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                OutlinedButton(
-                                    modifier = Modifier.weight(1f).height(52.dp),
-                                    shape = RoundedCornerShape(16.dp),
-                                    enabled = !uiState.isActing,
-                                    onClick = { showCloneDialog = true }
-                                ) {
-                                    Icon(Icons.Default.Add, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Clone")
-                                }
-                                OutlinedButton(
-                                    modifier = Modifier.weight(1f).height(52.dp),
-                                    shape = RoundedCornerShape(16.dp),
-                                    enabled = !uiState.isActing && environment.active != true,
-                                    onClick = { showDestroyDialog = true }
-                                ) {
-                                    Icon(Icons.Default.Delete, null, modifier = Modifier.size(18.dp))
-                                    Spacer(Modifier.width(6.dp))
-                                    Text("Destroy")
-                                }
-                            }
-                        }
                         }
                     }
                     else -> {

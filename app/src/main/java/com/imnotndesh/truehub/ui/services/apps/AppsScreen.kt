@@ -62,6 +62,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SystemUpdateAlt
 import androidx.compose.material.icons.filled.Refresh
@@ -1058,10 +1059,20 @@ private fun ServiceCard(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                val isRunning = app.state.equals("running", ignoreCase = true)
+                val runtimeState = app.state.appRuntimeState()
+                val isRunning = runtimeState == AppRuntimeState.RUNNING
+                val isTransitioning = runtimeState == AppRuntimeState.TRANSITIONING
                 val canUpdate = app.upgrade_available && !isJobRunning
-                val primaryActionLabel = if (isRunning) "Stop" else "Start"
-                val primaryActionIcon = if (isRunning) Icons.Default.Stop else Icons.Default.PlayArrow
+                val primaryActionLabel = when (runtimeState) {
+                    AppRuntimeState.RUNNING -> "Stop"
+                    AppRuntimeState.TRANSITIONING -> app.state.appRuntimeLabel()
+                    AppRuntimeState.STOPPED -> "Start"
+                }
+                val primaryActionIcon = when (runtimeState) {
+                    AppRuntimeState.RUNNING -> Icons.Default.Stop
+                    AppRuntimeState.TRANSITIONING -> Icons.Default.Pause
+                    AppRuntimeState.STOPPED -> Icons.Default.PlayArrow
+                }
 
                 if (isCompact) {
                     ExpressiveActionButton(
@@ -1072,7 +1083,7 @@ private fun ServiceCard(
                         modifier = Modifier
                             .weight(1.6f)
                             .height(52.dp),
-                        enabled = true
+                        enabled = !isTransitioning
                     )
                     ExpressiveIconActionButton(
                         icon = Icons.Default.Info,
@@ -1100,6 +1111,7 @@ private fun ServiceCard(
                         icon = primaryActionIcon,
                         contentDescription = primaryActionLabel,
                         isPrimary = true,
+                        enabled = !isTransitioning,
                         onClick = { if (isRunning) onStopApp(app.name) else onStartApp(app.name) },
                         modifier = Modifier
                             .weight(1.6f)

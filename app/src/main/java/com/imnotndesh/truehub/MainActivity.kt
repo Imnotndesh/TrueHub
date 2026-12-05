@@ -182,7 +182,7 @@ fun MainActivityContent(
         when (appState) {
             is AppState.Initializing -> LoadingScreen("Initializing...")
             is AppState.CheckingConnection -> LoadingScreen("Connecting to server...")
-            is AppState.ValidatingToken -> LoadingScreen("Validating credentials...")
+            is AppState.ValidatingToken -> LoadingScreen("Signing In")
             is AppState.AttemptingAutoLogin -> LoadingScreen("Attempting auto sign-in...")
             is AppState.Ready -> {
                 AppNavigation(

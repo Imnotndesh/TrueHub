@@ -1,19 +1,16 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.users
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -21,7 +18,6 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.RemoveModerator
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -47,12 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.imnotndesh.truehub.ui.components.expressive.StatusTone
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.CascadeItem
@@ -60,7 +52,24 @@ import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.SecretRevealDialog
 import com.imnotndesh.truehub.ui.components.ToastManager
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FloatingActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarAction
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarActionEmphasis
 
+private data class UserEditDraft(
+    val username: String,
+    val fullName: String,
+    val email: String,
+    val home: String,
+    val shell: String,
+    val locked: Boolean,
+    val passwordDisabled: Boolean
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -80,20 +89,34 @@ fun UserDetailScreen(
     var editShell by remember { mutableStateOf("") }
     var editLocked by remember { mutableStateOf(false) }
     var editPasswordDisabled by remember { mutableStateOf(false) }
+    var baseline by remember { mutableStateOf<UserEditDraft?>(null) }
     var showTwoFactorSheet by remember { mutableStateOf(false) }
     var showPasswordSheet by remember { mutableStateOf(false) }
     var changePasswordValue by remember { mutableStateOf("") }
     val sheetState = rememberModalBottomSheetState()
 
+    fun applyDraft(draft: UserEditDraft) {
+        editUsername = draft.username
+        editFullName = draft.fullName
+        editEmail = draft.email
+        editHome = draft.home
+        editShell = draft.shell
+        editLocked = draft.locked
+        editPasswordDisabled = draft.passwordDisabled
+    }
 
     fun enterEditMode(user: System.UserCreateUpdateResult) {
-        editUsername = user.username
-        editFullName = user.full_name
-        editEmail = user.email ?: ""
-        editHome = user.home
-        editShell = user.shell
-        editLocked = user.locked
-        editPasswordDisabled = user.password_disabled
+        val draft = UserEditDraft(
+            username = user.username,
+            fullName = user.full_name,
+            email = user.email ?: "",
+            home = user.home,
+            shell = user.shell,
+            locked = user.locked,
+            passwordDisabled = user.password_disabled
+        )
+        baseline = draft
+        applyDraft(draft)
         isEditing = true
     }
 
@@ -105,12 +128,16 @@ fun UserDetailScreen(
     val current = uiState.user
     var showDeleteDialog by remember { mutableStateOf(false) }
 
-    val statusLabel = when {
-        current?.locked == true -> "Locked"
-        current?.builtin == true -> "System"
-        current?.roles?.contains("FULL_ADMIN") == true -> "Admin"
-        else -> "Active"
-    }
+    val editDraft = UserEditDraft(
+        username = editUsername,
+        fullName = editFullName,
+        email = editEmail,
+        home = editHome,
+        shell = editShell,
+        locked = editLocked,
+        passwordDisabled = editPasswordDisabled
+    )
+    val hasChanges = baseline != null && editDraft != baseline
 
     CollapsingScreen(
         title = current?.username ?: "User",
@@ -118,200 +145,164 @@ fun UserDetailScreen(
         onBack = onNavigateBack,
         error = uiState.error,
         onDismissError = { viewModel.clearDetailError() },
+        bottomBar = {
+            when {
+                isEditing && current != null -> FormActionToolbar(
+                    onCancel = { isEditing = false },
+                    onUndo = { baseline?.let { applyDraft(it) } },
+                    onSave = {
+                        viewModel.updateUser(
+                            userId,
+                            System.UserUpdate(
+                                username = editUsername.takeIf { it != current.username },
+                                full_name = editFullName.takeIf { it != current.full_name },
+                                email = editEmail.takeIf { it != (current.email ?: "") },
+                                home = editHome.takeIf { it != current.home },
+                                shell = editShell.takeIf { it != current.shell },
+                                locked = editLocked.takeIf { it != current.locked },
+                                password_disabled = editPasswordDisabled
+                                    .takeIf { it != current.password_disabled }
+                            )
+                        )
+                    },
+                    undoEnabled = hasChanges,
+                    saveEnabled = editUsername.isNotBlank(),
+                    isSaving = uiState.isUpdating,
+                    saveSuccess = uiState.updateResult == true
+                )
+                current != null -> {
+                    val actions = buildList {
+                        if (!current.builtin && !current.password_disabled) {
+                            add(
+                                ToolbarAction(
+                                    icon = Icons.Default.Key,
+                                    contentDescription = "Change password",
+                                    onClick = { showPasswordSheet = true }
+                                )
+                            )
+                        }
+                        if (current.twofactor_auth_configured) {
+                            add(
+                                ToolbarAction(
+                                    icon = Icons.Default.Refresh,
+                                    contentDescription = "Manage two-factor authentication",
+                                    onClick = { showTwoFactorSheet = true }
+                                )
+                            )
+                        }
+                        add(
+                            ToolbarAction(
+                                icon = Icons.Default.Edit,
+                                contentDescription = "Edit user",
+                                onClick = { enterEditMode(current) },
+                                emphasis = ToolbarActionEmphasis.Primary
+                            )
+                        )
+                        add(
+                            ToolbarAction(
+                                icon = Icons.Default.Delete,
+                                contentDescription = "Delete user",
+                                onClick = { showDeleteDialog = true },
+                                enabled = !uiState.isDeleting && !current.builtin,
+                                emphasis = ToolbarActionEmphasis.Destructive
+                            )
+                        )
+                    }
+                    FloatingActionToolbar(actions)
+                }
+                else -> Unit
+            }
+        },
         content = {
             when {
                 uiState.isLoading -> Box(Modifier.fillMaxWidth().height(320.dp)) {
                     LoadingScreen("Loading user details")
                 }
                 current != null -> {
-                    CascadeItem(index = 0) {
-                    DetailHeroCard(
-                        title = current.username,
-                        leading = {
-                            DetailHeroIcon(icon = Icons.Default.Person)
-                        },
-                        badge = {
-                            ExpressiveStatusText(
-                                label = statusLabel,
-                                tone = if (current.locked) StatusTone.NEGATIVE else StatusTone.NEUTRAL
+                    if (isEditing) {
+                        CascadeItem(index = 0) {
+                            EditUserForm(
+                                username = editUsername, onUsernameChange = { editUsername = it },
+                                fullName = editFullName, onFullNameChange = { editFullName = it },
+                                email = editEmail, onEmailChange = { editEmail = it },
+                                home = editHome, onHomeChange = { editHome = it },
+                                shell = editShell, onShellChange = { editShell = it },
+                                locked = editLocked, onLockedChange = { editLocked = it },
+                                passwordDisabled = editPasswordDisabled,
+                                onPasswordDisabledChange = { editPasswordDisabled = it }
                             )
                         }
-                    )
-                    }
-
-                    if (isEditing) {
-                        CascadeItem(index = 1) {
-                        EditUserForm(
-                            username = editUsername, onUsernameChange = { editUsername = it },
-                            fullName = editFullName, onFullNameChange = { editFullName = it },
-                            email = editEmail, onEmailChange = { editEmail = it },
-                            home = editHome, onHomeChange = { editHome = it },
-                            shell = editShell, onShellChange = { editShell = it },
-                            locked = editLocked, onLockedChange = { editLocked = it },
-                            passwordDisabled = editPasswordDisabled,
-                            onPasswordDisabledChange = { editPasswordDisabled = it }
-                        )
-                        }
-                        CascadeItem(index = 2) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { isEditing = false },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("Cancel") }
-                            Button(
-                                onClick = {
-                                    viewModel.updateUser(
-                                        userId,
-                                        System.UserUpdate(
-                                            username = editUsername.takeIf { it != current.username },
-                                            full_name = editFullName.takeIf { it != current.full_name },
-                                            email = editEmail.takeIf { it != (current.email ?: "") },
-                                            home = editHome.takeIf { it != current.home },
-                                            shell = editShell.takeIf { it != current.shell },
-                                            locked = editLocked.takeIf { it != current.locked },
-                                            password_disabled = editPasswordDisabled
-                                                .takeIf { it != current.password_disabled }
-                                        )
-                                    )
-                                },
-                                enabled = !uiState.isUpdating && editUsername.isNotBlank(),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                if (uiState.isUpdating) {
-                                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Icon(Icons.Default.Save, null, Modifier.size(18.dp))
+                    } else {
+                        CascadeItem(index = 0) {
+                            ExpressiveSection(title = "Account Info", icon = Icons.Default.Person) {
+                                ExpressiveInfoCard {
+                                    InfoRow("UID", current.uid.toString())
+                                    ExpressiveDivider()
+                                    InfoRow("Username", current.username)
+                                    ExpressiveDivider()
+                                    InfoRow("Full Name", current.full_name)
+                                    ExpressiveDivider()
+                                    InfoRow("Email", current.email ?: "—")
+                                    ExpressiveDivider()
+                                    InfoRow("Home", current.home)
+                                    ExpressiveDivider()
+                                    InfoRow("Shell", current.shell)
                                 }
-                                Spacer(Modifier.width(8.dp))
-                                Text("Save")
                             }
                         }
-                        }
-                    } else {
+
                         CascadeItem(index = 1) {
-                        DetailSection(
-                            title = "Account Info",
-                        ) {
-                            DetailRow("UID", current.uid.toString())
-                            DetailRow("Username", current.username)
-                            DetailRow("Full Name", current.full_name)
-                            DetailRow("Email", current.email ?: "—")
-                            DetailRow("Home", current.home)
-                            DetailRow("Shell", current.shell)
-                        }
+                            ExpressiveSection(title = "Status & Permissions", icon = Icons.Default.Refresh) {
+                                ExpressiveInfoCard {
+                                    InfoRow("Built-in", if (current.builtin) "Yes" else "No")
+                                    ExpressiveDivider()
+                                    InfoRow("Local", if (current.local) "Yes" else "No")
+                                    ExpressiveDivider()
+                                    InfoRow("Locked", if (current.locked) "Yes" else "No")
+                                    ExpressiveDivider()
+                                    InfoRow("SMB Access", if (current.smb) "Enabled" else "Disabled")
+                                    ExpressiveDivider()
+                                    InfoRow("Password", if (current.password_disabled) "Disabled" else "Enabled")
+                                    ExpressiveDivider()
+                                    InfoRow("SSH Password", if (current.ssh_password_enabled) "Enabled" else "Disabled")
+                                    ExpressiveDivider()
+                                    InfoRow("2FA", if (current.twofactor_auth_configured) "Configured" else "Not configured")
+                                    ExpressiveDivider()
+                                    InfoRow("Change Required", if (current.password_change_required) "Yes" else "No")
+                                }
+                            }
                         }
 
                         CascadeItem(index = 2) {
-                        DetailSection(
-                            title = "Status & Permissions",
-                        ) {
-                            DetailRow("Built-in", if (current.builtin) "Yes" else "No")
-                            DetailRow("Local", if (current.local) "Yes" else "No")
-                            DetailRow("Locked", if (current.locked) "Yes" else "No")
-                            DetailRow("SMB Access", if (current.smb) "Enabled" else "Disabled")
-                            DetailRow("Password", if (current.password_disabled) "Disabled" else "Enabled")
-                            DetailRow("SSH Password", if (current.ssh_password_enabled) "Enabled" else "Disabled")
-                            DetailRow("2FA", if (current.twofactor_auth_configured) "Configured" else "Not configured")
-                            DetailRow("Change Required", if (current.password_change_required) "Yes" else "No")
-                        }
+                            ExpressiveSection(title = "Roles & Groups", icon = Icons.Default.Person) {
+                                ExpressiveInfoCard {
+                                    InfoRow("Roles", current.roles.joinToString(", ").ifEmpty { "—" })
+                                    ExpressiveDivider()
+                                    InfoRow(
+                                        "Primary Group",
+                                        current.group?.bsdgrp_group ?: "—"
+                                    )
+                                    ExpressiveDivider()
+                                    InfoRow(
+                                        "GID",
+                                        current.group?.bsdgrp_gid?.toString() ?: "—"
+                                    )
+                                    ExpressiveDivider()
+                                    InfoRow("Groups", current.groups.joinToString(", ").ifEmpty { "—" })
+                                }
+                            }
                         }
 
                         CascadeItem(index = 3) {
-                        DetailSection(
-                            title = "Roles & Groups",
-                        ) {
-                            DetailRow("Roles", current.roles.joinToString(", ").ifEmpty { "—" })
-                            DetailRow(
-                                "Primary Group",
-                                current.group?.bsdgrp_group ?: "—"
-                            )
-                            DetailRow(
-                                "GID",
-                                current.group?.bsdgrp_gid?.toString() ?: "—"
-                            )
-                            DetailRow("Groups", current.groups.joinToString(", ").ifEmpty { "—" })
-                        }
-                        }
-
-                        CascadeItem(index = 4) {
-                        DetailSection(
-                            title = "Password",
-                        ) {
-                            DetailRow("Age (days)", current.password_age?.toString() ?: "—")
-                            DetailRow("SMB Hash", if (current.smbhash != null && current.smbhash != "") "Present" else "—")
-                            DetailRow("SID", current.sid ?: "—")
-                        }
-                        }
-
-                        CascadeItem(index = 5) {
-                        if (!current.builtin && !current.password_disabled) {
-                            OutlinedButton(
-                                onClick = { showPasswordSheet = true },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Icon(Icons.Default.Key, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Change Password")
-                            }
-                        }
-                        }
-
-                        CascadeItem(index = 6) {
-                        if (current.twofactor_auth_configured) {
-                            DetailSection(
-                                title = "Two-Factor Authentication",
-                                ) {
-                                Text(
-                                    "2FA is currently configured for this account",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                OutlinedButton(
-                                    onClick = { showTwoFactorSheet = true },
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    Icon(Icons.Default.Refresh, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Text("Manage 2FA")
+                            ExpressiveSection(title = "Password", icon = Icons.Default.Key) {
+                                ExpressiveInfoCard {
+                                    InfoRow("Age (days)", current.password_age?.toString() ?: "—")
+                                    ExpressiveDivider()
+                                    InfoRow("SMB Hash", if (current.smbhash != null && current.smbhash != "") "Present" else "—")
+                                    ExpressiveDivider()
+                                    InfoRow("SID", current.sid ?: "—")
                                 }
                             }
-                        }
-                        }
-
-                        CascadeItem(index = 7) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { enterEditMode(current) },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(Icons.Default.Edit, null, Modifier.size(18.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Edit")
-                            }
-                            OutlinedButton(
-                                onClick = { showDeleteDialog = true },
-                                enabled = !uiState.isDeleting && !current.builtin,
-                                colors = ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                ),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                if (uiState.isDeleting) {
-                                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                } else {
-                                    Icon(Icons.Default.Delete, null, Modifier.size(18.dp))
-                                }
-                                Spacer(Modifier.width(8.dp))
-                                Text("Delete")
-                            }
-                        }
                         }
                     }
                 }
@@ -502,25 +493,6 @@ fun UserDetailScreen(
 }
 
 @Composable
-private fun DetailSection(
-    title: String,
-    content: @Composable () -> Unit
-) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Text(
-            title,
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        content()
-    }
-}
-
-@Composable
 private fun EditUserForm(
     username: String, onUsernameChange: (String) -> Unit,
     fullName: String, onFullNameChange: (String) -> Unit,
@@ -530,105 +502,69 @@ private fun EditUserForm(
     locked: Boolean, onLockedChange: (Boolean) -> Unit,
     passwordDisabled: Boolean, onPasswordDisabledChange: (Boolean) -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                Icons.Default.Edit, null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(18.dp)
-            )
-            Text(
-                "Edit User",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    ExpressiveSection(title = "Edit User", icon = Icons.Default.Edit) {
+        ExpressiveInfoCard {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = username, onValueChange = onUsernameChange,
+                    label = { Text("Username") },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true
+                )
+                OutlinedTextField(
+                    value = fullName, onValueChange = onFullNameChange,
+                    label = { Text("Full Name") },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true
+                )
+                OutlinedTextField(
+                    value = email, onValueChange = onEmailChange,
+                    label = { Text("Email") },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true
+                )
+                OutlinedTextField(
+                    value = home, onValueChange = onHomeChange,
+                    label = { Text("Home Directory") },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true
+                )
+                OutlinedTextField(
+                    value = shell, onValueChange = onShellChange,
+                    label = { Text("Shell") },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true
+                )
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = locked,
+                            role = Role.Switch,
+                            onValueChange = onLockedChange
+                        ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Locked", style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f))
+                    Switch(checked = locked, onCheckedChange = null)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = passwordDisabled,
+                            role = Role.Switch,
+                            onValueChange = onPasswordDisabledChange
+                        ),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Password Disabled", style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f))
+                    Switch(
+                        checked = passwordDisabled,
+                        onCheckedChange = null
+                    )
+                }
+            }
         }
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-        )
-        OutlinedTextField(
-            value = username, onValueChange = onUsernameChange,
-            label = { Text("Username") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true
-        )
-        OutlinedTextField(
-            value = fullName, onValueChange = onFullNameChange,
-            label = { Text("Full Name") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true
-        )
-        OutlinedTextField(
-            value = email, onValueChange = onEmailChange,
-            label = { Text("Email") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true
-        )
-        OutlinedTextField(
-            value = home, onValueChange = onHomeChange,
-            label = { Text("Home Directory") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true
-        )
-        OutlinedTextField(
-            value = shell, onValueChange = onShellChange,
-            label = { Text("Shell") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true
-        )
-        HorizontalDivider(
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-        )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = locked,
-                    role = Role.Switch,
-                    onValueChange = onLockedChange
-                ),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Locked", style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f))
-            Switch(checked = locked, onCheckedChange = null)
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = passwordDisabled,
-                    role = Role.Switch,
-                    onValueChange = onPasswordDisabledChange
-                ),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Password Disabled", style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.weight(1f))
-            Switch(
-                checked = passwordDisabled,
-                onCheckedChange = null
-            )
-        }
-    }
-}
-
-@Composable
-private fun DetailRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface
-        )
     }
 }

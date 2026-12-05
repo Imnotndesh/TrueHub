@@ -1,20 +1,21 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.globalvirt
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -39,7 +40,12 @@ import com.imnotndesh.truehub.ui.components.LoadingScreen
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoice
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceField
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveChoiceSheet
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 import com.imnotndesh.truehub.ui.components.expressive.ExpressiveTextField
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 import com.imnotndesh.truehub.ui.components.expressive.JobProgressView
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerConfig
 import com.imnotndesh.truehub.ui.homepage.dataset.DatasetPickerSheet
@@ -110,55 +116,64 @@ fun GlobalVirtSettingsScreen(
                     }
                     else -> {
                         CascadeItem(index = 0) {
-                        SectionLabel("Storage")
-                        InfoRow(label = "Default pool", value = config.pool ?: "None")
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        InfoRow(label = "Dataset", value = config.dataset ?: "Not configured")
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        InfoRow(
-                            label = "Storage pools",
-                            value = config.storagePools?.joinToString(", ")?.ifBlank { null } ?: "None"
-                        )
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        InfoRow(label = "State", value = config.state ?: "Unknown")
+                            ExpressiveSection(title = "Storage", icon = Icons.Default.Storage) {
+                                ExpressiveInfoCard {
+                                    InfoRow(label = "Default pool", value = config.pool ?: "None")
+                                    ExpressiveDivider()
+                                    InfoRow(label = "Dataset", value = config.dataset ?: "Not configured")
+                                    ExpressiveDivider()
+                                    InfoRow(
+                                        label = "Storage pools",
+                                        value = config.storagePools?.joinToString(", ")?.ifBlank { null } ?: "None"
+                                    )
+                                    ExpressiveDivider()
+                                    InfoRow(label = "State", value = config.state ?: "Unknown")
+                                }
+                            }
                         }
 
                         CascadeItem(index = 1) {
-                        SectionLabel("Networking")
-                        InfoRow(label = "Bridge", value = config.bridge ?: "Automatic")
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        InfoRow(label = "IPv4 network", value = config.v4Network ?: "Default")
-                        HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                        InfoRow(label = "IPv6 network", value = config.v6Network ?: "Default")
-                        state.bridgeNetwork?.let { network ->
-                            network.ipv4Address?.let {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                InfoRow(label = "Bridge IPv4", value = it)
+                            ExpressiveSection(title = "Networking", icon = Icons.Default.Dns) {
+                                ExpressiveInfoCard {
+                                    InfoRow(label = "Bridge", value = config.bridge ?: "Automatic")
+                                    ExpressiveDivider()
+                                    InfoRow(label = "IPv4 network", value = config.v4Network ?: "Default")
+                                    ExpressiveDivider()
+                                    InfoRow(label = "IPv6 network", value = config.v6Network ?: "Default")
+                                    state.bridgeNetwork?.let { network ->
+                                        network.ipv4Address?.let {
+                                            ExpressiveDivider()
+                                            InfoRow(label = "Bridge IPv4", value = it)
+                                        }
+                                        network.ipv4Nat?.let {
+                                            ExpressiveDivider()
+                                            InfoRow(label = "IPv4 NAT", value = if (it) "Enabled" else "Disabled")
+                                        }
+                                        network.ipv6Address?.let {
+                                            ExpressiveDivider()
+                                            InfoRow(label = "Bridge IPv6", value = it)
+                                        }
+                                        network.ipv6Nat?.let {
+                                            ExpressiveDivider()
+                                            InfoRow(label = "IPv6 NAT", value = if (it) "Enabled" else "Disabled")
+                                        }
+                                    }
+                                }
                             }
-                            network.ipv4Nat?.let {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                InfoRow(label = "IPv4 NAT", value = if (it) "Enabled" else "Disabled")
-                            }
-                            network.ipv6Address?.let {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                InfoRow(label = "Bridge IPv6", value = it)
-                            }
-                            network.ipv6Nat?.let {
-                                HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-                                InfoRow(label = "IPv6 NAT", value = if (it) "Enabled" else "Disabled")
-                            }
-                        }
                         }
 
                         CascadeItem(index = 2) {
-                        SectionLabel("About")
-                        Text(
-                            text = "These settings control where container and VM data is stored " +
-                                "and which network bridge they use. A null pool disables the " +
-                                "virtualization service; an automatic bridge is created when needed.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                            ExpressiveSection(title = "About", icon = Icons.Default.Info) {
+                                ExpressiveInfoCard {
+                                    Text(
+                                        text = "These settings control where container and VM data is stored " +
+                                            "and which network bridge they use. A null pool disables the " +
+                                            "virtualization service; an automatic bridge is created when needed.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -180,38 +195,6 @@ fun GlobalVirtSettingsScreen(
                 showEditor = false
                 viewModel.update(pool, bridge, pools, v4, v6)
             }
-        )
-    }
-}
-
-@Composable
-private fun SectionLabel(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-    )
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(0.4f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.6f)
         )
     }
 }
@@ -238,6 +221,15 @@ private fun GlobalVirtEditSheet(
     var showPoolPicker by remember { mutableStateOf(false) }
     var showBridgePicker by remember { mutableStateOf(false) }
     var showDatasetPicker by remember { mutableStateOf(false) }
+
+    val baselinePool = remember { config.pool.orEmpty() }
+    val baselineBridge = remember { config.bridge.orEmpty() }
+    val baselineStoragePools = remember { config.storagePools?.joinToString(", ").orEmpty() }
+    val baselineV4Network = remember { config.v4Network.orEmpty() }
+    val baselineV6Network = remember { config.v6Network.orEmpty() }
+    val hasChanges = pool != baselinePool || bridge != baselineBridge ||
+        storagePools != baselineStoragePools ||
+        v4Network != baselineV4Network || v6Network != baselineV6Network
 
     LaunchedEffect(bridgeNetwork) {
         bridgeNetwork?.ipv4Address?.let { v4Network = it }
@@ -285,20 +277,20 @@ private fun GlobalVirtEditSheet(
                 label = "IPv6 network CIDR",
                 placeholder = "Optional"
             )
-            Row(
+            Box(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                contentAlignment = Alignment.CenterEnd
             ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    enabled = !isSaving,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp),
-                    shape = MaterialTheme.shapes.large
-                ) { Text("Cancel") }
-                Button(
-                    onClick = {
+                FormActionToolbar(
+                    onCancel = onDismiss,
+                    onUndo = {
+                        pool = baselinePool
+                        bridge = baselineBridge
+                        storagePools = baselineStoragePools
+                        v4Network = baselineV4Network
+                        v6Network = baselineV6Network
+                    },
+                    onSave = {
                         val normalizedBridge = if (bridge == AUTO_BRIDGE) "" else bridge
                         onSave(
                             pool,
@@ -308,12 +300,12 @@ private fun GlobalVirtEditSheet(
                             v6Network
                         )
                     },
-                    enabled = !isSaving,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(52.dp),
-                    shape = MaterialTheme.shapes.large
-                ) { Text("Save") }
+                    undoEnabled = hasChanges,
+                    saveEnabled = true,
+                    isSaving = isSaving,
+                    cancelDescription = "Discard changes",
+                    saveDescription = "Save global settings"
+                )
             }
         }
     }

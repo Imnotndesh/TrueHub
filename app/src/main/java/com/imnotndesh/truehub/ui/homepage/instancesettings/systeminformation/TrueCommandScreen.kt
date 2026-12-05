@@ -1,24 +1,16 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.systeminformation
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -37,14 +29,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 
 @Composable
 fun TrueCommandScreen(
@@ -57,11 +52,15 @@ fun TrueCommandScreen(
 
     var enabled by remember { mutableStateOf(false) }
     var apiKey by remember { mutableStateOf("") }
+    var enabledBaseline by remember { mutableStateOf(false) }
+    var apiKeyBaseline by remember { mutableStateOf("") }
 
-    LaunchedEffect(Unit) { vm.refresh() }
+    LaunchedEffect(Unit) { vm.load() }
 
     LaunchedEffect(uiState.config?.enabled) {
-        enabled = uiState.config?.enabled ?: false
+        val current = uiState.config?.enabled ?: false
+        enabled = current
+        enabledBaseline = current
     }
 
     LaunchedEffect(uiState.actionMessage) {
@@ -70,6 +69,8 @@ fun TrueCommandScreen(
             vm.clearActionMessage()
         }
     }
+
+    val hasChanges = enabled != enabledBaseline || apiKey != apiKeyBaseline
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -84,6 +85,23 @@ fun TrueCommandScreen(
             onRefresh = { vm.refresh() },
             refreshing = uiState.isRefreshing,
             modifier = Modifier.fillMaxSize(),
+            bottomBar = {
+                if (uiState.config != null) {
+                    FormActionToolbar(
+                        onCancel = onNavigateBack,
+                        onUndo = {
+                            enabled = enabledBaseline
+                            apiKey = apiKeyBaseline
+                        },
+                        onSave = { vm.updateConfig(enabled, apiKey.ifBlank { null }) },
+                        undoEnabled = hasChanges,
+                        saveEnabled = hasChanges,
+                        isSaving = uiState.isActing,
+                        cancelDescription = "Discard changes",
+                        saveDescription = "Save configuration"
+                    )
+                }
+            },
             content = {
                 if (uiState.isLoading && uiState.config == null) {
                     Column(Modifier.fillMaxWidth().height(320.dp)) {
@@ -93,51 +111,45 @@ fun TrueCommandScreen(
                     val config = uiState.config
                     if (config != null) {
                         CascadeItem(index = 0) {
-                        ExpressiveSection(title = "Connection", icon = Icons.Default.Dns) {
-                            InfoRow("Status", config.status)
-                            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                            InfoRow("Status Reason", config.statusReason ?: "—")
-                            if (config.remoteUrl != null) {
-                                HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                InfoRow("Remote URL", config.remoteUrl)
-                            }
-                            if (config.remoteIpAddress != null) {
-                                HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                                InfoRow("Remote IP", config.remoteIpAddress)
+                            ExpressiveSection(title = "Connection", icon = Icons.Default.Dns) {
+                                ExpressiveInfoCard {
+                                    InfoRow("Status", config.status)
+                                    ExpressiveDivider()
+                                    InfoRow("Status Reason", config.statusReason ?: "—")
+                                    if (config.remoteUrl != null) {
+                                        ExpressiveDivider()
+                                        InfoRow("Remote URL", config.remoteUrl)
+                                    }
+                                    if (config.remoteIpAddress != null) {
+                                        ExpressiveDivider()
+                                        InfoRow("Remote IP", config.remoteIpAddress)
+                                    }
+                                }
                             }
                         }
-                        }
-                    }
 
-                    CascadeItem(index = 1) {
-                    ExpressiveSection(title = "Configuration", icon = Icons.Default.Key) {
-                        ToggleRow(
-                            label = "Enable TrueCommand",
-                            description = "Enable the TrueCommand integration.",
-                            checked = enabled,
-                            onCheckedChange = { enabled = it }
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        OutlinedTextField(
-                            value = apiKey,
-                            onValueChange = { if (it.length <= 16) apiKey = it },
-                            label = { Text("API Key (16 characters)") },
-                            singleLine = true,
-                            shape = RoundedCornerShape(12.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        Spacer(Modifier.height(16.dp))
-                        Button(
-                            onClick = { vm.updateConfig(enabled, apiKey.ifBlank { null }) },
-                            enabled = !uiState.isActing,
-                            modifier = Modifier.fillMaxWidth().height(52.dp),
-                            shape = RoundedCornerShape(16.dp)
-                        ) {
-                            Icon(Icons.Default.Save, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Save Configuration", fontWeight = FontWeight.SemiBold)
+                        CascadeItem(index = 1) {
+                            ExpressiveSection(title = "Configuration", icon = Icons.Default.Key) {
+                                ExpressiveInfoCard {
+                                    ToggleRow(
+                                        label = "Enable TrueCommand",
+                                        description = "Enable the TrueCommand integration.",
+                                        checked = enabled,
+                                        onCheckedChange = { enabled = it }
+                                    )
+                                    OutlinedTextField(
+                                        value = apiKey,
+                                        onValueChange = { if (it.length <= 16) apiKey = it },
+                                        label = { Text("API Key (16 characters)") },
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(16.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 16.dp)
+                                    )
+                                }
+                            }
                         }
-                    }
                     }
                 }
             }
@@ -171,30 +183,5 @@ private fun ToggleRow(label: String, description: String, checked: Boolean, onCh
             )
         }
         Switch(checked = checked, onCheckedChange = null)
-    }
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(0.4f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.6f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }

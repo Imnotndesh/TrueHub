@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Hardware
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -20,11 +21,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
 
 @Composable
 fun SystemInformationScreen(
@@ -40,20 +44,23 @@ fun SystemInformationScreen(
         modifier = Modifier.fillMaxSize(),
         content = {
             CascadeItem(index = 0) {
-            InfoEntryRow(
-                icon = Icons.Default.Build,
-                title = "Software Information",
-                subtitle = "Version, features, product type and release notes",
-                onClick = onNavigateToSoftwareInformation
-            )
-            }
-            CascadeItem(index = 1) {
-            InfoEntryRow(
-                icon = Icons.Default.Hardware,
-                title = "Hardware Information",
-                subtitle = "CPU, memory, storage, chassis and identifiers",
-                onClick = onNavigateToHardwareInformation
-            )
+                ExpressiveSection(title = "System", icon = Icons.Default.Info) {
+                    ExpressiveInfoCard {
+                        InfoEntryRow(
+                            icon = Icons.Default.Build,
+                            title = "Software Information",
+                            subtitle = "Version, features, product type and release notes",
+                            onClick = onNavigateToSoftwareInformation
+                        )
+                        ExpressiveDivider()
+                        InfoEntryRow(
+                            icon = Icons.Default.Hardware,
+                            title = "Hardware Information",
+                            subtitle = "CPU, memory, storage, chassis and identifiers",
+                            onClick = onNavigateToHardwareInformation
+                        )
+                    }
+                }
             }
         }
     )
@@ -70,27 +77,28 @@ private fun InfoEntryRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
+            .padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.size(28.dp)
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(24.dp)
         )
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(14.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.Medium,
+                style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
             )
         }
         Icon(

@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val CACHE_KEY = "instance-settings/services"
+
 data class ServicesScreenUiState(
     val services: List<System.ServiceQueryResponse> = emptyList(),
     val isLoading: Boolean = false,
@@ -34,9 +36,20 @@ class ServicesScreenViewModel @Inject constructor(
         loadServices(isInitial = true)
     }
 
-    fun refresh() = loadServices(isInitial = false)
+    fun refresh() = loadServices(isInitial = false, forceRefresh = true)
 
-    private fun loadServices(isInitial: Boolean) {
+    private fun loadServices(isInitial: Boolean, forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<ServicesScreenUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    pendingServiceIds = emptySet(),
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update {
                 if (isInitial) it.copy(isLoading = true, error = null)
@@ -54,6 +67,7 @@ class ServicesScreenViewModel @Inject constructor(
                             isRefreshing = false
                         )
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update {
@@ -95,6 +109,9 @@ class ServicesScreenViewModel @Inject constructor(
                                 if (svc.id == service.id) instanceResult.data else svc
                             }
                         )
+                    }
+                    if (_uiState.value.error == null) {
+                        manager.contentCache.put(CACHE_KEY, _uiState.value)
                     }
                 }
                 is ApiResult.Error -> {

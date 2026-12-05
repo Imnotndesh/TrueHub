@@ -2,20 +2,10 @@ package com.imnotndesh.truehub.ui.homepage.instancesettings.apikeys
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.VpnKey
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -46,8 +35,12 @@ import com.imnotndesh.truehub.ui.adaptive.ProvideTrueHubWindowForPreview
 import com.imnotndesh.truehub.ui.adaptive.WidthClass
 import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
 import androidx.compose.ui.tooling.preview.Preview
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ApiKeyCreateScreen(
     manager: TrueNASApiManager,
@@ -78,6 +71,7 @@ fun ApiKeyCreateScreen(
             expires_at = expiresAt.ifBlank { null }
         ))
     }
+    val hasChanges = name.isNotEmpty() || username.isNotEmpty() || expiresAt.isNotEmpty()
 
     CollapsingScreen(
         title = "Create API Key",
@@ -85,6 +79,23 @@ fun ApiKeyCreateScreen(
         onBack = onNavigateBack,
         error = uiState.error,
         onDismissError = { vm.clearCreateError() },
+        bottomBar = {
+            if (uiState.createResult == null) {
+                FormActionToolbar(
+                    onCancel = onCancel,
+                    onUndo = {
+                        name = ""
+                        username = ""
+                        expiresAt = ""
+                    },
+                    onSave = onCreate,
+                    undoEnabled = hasChanges,
+                    saveEnabled = !uiState.isCreating && username.isNotBlank(),
+                    isSaving = uiState.isCreating,
+                    saveDescription = "Create key"
+                )
+            }
+        },
         content = {
             ApiKeyCreateContent(
                 window = window,
@@ -94,9 +105,7 @@ fun ApiKeyCreateScreen(
                 onUsernameChange = { username = it },
                 expiresAt = expiresAt,
                 onExpiresAtChange = { expiresAt = it },
-                isCreating = uiState.isCreating,
                 createResult = uiState.createResult,
-                onCancel = onCancel,
                 onCreate = onCreate,
                 onDismissReveal = { vm.clearCreateResult(); onNavigateBack() }
             )
@@ -105,7 +114,7 @@ fun ApiKeyCreateScreen(
 }
 
 @Composable
-private fun ColumnScope.ApiKeyCreateContent(
+private fun ApiKeyCreateContent(
     window: TrueHubWindow,
     name: String,
     onNameChange: (String) -> Unit,
@@ -113,9 +122,7 @@ private fun ColumnScope.ApiKeyCreateContent(
     onUsernameChange: (String) -> Unit,
     expiresAt: String,
     onExpiresAtChange: (String) -> Unit,
-    isCreating: Boolean,
     createResult: System.ApiKeyEntryWithKey?,
-    onCancel: () -> Unit,
     onCreate: () -> Unit,
     onDismissReveal: () -> Unit,
 ) {
@@ -126,7 +133,7 @@ private fun ColumnScope.ApiKeyCreateContent(
             onDismiss = onDismissReveal
         )
     } else {
-        val canCreate = !isCreating && username.isNotBlank()
+        val canCreate = username.isNotBlank()
         val fullWidth = window.isCompactWidth
 
         Column(
@@ -142,73 +149,40 @@ private fun ColumnScope.ApiKeyCreateContent(
             verticalArrangement = Arrangement.spacedBy(if (fullWidth) 16.dp else 12.dp)
         ) {
             CascadeItem(index = 0) {
-            ApiKeyCreateSection(
-                name = name, onNameChange = onNameChange,
-                username = username, onUsernameChange = onUsernameChange,
-                expiresAt = expiresAt, onExpiresAtChange = onExpiresAtChange,
-                modifier = Modifier.fillMaxWidth()
-            )
+                ExpressiveSection(title = "Key Details", icon = Icons.Default.VpnKey) {
+                    ExpressiveInfoCard {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = name,
+                                onValueChange = onNameChange,
+                                label = { Text("Key Name") },
+                                placeholder = { Text("e.g. My App Key") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = username,
+                                onValueChange = onUsernameChange,
+                                label = { Text("Username *") },
+                                placeholder = { Text("e.g. admin") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = expiresAt,
+                                onValueChange = onExpiresAtChange,
+                                label = { Text("Expires At (optional)") },
+                                placeholder = { Text("YYYY-MM-DD or leave empty") },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+                        }
+                    }
+                }
             }
-            CascadeItem(index = 1, modifier = Modifier.fillMaxWidth()) {
-            ApiKeyCreateButtons(
-                isCreating = isCreating,
-                enabled = canCreate,
-                onCancel = onCancel,
-                onCreate = onCreate,
-                fullWidth = fullWidth
-            )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ApiKeyCreateSection(
-    name: String,
-    onNameChange: (String) -> Unit,
-    username: String,
-    onUsernameChange: (String) -> Unit,
-    expiresAt: String,
-    onExpiresAtChange: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Icon(Icons.Default.VpnKey, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-            Text("New API Key", style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
-        OutlinedTextField(value = name, onValueChange = onNameChange,
-            label = { Text("Key Name") }, placeholder = { Text("e.g. My App Key") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = username, onValueChange = onUsernameChange,
-            label = { Text("Username *") }, placeholder = { Text("e.g. admin") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true)
-        OutlinedTextField(value = expiresAt, onValueChange = onExpiresAtChange,
-            label = { Text("Expires At (optional)") }, placeholder = { Text("YYYY-MM-DD or leave empty") },
-            modifier = Modifier.fillMaxWidth(), singleLine = true)
-    }
-}
-
-@Composable
-private fun ColumnScope.ApiKeyCreateButtons(
-    isCreating: Boolean,
-    enabled: Boolean,
-    onCancel: () -> Unit,
-    onCreate: () -> Unit,
-    fullWidth: Boolean,
-) {
-    Row(
-        modifier = if (fullWidth) Modifier.fillMaxWidth() else Modifier.align(Alignment.End),
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        val buttonModifier = if (fullWidth) Modifier.weight(1f) else Modifier
-        OutlinedButton(onClick = onCancel, modifier = buttonModifier) { Text("Cancel") }
-        Button(onClick = onCreate, enabled = enabled, modifier = buttonModifier) {
-            if (isCreating) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Icon(Icons.Default.VpnKey, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp)); Text("Create Key")
         }
     }
 }
@@ -259,7 +233,7 @@ private fun PreviewShell(width: WidthClass) {
                     window = window, name = name, onNameChange = { name = it },
                     username = username, onUsernameChange = { username = it },
                     expiresAt = expiresAt, onExpiresAtChange = { expiresAt = it },
-                    isCreating = false, createResult = null, onCancel = {}, onCreate = {}, onDismissReveal = {}
+                    createResult = null, onCreate = {}, onDismissReveal = {}
                 )
             }
         )

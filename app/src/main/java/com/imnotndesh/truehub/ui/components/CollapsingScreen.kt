@@ -1,8 +1,11 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
+
 package com.imnotndesh.truehub.ui.components
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -57,9 +60,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -72,6 +78,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.activity.compose.PredictiveBackHandler
 
 @Composable
 fun CollapsingScreen(
@@ -88,6 +95,8 @@ fun CollapsingScreen(
     refreshing: Boolean = false,
     contentKey: Any? = null,
     bottomBar: (@Composable () -> Unit)? = null,
+    fab: (@Composable () -> Unit)? = null,
+    floatingNavBar: Boolean = false,
     statusFade: Boolean = true,
     content: (@Composable ColumnScope.() -> Unit)? = null,
     lazyContent: (LazyListScope.() -> Unit)? = null,
@@ -98,7 +107,11 @@ fun CollapsingScreen(
 
     val listState = rememberLazyListState()
     val travel = with(LocalDensity.current) { 160.dp.toPx() }
-    val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val navBottom = if (floatingNavBar) {
+        floatingNavBottomClearance()
+    } else {
+        WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    }
 
     val progress by remember {
         derivedStateOf {
@@ -126,14 +139,46 @@ fun CollapsingScreen(
         else -> progress > 0.5f
     }
 
+    var backProgress by remember { mutableFloatStateOf(0f) }
+    val motion = MaterialTheme.motionScheme
+    val backScale by animateFloatAsState(
+        targetValue = 1f - backProgress * 0.1f,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "predictiveBackScale",
+    )
+    val backCorner by animateDpAsState(
+        targetValue = (backProgress * 24).dp,
+        animationSpec = motion.fastSpatialSpec(),
+        label = "predictiveBackCorner",
+    )
+
+    PredictiveBackHandler(enabled = showBack) { progressFlow ->
+        try {
+            progressFlow.collect { event -> backProgress = event.progress }
+            onBack()
+        } finally {
+            backProgress = 0f
+        }
+    }
+
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onBackground) {
     Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                scaleX = backScale
+                scaleY = backScale
+            }
+            .clip(RoundedCornerShape(backCorner.coerceIn(0.dp, 32.dp)))
+            .background(MaterialTheme.colorScheme.background)
+    ) {
         val list: @Composable () -> Unit = {
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(
-                    bottom = (if (bottomBar != null) 84.dp else 24.dp) + navBottom
+                    bottom = (if (bottomBar != null || fab != null) 96.dp else 24.dp) + navBottom
                 ),
             ) {
                 item(key = "hero") {
@@ -318,6 +363,18 @@ fun CollapsingScreen(
                 bottomBar()
             }
         }
+
+        if (fab != null) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 16.dp),
+            ) {
+                fab()
+            }
+        }
+    }
     }
     }
 }

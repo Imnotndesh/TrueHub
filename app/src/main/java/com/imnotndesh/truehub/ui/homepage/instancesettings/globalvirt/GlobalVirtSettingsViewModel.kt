@@ -39,6 +39,10 @@ class GlobalVirtSettingsViewModel @Inject constructor(
         load()
     }
 
+    companion object {
+        private const val CACHE_KEY = "instance-settings/global-virt"
+    }
+
     fun load() {
         loadInternal(isRefresh = false)
     }
@@ -48,6 +52,18 @@ class GlobalVirtSettingsViewModel @Inject constructor(
     }
 
     private fun loadInternal(isRefresh: Boolean) {
+        if (!isRefresh) {
+            manager.contentCache.get<GlobalVirtUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isSaving = false,
+                    saveJob = null,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             val hasConfig = _uiState.value.config != null
             _uiState.update {
@@ -73,6 +89,9 @@ class GlobalVirtSettingsViewModel @Inject constructor(
                         (bridgesResult as? ApiResult.Error)?.message
                     ).firstOrNull()
                 )
+            }
+            if (_uiState.value.error == null) {
+                manager.contentCache.put(CACHE_KEY, _uiState.value)
             }
             (configResult as? ApiResult.Success)?.data?.bridge?.let { loadBridgeNetwork(it) }
         }
@@ -128,6 +147,7 @@ class GlobalVirtSettingsViewModel @Inject constructor(
                         when (job.state) {
                             "SUCCESS" -> {
                                 _uiState.update { it.copy(isSaving = false, saveJob = null) }
+                                manager.contentCache.invalidate(CACHE_KEY)
                                 loadInternal(isRefresh = false)
                                 return@launch
                             }

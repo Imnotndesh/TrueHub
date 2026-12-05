@@ -25,24 +25,38 @@ class AlertServicesListViewModel @Inject constructor(
     private val manager: TrueNASApiManager
 ) : ViewModel() {
 
+    companion object {
+        private const val CACHE_KEY = "instance-settings/alert-services"
+    }
+
     private val _uiState = MutableStateFlow(AlertServicesListUiState())
     val uiState: StateFlow<AlertServicesListUiState> = _uiState.asStateFlow()
 
     init {
-        loadServices(isInitial = true)
+        loadServices()
     }
 
-    fun refresh() = loadServices(isInitial = false)
+    fun refresh() = loadServices(forceRefresh = true)
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
     }
 
-    private fun loadServices(isInitial: Boolean) {
+    private fun loadServices(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<AlertServicesListUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update {
-                if (isInitial) it.copy(isLoading = true, error = null)
-                else it.copy(isRefreshing = true, error = null)
+                if (forceRefresh) it.copy(isRefreshing = true, error = null)
+                else it.copy(isLoading = true, error = null)
             }
             when (val result = manager.alertsService.listAlertServicesWithResult()) {
                 is ApiResult.Success -> {
@@ -54,6 +68,7 @@ class AlertServicesListViewModel @Inject constructor(
                             error = null
                         )
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update {

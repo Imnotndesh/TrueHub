@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,14 +32,13 @@ import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PendingActions
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material.icons.filled.Wifi
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -77,6 +77,8 @@ import com.imnotndesh.truehub.data.models.Alerts
 import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -109,6 +111,14 @@ fun AlertClassesConfigScreen(
         Alerts.AlertPolicies.entries.toList()
     }
     val expandedCategories = remember { mutableStateMapOf<String, Boolean>() }
+    var baselineEdits by remember { mutableStateOf<Map<String, AlertClassEditState>>(emptyMap()) }
+
+    LaunchedEffect(uiState.isLoading, uiState.edits) {
+        if (!uiState.isLoading && baselineEdits.isEmpty() && uiState.edits.isNotEmpty()) {
+            baselineEdits = uiState.edits
+        }
+    }
+    val hasChanges = baselineEdits.isNotEmpty() && uiState.edits != baselineEdits
 
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -128,6 +138,17 @@ fun AlertClassesConfigScreen(
                         }
                     }
                 } else {
+                    item(key = "header") {
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+                            ExpressiveSection(
+                                title = "Categories",
+                                icon = Icons.Default.NotificationsActive,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 20.dp)
+                            ) {}
+                        }
+                    }
                     items(uiState.categories, key = { it.id }) { category ->
                         val isExpanded = expandedCategories[category.id] ?: false
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
@@ -152,21 +173,22 @@ fun AlertClassesConfigScreen(
                 }
             },
             bottomBar = {
-                Button(
-                    onClick = { viewModel.save() },
-                    enabled = !uiState.isSaving,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 4.dp)
-                ) {
-                    if (uiState.isSaving) {
-                        CircularProgressIndicator(Modifier.padding(end = 8.dp).size(18.dp), strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text("Save Changes")
+                if (!uiState.isLoading) {
+                    FormActionToolbar(
+                        onCancel = onNavigateBack,
+                        onUndo = {
+                            baselineEdits.forEach { (classId, edit) ->
+                                viewModel.updateLevel(classId, edit.level)
+                                viewModel.updatePolicy(classId, edit.policy)
+                                viewModel.updateProactive(classId, edit.proactiveSupport)
+                            }
+                        },
+                        onSave = { viewModel.save() },
+                        undoEnabled = hasChanges,
+                        saveEnabled = true,
+                        isSaving = uiState.isSaving,
+                        saveSuccess = uiState.saveSuccess
+                    )
                 }
             }
         )
@@ -215,66 +237,74 @@ private fun CategorySection(
     onProactiveChanged: (String, Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { onToggleExpand() }
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = iconForCategory(category.id),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(28.dp)
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = category.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    text = "${category.classes.size} class${if (category.classes.size == 1) "" else "es"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-            Icon(
-                imageVector = Icons.Default.ExpandMore,
-                contentDescription = if (isExpanded) "Collapse" else "Expand",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                modifier = Modifier
-                    .size(22.dp)
-                    .rotate(if (isExpanded) 180f else 0f)
-            )
-        }
-
-        AnimatedVisibility(
-            visible = isExpanded,
-            enter = expandVertically(),
-            exit = shrinkVertically()
-        ) {
-            Column(
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        modifier = modifier
+    ) {
+        Column {
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(start = 44.dp, bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .clickable { onToggleExpand() }
+                    .padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                category.classes.forEach { cls ->
-                    val edit = edits[cls.id]
-                    if (edit != null) {
-                        AlertClassRow(
-                            title = cls.title,
-                            edit = edit,
-                            policyOptions = policyOptions,
-                            onLevelChanged = { onLevelChanged(cls.id, it) },
-                            onPolicyChanged = { onPolicyChanged(cls.id, it) },
-                            onProactiveChanged = { onProactiveChanged(cls.id, it) }
-                        )
+                Icon(
+                    imageVector = iconForCategory(category.id),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = category.title,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = "${category.classes.size} class${if (category.classes.size == 1) "" else "es"}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Default.ExpandMore,
+                    contentDescription = if (isExpanded) "Collapse" else "Expand",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                    modifier = Modifier
+                        .size(22.dp)
+                        .rotate(if (isExpanded) 180f else 0f)
+                )
+            }
+
+            AnimatedVisibility(
+                visible = isExpanded,
+                enter = expandVertically(),
+                exit = shrinkVertically()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                    category.classes.forEach { cls ->
+                        val edit = edits[cls.id]
+                        if (edit != null) {
+                            AlertClassRow(
+                                title = cls.title,
+                                edit = edit,
+                                policyOptions = policyOptions,
+                                onLevelChanged = { onLevelChanged(cls.id, it) },
+                                onPolicyChanged = { onPolicyChanged(cls.id, it) },
+                                onProactiveChanged = { onProactiveChanged(cls.id, it) }
+                            )
+                        }
                     }
                 }
             }

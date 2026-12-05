@@ -35,6 +35,18 @@ class BootEnvironmentsViewModel @Inject constructor(
     init { loadEnvironments() }
 
     fun loadEnvironments(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<BootEnvironmentsUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isActing = false,
+                    error = null,
+                    actionMessage = null
+                )
+                return
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
@@ -53,6 +65,9 @@ class BootEnvironmentsViewModel @Inject constructor(
                     environments = cachedEnvironments ?: emptyList(),
                     activeId = cachedEnvironments?.firstOrNull { env -> env.active == true }?.id
                 )
+            }
+            if (_uiState.value.error == null) {
+                manager.contentCache.put(CACHE_KEY, _uiState.value)
             }
         }
     }
@@ -140,6 +155,8 @@ class BootEnvironmentsViewModel @Inject constructor(
     }
 
     companion object {
+        private const val CACHE_KEY = "instance-settings/boot-environments"
+
         private var cachedEnvironments: List<System.BootEnvironmentQueryResultItem>? = null
 
         fun clearEnvironmentsCache() {

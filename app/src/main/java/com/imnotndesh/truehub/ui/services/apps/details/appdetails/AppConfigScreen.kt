@@ -15,19 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,6 +42,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.helpers.JobRepository
 import com.imnotndesh.truehub.ui.components.CascadeItem
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.services.apps.AppsScreenViewModel
 import com.imnotndesh.truehub.ui.services.apps.details.marketplace.SchemaGroupSection
@@ -71,7 +63,6 @@ object AppConfigEditCache {
 
     fun clear(appName: String) { cache.remove(appName) }
 }
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppConfigScreen(
     manager: TrueNASApiManager,
@@ -155,78 +146,29 @@ fun AppConfigScreen(
             onDismissError = { viewModel.clearAppConfigError() },
             bottomBar = {
                 if (formReady) {
-                    HorizontalFloatingToolbar(
-                        expanded = true,
-                        content = {
-                            IconButton(
-                                onClick = {
-                                    AppConfigEditCache.clear(editCacheKey)
-                                    formState.clear()
-                                    baseline.forEach { (key, value) -> formState[key] = value }
-                                    onNavigateBack()
-                                },
-                                enabled = !configState.isSaving
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Close,
-                                    contentDescription = "Cancel editing"
+                    FormActionToolbar(
+                        onCancel = {
+                            AppConfigEditCache.clear(editCacheKey)
+                            onNavigateBack()
+                        },
+                        onUndo = {
+                            formState.clear()
+                            baseline.forEach { (key, value) -> formState[key] = value }
+                        },
+                        onSave = {
+                            scope.launch {
+                                viewModel.updateAppConfig(
+                                    context,
+                                    appValues.appName,
+                                    unflattenMap(formState)
                                 )
                             }
-                            Spacer(modifier = Modifier.width(4.dp))
-                            IconButton(
-                                onClick = {
-                                    formState.clear()
-                                    baseline.forEach { (key, value) -> formState[key] = value }
-                                },
-                                enabled = hasChanges && !configState.isSaving
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Undo,
-                                    contentDescription = "Undo changes"
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            FilledIconButton(
-                                onClick = {
-                                    scope.launch {
-                                        viewModel.updateAppConfig(
-                                            context,
-                                            appValues.appName,
-                                            unflattenMap(formState)
-                                        )
-                                    }
-                                },
-                                enabled = !configState.isSaving &&
-                                    configState.config != null &&
-                                    configState.error == null,
-                                colors = IconButtonDefaults.filledIconButtonColors(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                    disabledContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
-                                )
-                            ) {
-                                when {
-                                    configState.isSaving -> CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                    configState.saveSuccess -> Icon(
-                                        imageVector = Icons.Default.Check,
-                                        contentDescription = "Saved"
-                                    )
-                                    configState.saveFailed -> Icon(
-                                        imageVector = Icons.Default.Error,
-                                        contentDescription = "Save failed, retry"
-                                    )
-                                    else -> Icon(
-                                        imageVector = Icons.Default.Save,
-                                        contentDescription = "Save changes"
-                                    )
-                                }
-                            }
-                        }
+                        },
+                        undoEnabled = hasChanges,
+                        saveEnabled = configState.config != null && configState.error == null,
+                        isSaving = configState.isSaving,
+                        saveSuccess = configState.saveSuccess,
+                        saveFailed = configState.saveFailed
                     )
                 }
             },

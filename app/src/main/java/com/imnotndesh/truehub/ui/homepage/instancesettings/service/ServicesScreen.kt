@@ -1,14 +1,6 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.service
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.mutableStateOf
-import com.imnotndesh.truehub.ui.services.system.services.ServiceDetailScreen
-import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
-import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,7 +11,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -34,34 +25,36 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import com.imnotndesh.truehub.ui.components.expressive.StatusTone
-import com.imnotndesh.truehub.ui.components.expressive.color
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
+import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
+import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ErrorState
 import com.imnotndesh.truehub.ui.components.LoadingScreen
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.StatusTone
+import com.imnotndesh.truehub.ui.components.expressive.color
+import com.imnotndesh.truehub.ui.services.system.services.ServiceDetailScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +65,6 @@ fun ServicesScreen(
 ) {
     val viewModel: ServicesScreenViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
-    val refreshState = rememberPullToRefreshState()
 
     val window = LocalTrueHubWindow.current
     var selectedService by remember { mutableStateOf<System.ServiceQueryResponse?>(null) }
@@ -83,41 +75,48 @@ fun ServicesScreen(
             showDetail = showDetail,
             modifier = Modifier.weight(1f),
             list = {
-        CollapsingScreen(
-            title = "Services",
-            subtitle = "${uiState.services.size} Services",
-            onBack = onNavigateBack,
-            error = uiState.error,
-            onDismissError = { viewModel.clearError() },
-            onRefresh = { viewModel.refresh() },
-            refreshing = uiState.isRefreshing,
-            lazyContent = {
-            when {
-                uiState.services.isEmpty() && uiState.isLoading && !uiState.isRefreshing ->
-                    item {
-                        Box(Modifier.fillParentMaxHeight(0.6f)) {
-                            LoadingScreen("Loading Services")
+                CollapsingScreen(
+                    title = "Services",
+                    subtitle = "${uiState.services.size} Services",
+                    onBack = onNavigateBack,
+                    error = uiState.error,
+                    onDismissError = { viewModel.clearError() },
+                    onRefresh = { viewModel.refresh() },
+                    refreshing = uiState.isRefreshing,
+                    lazyContent = {
+                        item {
+                            Box(Modifier.padding(horizontal = 20.dp)) {
+                                ExpressiveSection(title = "Services", icon = Icons.Default.Dns) {}
+                            }
+                        }
+                        when {
+                            uiState.services.isEmpty() && uiState.isLoading && !uiState.isRefreshing ->
+                                item {
+                                    Box(Modifier.fillParentMaxHeight(0.6f)) {
+                                        LoadingScreen("Loading Services")
+                                    }
+                                }
+                            uiState.services.isEmpty() && !uiState.isLoading && uiState.error != null ->
+                                item {
+                                    Box(Modifier.fillParentMaxHeight(0.6f)) {
+                                        ErrorState(uiState.error ?: "Couldn't load services", onRetry = { viewModel.refresh() })
+                                    }
+                                }
+                            else -> items(uiState.services, key = { it.id }) { service ->
+                                Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                                    ServiceCard(
+                                        service = service,
+                                        isBusy = uiState.pendingServiceIds.contains(service.id),
+                                        onToggleRunning = { running ->
+                                            viewModel.setServiceRunning(service, running)
+                                        },
+                                        onClick = { onNavigateToServiceDetail(service) }
+                                    )
+                                }
+                            }
                         }
                     }
-                uiState.services.isEmpty() && !uiState.isLoading && uiState.error != null ->
-                    item {
-                        Box(Modifier.fillParentMaxHeight(0.6f)) {
-                            ErrorState(uiState.error ?: "Couldn't load services", onRetry = { viewModel.refresh() })
-                        }
-                    }
-                else -> items(uiState.services, key = { it.id }) { service ->
-                            ServiceCard(
-                                service = service,
-                                isBusy = uiState.pendingServiceIds.contains(service.id),
-                                onToggleRunning = { running ->
-                                    viewModel.setServiceRunning(service, running)
-                                },
-                                onClick = { onNavigateToServiceDetail(service) }
-                            )
-                        }
-            }
-            }
-        )
+                )
             },
             detail = {
                 selectedService?.let { service ->
@@ -141,24 +140,30 @@ private fun ServiceCard(
 ) {
     val isRunning = service.state.equals("running", ignoreCase = true)
     val statusColor = getServiceStatusColor(service.state)
+    val isFailed = service.state.lowercase() in setOf("failed", "error")
 
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = getServiceStatusIcon(service.state),
                 contentDescription = null,
-                tint = if (service.state in setOf("failed", "error"))
-                    MaterialTheme.colorScheme.error
-                else MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(28.dp)
+                tint = if (isFailed) MaterialTheme.colorScheme.error else statusColor,
+                modifier = Modifier.size(24.dp)
             )
 
-            Spacer(modifier = Modifier.width(16.dp))
+            Spacer(modifier = Modifier.width(14.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -200,6 +205,7 @@ private fun ServiceCard(
                 )
             }
         }
+    }
 }
 
 private fun getServiceStatusIcon(state: String): ImageVector {

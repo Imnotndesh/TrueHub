@@ -66,6 +66,8 @@ import com.imnotndesh.truehub.data.models.CloudSyncProviderSpec
 import com.imnotndesh.truehub.data.models.CloudSyncProviders
 import com.imnotndesh.truehub.data.models.Cloudsync
 import com.imnotndesh.truehub.ui.components.ToastManager
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -78,7 +80,9 @@ fun CloudSyncCredentialWizard(
     var step by remember { mutableIntStateOf(0) }
     var provider by remember { mutableStateOf<CloudSyncProviderSpec?>(null) }
     val values = remember { mutableStateMapOf<String, String>() }
+    var valuesBaseline by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var name by remember { mutableStateOf("") }
+    var nameBaseline by remember { mutableStateOf("") }
     var isSaving by remember { mutableStateOf(false) }
     var isVerifying by remember { mutableStateOf(false) }
     var verifyMessage by remember { mutableStateOf<String?>(null) }
@@ -103,6 +107,48 @@ fun CloudSyncCredentialWizard(
 
     fun missingRequired(): CloudSyncField? = provider?.fields?.firstOrNull { field ->
         field.required && (values[field.key].isNullOrBlank() && field.defaultValue.isNullOrBlank())
+    }
+
+    fun verify() {
+        isVerifying = true
+        verifyMessage = null
+        verifyOk = null
+        scope.launch {
+            when (val r = manager.cloudsync.verifyCredential(buildPayload())) {
+                is ApiResult.Success -> {
+                    verifyOk = r.data.valid ?: true
+                    verifyMessage = if (r.data.valid == false) "Credentials look invalid" else "Credentials verified"
+                }
+                is ApiResult.Error -> {
+                    verifyOk = false
+                    verifyMessage = r.message
+                }
+                is ApiResult.Loading -> Unit
+            }
+            isVerifying = false
+        }
+    }
+
+    fun create() {
+        isSaving = true
+        error = null
+        scope.launch {
+            when (val r = manager.cloudsync.createCredential(buildPayload())) {
+                is ApiResult.Success -> {
+                    ToastManager.showSuccess("Credential created")
+                    onCreated(r.data)
+                }
+                is ApiResult.Error -> error = r.message
+                is ApiResult.Loading -> Unit
+            }
+            isSaving = false
+        }
+    }
+
+    val hasChanges = when (step) {
+        1 -> values.toMap() != valuesBaseline
+        2 -> name != nameBaseline
+        else -> false
     }
 
     Dialog(
@@ -132,6 +178,7 @@ fun CloudSyncCredentialWizard(
                             spec.fields.forEach { field ->
                                 field.defaultValue?.let { values[field.key] = it.trim('"') }
                             }
+                            valuesBaseline = values.toMap()
                             verifyMessage = null
                             verifyOk = null
                             step = 1
@@ -139,125 +186,77 @@ fun CloudSyncCredentialWizard(
                     )
                     }
                     1 -> CascadeItem(index = 0) {
-                        ProviderFields(
-                        spec = provider!!,
-                        values = values,
-                        onValueChange = { key, value -> values[key] = value }
-                    )
+                        ExpressiveInfoCard {
+                            ProviderFields(
+                                spec = provider!!,
+                                values = values,
+                                onValueChange = { key, value -> values[key] = value }
+                            )
+                        }
                     }
                     else -> CascadeItem(index = 0) {
-                        NameStep(
-                        name = name,
-                        onNameChange = { name = it },
-                        verifyMessage = verifyMessage,
-                        verifyOk = verifyOk
-                    )
+                        ExpressiveInfoCard {
+                            NameStep(
+                                name = name,
+                                onNameChange = { name = it },
+                                verifyMessage = verifyMessage,
+                                verifyOk = verifyOk,
+                                isVerifying = isVerifying,
+                                onVerify = { verify() }
+                            )
+                        }
                     }
                 }
             },
             bottomBar = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .imePadding(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    error?.let { message ->
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.padding(horizontal = 4.dp)
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                if (step > 0) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .navigationBarsPadding()
+                            .imePadding(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (step == 1) {
-                            OutlinedButton(
-                                onClick = {
+                        error?.let { message ->
+                            Text(
+                                text = message,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
+                        }
+
+                        FormActionToolbar(
+                            onCancel = { if (!isSaving) onDismiss() },
+                            onUndo = {
+                                when (step) {
+                                    1 -> {
+                                        values.clear()
+                                        values.putAll(valuesBaseline)
+                                    }
+                                    2 -> name = nameBaseline
+                                }
+                            },
+                            onSave = {
+                                if (step == 1) {
                                     val missing = missingRequired()
                                     if (missing != null) {
                                         error = "${missing.label} is required"
                                     } else {
                                         error = null
+                                        nameBaseline = name
                                         step = 2
                                     }
-                                },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(52.dp),
-                                shape = RoundedCornerShape(18.dp)
-                            ) { Text("Continue") }
-                        } else if (step == 2) {
-                            OutlinedButton(
-                                onClick = {
-                                    isVerifying = true
-                                    verifyMessage = null
-                                    verifyOk = null
-                                    scope.launch {
-                                        when (val r = manager.cloudsync.verifyCredential(buildPayload())) {
-                                            is ApiResult.Success -> {
-                                                verifyOk = r.data.valid ?: true
-                                                verifyMessage = if (r.data.valid == false) "Credentials look invalid" else "Credentials verified"
-                                            }
-                                            is ApiResult.Error -> {
-                                                verifyOk = false
-                                                verifyMessage = r.message
-                                            }
-                                            is ApiResult.Loading -> Unit
-                                        }
-                                        isVerifying = false
-                                    }
-                                },
-                                enabled = !isVerifying && !isSaving,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(52.dp),
-                                shape = RoundedCornerShape(18.dp)
-                            ) {
-                                if (isVerifying) {
-                                    CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                 } else {
-                                    Text("Verify")
+                                    create()
                                 }
-                            }
-                            Button(
-                                onClick = {
-                                    isSaving = true
-                                    error = null
-                                    scope.launch {
-                                        when (val r = manager.cloudsync.createCredential(buildPayload())) {
-                                            is ApiResult.Success -> {
-                                                ToastManager.showSuccess("Credential created")
-                                                onCreated(r.data)
-                                            }
-                                            is ApiResult.Error -> error = r.message
-                                            is ApiResult.Loading -> Unit
-                                        }
-                                        isSaving = false
-                                    }
-                                },
-                                enabled = !isSaving && name.isNotBlank(),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(52.dp),
-                                shape = RoundedCornerShape(18.dp)
-                            ) {
-                                if (isSaving) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(18.dp),
-                                        strokeWidth = 2.dp,
-                                        color = MaterialTheme.colorScheme.onPrimary
-                                    )
-                                } else {
-                                    Text("Create")
-                                }
-                            }
-                        }
+                            },
+                            undoEnabled = hasChanges,
+                            saveEnabled = if (step == 1) true else name.isNotBlank(),
+                            isSaving = isSaving,
+                            cancelDescription = "Cancel",
+                            saveDescription = if (step == 1) "Continue" else "Create credential"
+                        )
                     }
                 }
             }
@@ -312,7 +311,7 @@ private fun ProviderPicker(onPick: (CloudSyncProviderSpec) -> Unit) {
                     Icon(
                         Icons.Default.Cloud,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(28.dp)
                     )
                     Spacer(Modifier.width(16.dp))
@@ -437,6 +436,8 @@ private fun NameStep(
     onNameChange: (String) -> Unit,
     verifyMessage: String?,
     verifyOk: Boolean?,
+    isVerifying: Boolean,
+    onVerify: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -465,6 +466,18 @@ private fun NameStep(
                     style = MaterialTheme.typography.bodySmall,
                     color = if (verifyOk == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
+        }
+        OutlinedButton(
+            onClick = onVerify,
+            enabled = !isVerifying,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            if (isVerifying) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            } else {
+                Text("Verify credentials")
             }
         }
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))

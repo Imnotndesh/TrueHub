@@ -10,9 +10,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Send
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -37,7 +37,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.imnotndesh.truehub.data.ApiResult
 import com.imnotndesh.truehub.ui.components.ToastManager
@@ -45,6 +44,9 @@ import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Alerts
 import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
 import kotlinx.coroutines.launch
 
 private val SERVICE_TYPES = listOf(
@@ -96,6 +98,54 @@ fun AlertServiceCreateScreen(
     var snmpPort by remember { mutableStateOf("162") }
     var snmpV3 by remember { mutableStateOf(false) }
     var snmpCommunity by remember { mutableStateOf("") }
+
+    fun clearForm() {
+        name = ""
+        selectedType = "Slack"
+        level = Alerts.AlertLevels.WARNING
+        enabled = true
+        slackUrl = ""
+        mailEmail = ""
+        mattermostUrl = ""
+        mattermostUsername = ""
+        mattermostChannel = ""
+        pagerdutyServiceKey = ""
+        pagerdutyClientName = ""
+        telegramBotToken = ""
+        telegramChatIds = ""
+        opsgenieApiKey = ""
+        opsgenieApiUrl = ""
+        victoropsApiKey = ""
+        victoropsRoutingKey = ""
+        awsRegion = ""
+        awsTopicArn = ""
+        awsAccessKey = ""
+        awsSecretKey = ""
+        influxHost = ""
+        influxUsername = ""
+        influxPassword = ""
+        influxDatabase = ""
+        influxSeriesName = ""
+        snmpHost = ""
+        snmpPort = "162"
+        snmpV3 = false
+        snmpCommunity = ""
+    }
+
+    val hasChanges = name.isNotEmpty() ||
+        selectedType != "Slack" ||
+        level != Alerts.AlertLevels.WARNING ||
+        !enabled ||
+        snmpPort != "162" ||
+        snmpV3 ||
+        listOf(
+            slackUrl, mailEmail, mattermostUrl, mattermostUsername, mattermostChannel,
+            pagerdutyServiceKey, pagerdutyClientName, telegramBotToken, telegramChatIds,
+            opsgenieApiKey, opsgenieApiUrl, victoropsApiKey, victoropsRoutingKey,
+            awsRegion, awsTopicArn, awsAccessKey, awsSecretKey,
+            influxHost, influxUsername, influxPassword, influxDatabase, influxSeriesName,
+            snmpHost, snmpCommunity
+        ).any { it.isNotBlank() }
 
     fun buildAttributes(): Alerts.AlertServiceAttributes = when (selectedType) {
         "AWSSNS" -> Alerts.AlertServiceAttributes(
@@ -186,202 +236,216 @@ fun AlertServiceCreateScreen(
             subtitle = "Configure a notification service",
             onBack = onNavigateBack,
             modifier = Modifier.padding(innerPadding),
+            bottomBar = {
+                FormActionToolbar(
+                    onCancel = onNavigateBack,
+                    onUndo = { clearForm() },
+                    onSave = { save() },
+                    undoEnabled = hasChanges,
+                    saveEnabled = name.isNotBlank() && !isTesting,
+                    isSaving = isSaving,
+                    saveDescription = "Create service"
+                )
+            },
             content = {
-            CascadeItem(index = 0) {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Service Name") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
-            }
+                CascadeItem(index = 0) {
+                    ExpressiveSection(title = "Service", icon = Icons.Default.NotificationsActive) {
+                        ExpressiveInfoCard {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                OutlinedTextField(
+                                    value = name,
+                                    onValueChange = { name = it },
+                                    label = { Text("Service Name") },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    singleLine = true
+                                )
 
-            CascadeItem(index = 1) {
-            ExposedDropdownMenuBox(
-                expanded = typeExpanded,
-                onExpandedChange = { typeExpanded = it }
-            ) {
-                OutlinedTextField(
-                    value = selectedType,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Service Type") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeExpanded) },
-                    modifier = Modifier.menuAnchor().fillMaxWidth()
-                )
-                ExposedDropdownMenu(
-                    expanded = typeExpanded,
-                    onDismissRequest = { typeExpanded = false }
-                ) {
-                    SERVICE_TYPES.forEach { type ->
-                        DropdownMenuItem(
-                            text = { Text(type) },
-                            onClick = {
-                                selectedType = type
-                                typeExpanded = false
+                                ExposedDropdownMenuBox(
+                                    expanded = typeExpanded,
+                                    onExpandedChange = { typeExpanded = it }
+                                ) {
+                                    OutlinedTextField(
+                                        value = selectedType,
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = { Text("Service Type") },
+                                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = typeExpanded) },
+                                        modifier = Modifier.menuAnchor().fillMaxWidth()
+                                    )
+                                    ExposedDropdownMenu(
+                                        expanded = typeExpanded,
+                                        onDismissRequest = { typeExpanded = false }
+                                    ) {
+                                        SERVICE_TYPES.forEach { type ->
+                                            DropdownMenuItem(
+                                                text = { Text(type) },
+                                                onClick = {
+                                                    selectedType = type
+                                                    typeExpanded = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+
+                                ExposedDropdownMenuBox(
+                                    expanded = levelExpanded,
+                                    onExpandedChange = { levelExpanded = it }
+                                ) {
+                                    OutlinedTextField(
+                                        value = level.name,
+                                        onValueChange = {},
+                                        readOnly = true,
+                                        label = { Text("Minimum Level") },
+                                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = levelExpanded) },
+                                        modifier = Modifier.menuAnchor().fillMaxWidth()
+                                    )
+                                    ExposedDropdownMenu(
+                                        expanded = levelExpanded,
+                                        onDismissRequest = { levelExpanded = false }
+                                    ) {
+                                        Alerts.AlertLevels.entries.forEach { lvl ->
+                                            DropdownMenuItem(
+                                                text = { Text(lvl.name) },
+                                                onClick = {
+                                                    level = lvl
+                                                    levelExpanded = false
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
                             }
-                        )
+                        }
                     }
                 }
-            }
-            }
 
-            CascadeItem(index = 2) {
-            ExposedDropdownMenuBox(
-                expanded = levelExpanded,
-                onExpandedChange = { levelExpanded = it }
-            ) {
-                OutlinedTextField(
-                    value = level.name,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Minimum Level") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = levelExpanded) },
-                    modifier = Modifier.menuAnchor().fillMaxWidth()
-                )
-                ExposedDropdownMenu(
-                    expanded = levelExpanded,
-                    onDismissRequest = { levelExpanded = false }
-                ) {
-                    Alerts.AlertLevels.entries.forEach { lvl ->
-                        DropdownMenuItem(
-                            text = { Text(lvl.name) },
-                            onClick = {
-                                level = lvl
-                                levelExpanded = false
+                CascadeItem(index = 1) {
+                    ExpressiveSection(title = "Configuration", icon = Icons.Default.Tune) {
+                        ExpressiveInfoCard {
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Text(
+                                    text = "$selectedType Configuration",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                when (selectedType) {
+                                    "Slack" -> OutlinedTextField(
+                                        value = slackUrl, onValueChange = { slackUrl = it },
+                                        label = { Text("Webhook URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+                                    )
+                                    "Mail" -> OutlinedTextField(
+                                        value = mailEmail, onValueChange = { mailEmail = it },
+                                        label = { Text("Email Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true
+                                    )
+                                    "Mattermost" -> {
+                                        OutlinedTextField(value = mattermostUrl, onValueChange = { mattermostUrl = it }, label = { Text("Webhook URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = mattermostUsername, onValueChange = { mattermostUsername = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = mattermostChannel, onValueChange = { mattermostChannel = it }, label = { Text("Channel (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    }
+                                    "PagerDuty" -> {
+                                        OutlinedTextField(value = pagerdutyServiceKey, onValueChange = { pagerdutyServiceKey = it }, label = { Text("Service Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = pagerdutyClientName, onValueChange = { pagerdutyClientName = it }, label = { Text("Client Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    }
+                                    "Telegram" -> {
+                                        OutlinedTextField(value = telegramBotToken, onValueChange = { telegramBotToken = it }, label = { Text("Bot Token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = telegramChatIds, onValueChange = { telegramChatIds = it }, label = { Text("Chat IDs (comma-separated)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    }
+                                    "OpsGenie" -> {
+                                        OutlinedTextField(value = opsgenieApiKey, onValueChange = { opsgenieApiKey = it }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = opsgenieApiUrl, onValueChange = { opsgenieApiUrl = it }, label = { Text("API URL (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    }
+                                    "VictorOps" -> {
+                                        OutlinedTextField(value = victoropsApiKey, onValueChange = { victoropsApiKey = it }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = victoropsRoutingKey, onValueChange = { victoropsRoutingKey = it }, label = { Text("Routing Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    }
+                                    "AWSSNS" -> {
+                                        OutlinedTextField(value = awsRegion, onValueChange = { awsRegion = it }, label = { Text("Region") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = awsTopicArn, onValueChange = { awsTopicArn = it }, label = { Text("Topic ARN") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = awsAccessKey, onValueChange = { awsAccessKey = it }, label = { Text("Access Key ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = awsSecretKey, onValueChange = { awsSecretKey = it }, label = { Text("Secret Access Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    }
+                                    "InfluxDB" -> {
+                                        OutlinedTextField(value = influxHost, onValueChange = { influxHost = it }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = influxUsername, onValueChange = { influxUsername = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = influxPassword, onValueChange = { influxPassword = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = influxDatabase, onValueChange = { influxDatabase = it }, label = { Text("Database") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = influxSeriesName, onValueChange = { influxSeriesName = it }, label = { Text("Series Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                    }
+                                    "SNMPTrap" -> {
+                                        OutlinedTextField(value = snmpHost, onValueChange = { snmpHost = it }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = snmpPort, onValueChange = { snmpPort = it }, label = { Text("Port") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        OutlinedTextField(value = snmpCommunity, onValueChange = { snmpCommunity = it }, label = { Text("Community") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .toggleable(
+                                                    value = snmpV3,
+                                                    role = Role.Switch,
+                                                    onValueChange = { snmpV3 = it }
+                                                )
+                                        ) {
+                                            Text("SNMP v3", modifier = Modifier.weight(1f))
+                                            Switch(checked = snmpV3, onCheckedChange = null)
+                                        }
+                                    }
+                                }
                             }
-                        )
+                        }
                     }
                 }
-            }
-            }
 
-            CascadeItem(index = 3) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = "$selectedType Configuration",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                    when (selectedType) {
-                        "Slack" -> OutlinedTextField(
-                            value = slackUrl, onValueChange = { slackUrl = it },
-                            label = { Text("Webhook URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true
-                        )
-                        "Mail" -> OutlinedTextField(
-                            value = mailEmail, onValueChange = { mailEmail = it },
-                            label = { Text("Email Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true
-                        )
-                        "Mattermost" -> {
-                            OutlinedTextField(value = mattermostUrl, onValueChange = { mattermostUrl = it }, label = { Text("Webhook URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = mattermostUsername, onValueChange = { mattermostUsername = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = mattermostChannel, onValueChange = { mattermostChannel = it }, label = { Text("Channel (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        }
-                        "PagerDuty" -> {
-                            OutlinedTextField(value = pagerdutyServiceKey, onValueChange = { pagerdutyServiceKey = it }, label = { Text("Service Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = pagerdutyClientName, onValueChange = { pagerdutyClientName = it }, label = { Text("Client Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        }
-                        "Telegram" -> {
-                            OutlinedTextField(value = telegramBotToken, onValueChange = { telegramBotToken = it }, label = { Text("Bot Token") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = telegramChatIds, onValueChange = { telegramChatIds = it }, label = { Text("Chat IDs (comma-separated)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        }
-                        "OpsGenie" -> {
-                            OutlinedTextField(value = opsgenieApiKey, onValueChange = { opsgenieApiKey = it }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = opsgenieApiUrl, onValueChange = { opsgenieApiUrl = it }, label = { Text("API URL (optional)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        }
-                        "VictorOps" -> {
-                            OutlinedTextField(value = victoropsApiKey, onValueChange = { victoropsApiKey = it }, label = { Text("API Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = victoropsRoutingKey, onValueChange = { victoropsRoutingKey = it }, label = { Text("Routing Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        }
-                        "AWSSNS" -> {
-                            OutlinedTextField(value = awsRegion, onValueChange = { awsRegion = it }, label = { Text("Region") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = awsTopicArn, onValueChange = { awsTopicArn = it }, label = { Text("Topic ARN") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = awsAccessKey, onValueChange = { awsAccessKey = it }, label = { Text("Access Key ID") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = awsSecretKey, onValueChange = { awsSecretKey = it }, label = { Text("Secret Access Key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        }
-                        "InfluxDB" -> {
-                            OutlinedTextField(value = influxHost, onValueChange = { influxHost = it }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = influxUsername, onValueChange = { influxUsername = it }, label = { Text("Username") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = influxPassword, onValueChange = { influxPassword = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = influxDatabase, onValueChange = { influxDatabase = it }, label = { Text("Database") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = influxSeriesName, onValueChange = { influxSeriesName = it }, label = { Text("Series Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        }
-                        "SNMPTrap" -> {
-                            OutlinedTextField(value = snmpHost, onValueChange = { snmpHost = it }, label = { Text("Host") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = snmpPort, onValueChange = { snmpPort = it }, label = { Text("Port") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                            OutlinedTextField(value = snmpCommunity, onValueChange = { snmpCommunity = it }, label = { Text("Community") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                CascadeItem(index = 2) {
+                    ExpressiveSection(title = "Status", icon = Icons.Default.NotificationsActive) {
+                        ExpressiveInfoCard {
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .toggleable(
-                                        value = snmpV3,
+                                        value = enabled,
                                         role = Role.Switch,
-                                        onValueChange = { snmpV3 = it }
-                                    )
+                                        onValueChange = { enabled = it }
+                                    ),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("SNMP v3", modifier = Modifier.weight(1f))
-                                Switch(checked = snmpV3, onCheckedChange = null)
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = "Enabled",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Receive alerts from this service",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(checked = enabled, onCheckedChange = null)
                             }
                         }
                     }
                 }
-            }
 
-            CascadeItem(index = 4) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 4.dp)
-                    .toggleable(
-                        value = enabled,
-                        role = Role.Switch,
-                        onValueChange = { enabled = it }
-                    ),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = "Enabled",
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f)
-                )
-                Switch(checked = enabled, onCheckedChange = null)
-            }
-            }
-
-            CascadeItem(index = 5) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { test() },
-                    enabled = !isTesting && !isSaving && name.isNotBlank(),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (isTesting) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.Send, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Test")
+                CascadeItem(index = 3) {
+                    OutlinedButton(
+                        onClick = { test() },
+                        enabled = !isTesting && !isSaving && name.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        if (isTesting) {
+                            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Text("Send Test Alert")
+                    }
                 }
-                Button(
-                    onClick = { save() },
-                    enabled = !isSaving && !isTesting && name.isNotBlank(),
-                    modifier = Modifier.weight(1f)
-                ) {
-                    if (isSaving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Icon(Icons.Default.Save, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text("Create")
-                }
-            }
-            }
             }
         )
     }

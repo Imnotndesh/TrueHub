@@ -1,23 +1,18 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.boot
-import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
-import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
-import androidx.compose.runtime.saveable.rememberSaveable
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -46,21 +41,25 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.System
-import com.imnotndesh.truehub.ui.components.ExpressiveFAB
+import com.imnotndesh.truehub.ui.adaptive.ListDetailLayout
+import com.imnotndesh.truehub.ui.adaptive.LocalTrueHubWindow
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
-import com.imnotndesh.truehub.ui.homepage.instancesettings.general.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FloatingActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarAction
+import com.imnotndesh.truehub.ui.components.expressive.ToolbarActionEmphasis
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -105,12 +104,33 @@ fun BootEnvironmentsScreen(
                         onDismissError = { vm.clearError() },
                         onRefresh = { vm.refresh() },
                         refreshing = uiState.isRefreshing,
+                        bottomBar = {
+                            FloatingActionToolbar(
+                                listOf(
+                                    ToolbarAction(
+                                        icon = Icons.Default.Refresh,
+                                        contentDescription = "Refresh",
+                                        onClick = { vm.refresh() }
+                                    ),
+                                    ToolbarAction(
+                                        icon = Icons.Default.Add,
+                                        contentDescription = "Clone environment",
+                                        onClick = {
+                                            cloneSourceId = uiState.environments.firstOrNull()?.id
+                                        },
+                                        enabled = uiState.environments.isNotEmpty() && !uiState.isActing,
+                                        emphasis = ToolbarActionEmphasis.Primary
+                                    )
+                                )
+                            )
+                        },
                         lazyContent = {
                             item {
-                                ExpressiveSection(title = "Environments", icon = Icons.Default.PowerSettingsNew) {
-                                    IconButton(onClick = { vm.refresh() }, modifier = Modifier.align(Alignment.End)) {
-                                        Icon(Icons.Default.Refresh, contentDescription = "Refresh")
-                                    }
+                                Box(Modifier.padding(horizontal = 20.dp)) {
+                                    ExpressiveSection(
+                                        title = "Environments",
+                                        icon = Icons.Default.PowerSettingsNew
+                                    ) {}
                                 }
                             }
                             when {
@@ -141,27 +161,20 @@ fun BootEnvironmentsScreen(
                                     }
                                 }
                                 else -> items(uiState.environments, key = { it.id ?: it.created ?: it.hashCode() }) { env ->
-                                    BootEnvironmentCard(
-                                        env = env,
-                                        isActing = uiState.isActing,
-                                        onClick = { onNavigateToDetail(env.id.orEmpty()) },
-                                        onActivate = { vm.activate(env.id.orEmpty()) },
-                                        onKeepChange = { value -> vm.keep(env.id.orEmpty(), value) },
-                                        onClone = { cloneSourceId = env.id },
-                                        onDestroy = { destroyTargetId = env.id }
-                                    )
+                                    Box(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+                                        BootEnvironmentCard(
+                                            env = env,
+                                            isActing = uiState.isActing,
+                                            onClick = { onNavigateToDetail(env.id.orEmpty()) },
+                                            onActivate = { vm.activate(env.id.orEmpty()) },
+                                            onKeepChange = { value -> vm.keep(env.id.orEmpty(), value) },
+                                            onClone = { cloneSourceId = env.id },
+                                            onDestroy = { destroyTargetId = env.id }
+                                        )
+                                    }
                                 }
                             }
                         }
-                    )
-                    ExpressiveFAB(
-                        onClick = { cloneSourceId = uiState.environments.firstOrNull()?.id },
-                        icon = Icons.Default.Add,
-                        text = "Clone",
-                        visible = uiState.environments.isNotEmpty(),
-                        initiallyExpanded = true,
-                        expandedDurationMillis = 2500,
-                        modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp)
                     )
                 }
             },
@@ -227,24 +240,16 @@ private fun BootEnvironmentCard(
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(16.dp)) {
+        Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (isActive) {
-                    Icon(
-                        Icons.Default.CheckCircle,
-                        contentDescription = "Active",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(28.dp)
-                    )
-                } else {
-                    Icon(
-                        Icons.Default.PowerSettingsNew,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-                Spacer(Modifier.width(16.dp))
+                Icon(
+                    imageVector = if (isActive) Icons.Default.CheckCircle else Icons.Default.PowerSettingsNew,
+                    contentDescription = if (isActive) "Active" else null,
+                    tint = if (isActive) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = env.id ?: "Unknown",
@@ -279,7 +284,7 @@ private fun BootEnvironmentCard(
                 OutlinedButton(
                     enabled = !isActing && !isActive && env.canActivate == true,
                     onClick = onActivate,
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(14.dp)
                 ) { Text("Activate") }
 
                 Row(

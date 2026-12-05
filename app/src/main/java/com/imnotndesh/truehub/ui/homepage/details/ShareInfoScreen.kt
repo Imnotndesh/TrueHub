@@ -1,28 +1,17 @@
 package com.imnotndesh.truehub.ui.homepage.details
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveStatusText
-import com.imnotndesh.truehub.ui.components.expressive.ExpressiveBadge
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroIcon
-import com.imnotndesh.truehub.ui.components.expressive.DetailHeroCard
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Assignment
@@ -36,7 +25,6 @@ import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Computer
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Link
@@ -47,14 +35,13 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PersonOutline
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.filled.Stream
 import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -69,25 +56,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.imnotndesh.truehub.ui.components.expressive.StatusTone
-import com.imnotndesh.truehub.ui.components.expressive.color
-import com.imnotndesh.truehub.ui.components.ToastManager
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.imnotndesh.truehub.data.api.TrueNASApiManager
 import com.imnotndesh.truehub.data.models.Shares
-import com.imnotndesh.truehub.ui.background.ExpressiveScreenBackground
 import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.ExpressiveIconButton
-import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.imnotndesh.truehub.ui.components.ToastManager
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
+import com.imnotndesh.truehub.ui.components.expressive.StatusTone
+import com.imnotndesh.truehub.ui.components.expressive.color
 
 sealed class ShareType {
     data class Smb(val share: Shares.SmbShare) : ShareType()
@@ -141,53 +127,79 @@ fun ShareInfoScreen(
             )
         },
         lazyContent = {
-            item(key = "share-hero") {
-                CascadeItem(index = 0) {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    when {
-                        smb != null -> ShareHeroCard(
-                            name = smb.name.orEmpty(),
-                            path = smb.path,
-                            enabled = smb.enabled,
-                            icon = if (smb.timemachine == true) Icons.Default.Backup
-                            else if (smb.home == true) Icons.Default.Home
-                            else Icons.Default.Folder,
-                            badgeLabel = "SMB",
-                            featureChips = { ShareFeatureChips(share = smb) }
-                        )
-                        nfs != null -> ShareHeroCard(
-                            name = nfs.path.substringAfterLast('/').ifEmpty { "NFS Share" },
-                            path = nfs.path,
-                            enabled = nfs.enabled,
-                            icon = Icons.Default.Storage,
-                            badgeLabel = "NFS",
-                            featureChips = { NfsFeatureChips(share = nfs) }
-                        )
+            if (smb != null) {
+                item(key = "smb-basic") {
+                    ShareCascadeItem(index = 0) { SmbBasicSection(share = smb) }
+                }
+                item(key = "smb-access") {
+                    ShareCascadeItem(index = 1) { SmbAccessSection(share = smb) }
+                }
+                item(key = "smb-advanced") {
+                    ShareCascadeItem(index = 2) { SmbAdvancedSection(share = smb) }
+                }
+                if (!smb.hostsallow.isNullOrEmpty()) {
+                    item(key = "smb-network") {
+                        ShareCascadeItem(index = 3) { SmbNetworkSection(share = smb) }
                     }
                 }
+                if (smb.timemachine == true) {
+                    item(key = "smb-timemachine") {
+                        ShareCascadeItem(index = 4) { SmbTimeMachineSection(share = smb) }
+                    }
+                }
+                if (smb.audit.enable) {
+                    item(key = "smb-audit") {
+                        ShareCascadeItem(index = 5) { SmbAuditSection(share = smb) }
+                    }
+                }
+                if (!smb.auxsmbconf.isNullOrEmpty()) {
+                    item(key = "smb-aux") {
+                        ShareCascadeItem(index = 6) { SmbAuxSection(share = smb) }
+                    }
                 }
             }
 
-            item(key = "share-sections") {
-                Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    when {
-                        smb != null -> SmbShareSections(share = smb)
-                        nfs != null -> NfsShareSections(share = nfs)
+            if (nfs != null) {
+                item(key = "nfs-basic") {
+                    ShareCascadeItem(index = 0) { NfsBasicSection(share = nfs) }
+                }
+                if (nfs.networks.isNotEmpty() || nfs.hosts.isNotEmpty()) {
+                    item(key = "nfs-network") {
+                        ShareCascadeItem(index = 1) { NfsNetworkSection(share = nfs) }
+                    }
+                }
+                if (!nfs.maproot_user.isNullOrEmpty() || !nfs.mapall_user.isNullOrEmpty()) {
+                    item(key = "nfs-mapping") {
+                        ShareCascadeItem(index = 2) { NfsUserMappingSection(share = nfs) }
+                    }
+                }
+                if (nfs.security.isNotEmpty()) {
+                    item(key = "nfs-security") {
+                        ShareCascadeItem(index = 3) { NfsSecuritySection(share = nfs) }
+                    }
+                }
+                if (nfs.aliases.isNotEmpty()) {
+                    item(key = "nfs-aliases") {
+                        ShareCascadeItem(index = 4) { NfsAliasesSection(share = nfs) }
                     }
                 }
             }
 
             state.smbAcl?.let { acl ->
                 item(key = "share-acl") {
-                    CascadeItem(index = 8) {
-                    Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        SmbAclSection(acl = acl)
-                    }
-                    }
+                    ShareCascadeItem(index = 7) { SmbAclSection(acl = acl) }
                 }
             }
 
-            item(key = "share-footer") { Spacer(modifier = Modifier.height(24.dp)) }
+            item(key = "share-footer") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                ) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
+            }
         }
     )
 
@@ -197,13 +209,17 @@ fun ShareInfoScreen(
             title = { Text("Delete share?") },
             text = { Text("This removes the share configuration. Data on disk is not deleted.") },
             confirmButton = {
-                TextButton(
+                Button(
                     onClick = {
                         showDeleteDialog = false
                         viewModel.delete()
-                    }
+                    },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
                 ) {
-                    Text("Delete", color = MaterialTheme.colorScheme.error)
+                    Text("Delete")
                 }
             },
             dismissButton = {
@@ -214,303 +230,83 @@ fun ShareInfoScreen(
 }
 
 @Composable
-private fun SmbAclSection(acl: Shares.SmbAcl) {
-    ShareInfoSection(title = "Share ACL", icon = Icons.Default.Security) {
-        if (acl.shareAcl.isEmpty()) {
-            Text(
-                text = "No ACL entries.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                acl.shareAcl.forEach { entry ->
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 8.dp)
-                    ) {
-                        Text(
-                            text = entry.aeWhoStr ?: entry.aeWhoSid ?: "Unknown",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = listOfNotNull(entry.aeType, entry.aePerm).joinToString(" · "),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-        }
+private fun ShareCascadeItem(
+    index: Int,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 6.dp)
+    ) {
+        CascadeItem(index = index, content = content)
+    }
+}
+
+@Composable
+private fun ShareListItem(
+    icon: ImageVector,
+    text: String,
+    tint: Color
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(18.dp),
+            tint = tint
+        )
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun ShareListBlock(
+    title: String,
+    items: List<String>,
+    icon: ImageVector,
+    tint: Color
+) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
+    )
+    items.forEach { item ->
+        ExpressiveDivider()
+        ShareListItem(icon = icon, text = item, tint = tint)
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ShareHeroCard(
-    name: String,
-    path: String,
-    enabled: Boolean,
-    icon: ImageVector,
-    badgeLabel: String,
-    featureChips: @Composable () -> Unit = {}
-) {
-    DetailHeroCard(
-        title = name,
-        leading = { DetailHeroIcon(icon = icon) },
-        badge = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                ExpressiveStatusText(
-                    label = if (enabled) "Active" else "Disabled",
-                    tone = if (enabled) StatusTone.POSITIVE else StatusTone.NEUTRAL
-                )
-                ExpressiveBadge(label = badgeLabel)
-                featureChips()
-            }
-        }
+private fun ShareFeatureRow(features: List<Pair<String, ImageVector>>) {
+    if (features.isEmpty()) return
+    ExpressiveDivider()
+    Text(
+        text = "Features",
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
-}
-
-@Composable
-private fun SmbShareSections(share: Shares.SmbShare) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        CascadeItem(index = 1) {
-        ShareInfoSection(title = "Basic Information", icon = Icons.Default.Info) {
-            ExpressiveInfoGrid(
-                items = buildList {
-                    add("Share Name" to share.name.orEmpty())
-                    add("Path" to share.path)
-                    if (!share.path_suffix.isNullOrEmpty()) add("Path Suffix" to share.path_suffix)
-                    if (!share.comment.isNullOrEmpty()) add("Description" to share.comment)
-                    add("Purpose" to share.purpose.orEmpty().ifEmpty { "General" })
-                }
-            )
-        }
-        }
-
-        CascadeItem(index = 2) {
-        ShareInfoSection(title = "Access Control", icon = Icons.Default.Security) {
-            ShareAccessCard(share = share)
-        }
-        }
-
-        CascadeItem(index = 3) {
-        ShareInfoSection(title = "Advanced Settings", icon = Icons.Default.Settings) {
-            ShareAdvancedCard(share = share)
-        }
-        }
-
-        if (!share.hostsallow.isNullOrEmpty()) {
-            CascadeItem(index = 4) {
-            ShareInfoSection(title = "Network Access", icon = Icons.Default.NetworkCheck) {
-                ShareNetworkCard(share = share)
-            }
-            }
-        }
-
-        if (share.timemachine == true) {
-            CascadeItem(index = 5) {
-            ShareInfoSection(title = "Time Machine", icon = Icons.Default.Backup) {
-                ShareTimeMachineCard(share = share)
-            }
-            }
-        }
-
-        if (share.audit.enable) {
-            CascadeItem(index = 6) {
-            ShareInfoSection(title = "Audit Settings", icon = Icons.AutoMirrored.Filled.Assignment) {
-                ShareAuditCard(share = share)
-            }
-            }
-        }
-
-        if (!share.auxsmbconf.isNullOrEmpty()) {
-            CascadeItem(index = 7) {
-            ShareInfoSection(title = "Additional Configuration", icon = Icons.Default.Code) {
-                Text(
-                    text = share.auxsmbconf,
-                    style = MaterialTheme.typography.bodySmall,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(vertical = 8.dp)
-                )
-            }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NfsShareSections(share: Shares.NfsShare) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        CascadeItem(index = 1) {
-        ShareInfoSection(title = "Basic Information", icon = Icons.Default.Info) {
-            ExpressiveInfoGrid(
-                items = buildList {
-                    add("Path" to share.path)
-                    add("ID" to share.id.toString())
-                    if (share.comment.isNotEmpty()) add("Description" to share.comment)
-                }
-            )
-        }
-        }
-
-        if (share.networks.isNotEmpty() || share.hosts.isNotEmpty()) {
-            CascadeItem(index = 2) {
-            ShareInfoSection(title = "Network Access", icon = Icons.Default.NetworkCheck) {
-                NfsNetworkAccessCard(share = share)
-            }
-            }
-        }
-
-        if (!share.maproot_user.isNullOrEmpty() || !share.mapall_user.isNullOrEmpty()) {
-            CascadeItem(index = 3) {
-            ShareInfoSection(title = "User Mapping", icon = Icons.Default.Person) {
-                NfsUserMappingCard(share = share)
-            }
-            }
-        }
-
-        if (share.security.isNotEmpty()) {
-            CascadeItem(index = 4) {
-            ShareInfoSection(title = "Security", icon = Icons.Default.Security) {
-                NfsSecurityCard(share = share)
-            }
-            }
-        }
-
-        if (share.aliases.isNotEmpty()) {
-            CascadeItem(index = 5) {
-            ShareInfoSection(title = "Aliases", icon = Icons.AutoMirrored.Filled.Label) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    share.aliases.forEach { alias ->
-                        Text(
-                            text = "• $alias",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExpressiveInfoGrid(items: List<Pair<String, String>>) {
-    Column(
+    FlowRow(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items.forEachIndexed { index, (label, value) ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = value,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            if (index < items.lastIndex) {
-                HorizontalDivider(
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShareInfoSection(
-    title: String,
-    icon: ImageVector,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(
-            text = title,
-            modifier = Modifier.semantics { heading() },
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Column(content = content)
-    }
-}
-
-@Composable
-private fun ShareInfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 6.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f)
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.End,
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun AccessDetailRow(label: String, value: String, isEnabled: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-        )
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            if (isEnabled) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    modifier = Modifier.size(12.dp),
-                    tint = StatusTone.POSITIVE.color()
-                )
-            }
-            Text(
-                text = value,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+        features.forEach { (label, icon) ->
+            FeatureChip(text = label, icon = icon)
         }
     }
 }
@@ -530,7 +326,7 @@ private fun FeatureChip(text: String, icon: ImageVector) {
                 imageVector = icon,
                 contentDescription = null,
                 modifier = Modifier.size(14.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+                tint = MaterialTheme.colorScheme.primary
             )
             Text(
                 text = text,
@@ -542,222 +338,303 @@ private fun FeatureChip(text: String, icon: ImageVector) {
     }
 }
 
-@Composable
-private fun ShareFeatureChips(share: Shares.SmbShare) {
-    if (share.browsable) FeatureChip("Browsable", Icons.Default.Visibility)
-    if (share.guestok == true) FeatureChip("Guest Access", Icons.Default.PersonOutline)
-    if (share.ro == true) FeatureChip("Read-Only", Icons.Default.Lock)
-    if (share.home == true) FeatureChip("Home Share", Icons.Default.Home)
-    if (share.recyclebin == true) FeatureChip("Recycle Bin", Icons.Default.Delete)
-    if (share.shadowcopy == true) FeatureChip("Shadow Copy", Icons.Default.ContentCopy)
-    if (share.acl == true) FeatureChip("ACL", Icons.Default.AdminPanelSettings)
-    if (share.streams == true) FeatureChip("Streams", Icons.Default.Stream)
-    if (share.durablehandle == true) FeatureChip("Durable Handle", Icons.Default.Link)
+private fun smbFeatures(share: Shares.SmbShare): List<Pair<String, ImageVector>> = buildList {
+    if (share.browsable) add("Browsable" to Icons.Default.Visibility)
+    if (share.guestok == true) add("Guest Access" to Icons.Default.PersonOutline)
+    if (share.ro == true) add("Read-Only" to Icons.Default.Lock)
+    if (share.home == true) add("Home Share" to Icons.Default.Home)
+    if (share.recyclebin == true) add("Recycle Bin" to Icons.Default.Delete)
+    if (share.shadowcopy == true) add("Shadow Copy" to Icons.Default.ContentCopy)
+    if (share.acl == true) add("ACL" to Icons.Default.AdminPanelSettings)
+    if (share.streams == true) add("Streams" to Icons.Default.Stream)
+    if (share.durablehandle == true) add("Durable Handle" to Icons.Default.Link)
+}
+
+private fun nfsFeatures(share: Shares.NfsShare): List<Pair<String, ImageVector>> = buildList {
+    if (share.ro) add("Read-Only" to Icons.Default.Lock)
+    if (share.locked) add("Locked" to Icons.Default.LockPerson)
+    if (share.expose_snapshots) add("Snapshots Exposed" to Icons.Default.CameraAlt)
 }
 
 @Composable
-private fun NfsFeatureChips(share: Shares.NfsShare) {
-    if (share.ro) FeatureChip("Read-Only", Icons.Default.Lock)
-    if (share.locked) FeatureChip("Locked", Icons.Default.LockPerson)
-    if (share.expose_snapshots) FeatureChip("Snapshots Exposed", Icons.Default.CameraAlt)
-}
-
-@Composable
-private fun ShareAccessCard(share: Shares.SmbShare) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            AccessDetailRow("Read-Only", if (share.ro == true) "Yes" else "No", share.ro ?: false)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("Guest Access", if (share.guestok == true) "Allowed" else "Not Allowed", share.guestok == true)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("Browsable", if (share.browsable) "Yes" else "No", share.browsable)
-            if (!share.vuid.isNullOrEmpty()) {
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-                AccessDetailRow("VUID", share.vuid, true)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("Locked", if (share.locked) "Yes" else "No", share.locked)
-        }
-    }
-}
-
-@Composable
-private fun ShareAdvancedCard(share: Shares.SmbShare) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            AccessDetailRow("ACL Support", if (share.acl == true) "Enabled" else "Disabled", share.acl == true)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("Alternate Data Streams", if (share.streams == true) "Enabled" else "Disabled", share.streams == true)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("Durable Handles", if (share.durablehandle == true) "Enabled" else "Disabled", share.durablehandle == true)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("Apple Name Mangling", if (share.aapl_name_mangling == true) "Enabled" else "Disabled", share.aapl_name_mangling == true)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("Access Based Enumeration", if (share.abe == true) "Enabled" else "Disabled", share.abe ?: false)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("Shadow Copies", if (share.shadowcopy == true) "Enabled" else "Disabled", share.shadowcopy == true)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("FSRVP", if (share.fsrvp == true) "Enabled" else "Disabled", share.fsrvp == true)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-            AccessDetailRow("Recycle Bin", if (share.recyclebin == true) "Enabled" else "Disabled", share.recyclebin == true)
-        }
-    }
-}
-
-@Composable
-private fun ShareNetworkCard(share: Shares.SmbShare) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!share.hostsallow.isNullOrEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp), tint = StatusTone.POSITIVE.color())
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Allowed Hosts", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    share.hostsallow.forEach { host ->
-                        Text("• $host", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp))
+private fun SmbAclSection(acl: Shares.SmbAcl) {
+    ExpressiveSection(title = "Share ACL", icon = Icons.Default.Security) {
+        ExpressiveInfoCard {
+            if (acl.shareAcl.isEmpty()) {
+                Text(
+                    text = "No ACL entries.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                acl.shareAcl.forEachIndexed { index, entry ->
+                    if (index > 0) ExpressiveDivider()
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Person,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Column {
+                            Text(
+                                text = entry.aeWhoStr ?: entry.aeWhoSid ?: "Unknown",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = listOfNotNull(entry.aeType, entry.aePerm).joinToString(" · "),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SmbBasicSection(share: Shares.SmbShare) {
+    ExpressiveSection(title = "Basic Information", icon = Icons.Default.Info) {
+        ExpressiveInfoCard {
+            InfoRow("Share Name", share.name.orEmpty())
+            ExpressiveDivider()
+            InfoRow("Path", share.path)
+            if (!share.path_suffix.isNullOrEmpty()) {
+                ExpressiveDivider()
+                InfoRow("Path Suffix", share.path_suffix)
+            }
+            if (!share.comment.isNullOrEmpty()) {
+                ExpressiveDivider()
+                InfoRow("Description", share.comment)
+            }
+            ExpressiveDivider()
+            InfoRow("Purpose", share.purpose.orEmpty().ifEmpty { "General" })
+            ShareFeatureRow(features = smbFeatures(share))
+        }
+    }
+}
+
+@Composable
+private fun SmbAccessSection(share: Shares.SmbShare) {
+    ExpressiveSection(title = "Access Control", icon = Icons.Default.Security) {
+        ExpressiveInfoCard {
+            InfoRow("Read-Only", if (share.ro == true) "Yes" else "No")
+            ExpressiveDivider()
+            InfoRow("Guest Access", if (share.guestok == true) "Allowed" else "Not Allowed")
+            ExpressiveDivider()
+            InfoRow("Browsable", if (share.browsable) "Yes" else "No")
+            if (!share.vuid.isNullOrEmpty()) {
+                ExpressiveDivider()
+                InfoRow("VUID", share.vuid)
+            }
+            ExpressiveDivider()
+            InfoRow("Locked", if (share.locked) "Yes" else "No")
+        }
+    }
+}
+
+@Composable
+private fun SmbAdvancedSection(share: Shares.SmbShare) {
+    ExpressiveSection(title = "Advanced Settings", icon = Icons.Default.Settings) {
+        ExpressiveInfoCard {
+            InfoRow("ACL Support", if (share.acl == true) "Enabled" else "Disabled")
+            ExpressiveDivider()
+            InfoRow("Alternate Data Streams", if (share.streams == true) "Enabled" else "Disabled")
+            ExpressiveDivider()
+            InfoRow("Durable Handles", if (share.durablehandle == true) "Enabled" else "Disabled")
+            ExpressiveDivider()
+            InfoRow("Apple Name Mangling", if (share.aapl_name_mangling == true) "Enabled" else "Disabled")
+            ExpressiveDivider()
+            InfoRow("Access Based Enumeration", if (share.abe == true) "Enabled" else "Disabled")
+            ExpressiveDivider()
+            InfoRow("Shadow Copies", if (share.shadowcopy == true) "Enabled" else "Disabled")
+            ExpressiveDivider()
+            InfoRow("FSRVP", if (share.fsrvp == true) "Enabled" else "Disabled")
+            ExpressiveDivider()
+            InfoRow("Recycle Bin", if (share.recyclebin == true) "Enabled" else "Disabled")
+        }
+    }
+}
+
+@Composable
+private fun SmbNetworkSection(share: Shares.SmbShare) {
+    ExpressiveSection(title = "Network Access", icon = Icons.Default.NetworkCheck) {
+        ExpressiveInfoCard {
+            if (!share.hostsallow.isNullOrEmpty()) {
+                ShareListBlock(
+                    title = "Allowed Hosts",
+                    items = share.hostsallow,
+                    icon = Icons.Default.CheckCircle,
+                    tint = StatusTone.POSITIVE.color()
+                )
             }
             if (!share.hostsdeny.isNullOrEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Cancel, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Denied Hosts", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    share.hostsdeny.forEach { host ->
-                        Text("• $host", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp))
-                    }
+                if (!share.hostsallow.isNullOrEmpty()) ExpressiveDivider()
+                ShareListBlock(
+                    title = "Denied Hosts",
+                    items = share.hostsdeny,
+                    icon = Icons.Default.Cancel,
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmbTimeMachineSection(share: Shares.SmbShare) {
+    ExpressiveSection(title = "Time Machine", icon = Icons.Default.Backup) {
+        ExpressiveInfoCard {
+            InfoRow("Time Machine", "Enabled")
+            ExpressiveDivider()
+            InfoRow(
+                "Quota",
+                if (share.timemachine_quota != null && share.timemachine_quota > 0) {
+                    "${share.timemachine_quota} GB"
+                } else {
+                    "No limit"
                 }
-            }
+            )
         }
     }
 }
 
 @Composable
-private fun ShareTimeMachineCard(share: Shares.SmbShare) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.Backup, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Time Machine Enabled", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
-            }
-            if (share.timemachine_quota != null && share.timemachine_quota > 0) {
-                Text("Quota: ${share.timemachine_quota} GB", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                Text("No quota limit set", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShareAuditCard(share: Shares.SmbShare) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.CheckCircle, null, tint = StatusTone.POSITIVE.color(), modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Auditing Enabled", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+private fun SmbAuditSection(share: Shares.SmbShare) {
+    ExpressiveSection(title = "Audit Settings", icon = Icons.AutoMirrored.Filled.Assignment) {
+        ExpressiveInfoCard {
+            InfoRow("Auditing", "Enabled")
             if (share.audit.watch_list.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Watch List:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
-                    share.audit.watch_list.forEach { item ->
-                        Text("• $item", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp))
-                    }
-                }
+                ExpressiveDivider()
+                ShareListBlock(
+                    title = "Watch List",
+                    items = share.audit.watch_list,
+                    icon = Icons.Default.Visibility,
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
             if (share.audit.ignore_list.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Ignore List:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
-                    share.audit.ignore_list.forEach { item ->
-                        Text("• $item", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 12.dp))
-                    }
-                }
+                ExpressiveDivider()
+                ShareListBlock(
+                    title = "Ignore List",
+                    items = share.audit.ignore_list,
+                    icon = Icons.Default.VisibilityOff,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
 }
 
 @Composable
-private fun NfsNetworkAccessCard(share: Shares.NfsShare) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+private fun SmbAuxSection(share: Shares.SmbShare) {
+    ExpressiveSection(title = "Additional Configuration", icon = Icons.Default.Code) {
+        ExpressiveInfoCard {
+            Text(
+                text = share.auxsmbconf.orEmpty(),
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NfsBasicSection(share: Shares.NfsShare) {
+    ExpressiveSection(title = "Basic Information", icon = Icons.Default.Info) {
+        ExpressiveInfoCard {
+            InfoRow("Path", share.path)
+            ExpressiveDivider()
+            InfoRow("ID", share.id.toString())
+            if (share.comment.isNotEmpty()) {
+                ExpressiveDivider()
+                InfoRow("Description", share.comment)
+            }
+            ShareFeatureRow(features = nfsFeatures(share))
+        }
+    }
+}
+
+@Composable
+private fun NfsNetworkSection(share: Shares.NfsShare) {
+    ExpressiveSection(title = "Network Access", icon = Icons.Default.NetworkCheck) {
+        ExpressiveInfoCard {
             if (share.networks.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.NetworkCheck, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Allowed Networks", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    share.networks.forEach { network ->
-                        Text("• $network", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp))
-                    }
-                }
+                ShareListBlock(
+                    title = "Allowed Networks",
+                    items = share.networks,
+                    icon = Icons.Default.NetworkCheck,
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
             if (share.hosts.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Computer, null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Allowed Hosts", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    share.hosts.forEach { host ->
-                        Text("• $host", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 24.dp))
-                    }
-                }
+                if (share.networks.isNotEmpty()) ExpressiveDivider()
+                ShareListBlock(
+                    title = "Allowed Hosts",
+                    items = share.hosts,
+                    icon = Icons.Default.Computer,
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }
 }
 
 @Composable
-private fun NfsUserMappingCard(share: Shares.NfsShare) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (!share.maproot_user.isNullOrEmpty()) ShareInfoRow("Map Root User", share.maproot_user)
-            if (!share.maproot_group.isNullOrEmpty()) ShareInfoRow("Map Root Group", share.maproot_group)
-            if (!share.mapall_user.isNullOrEmpty()) ShareInfoRow("Map All User", share.mapall_user)
-            if (!share.mapall_group.isNullOrEmpty()) ShareInfoRow("Map All Group", share.mapall_group)
+private fun NfsUserMappingSection(share: Shares.NfsShare) {
+    ExpressiveSection(title = "User Mapping", icon = Icons.Default.Person) {
+        ExpressiveInfoCard {
+            val mappings = buildList {
+                if (!share.maproot_user.isNullOrEmpty()) add("Map Root User" to share.maproot_user)
+                if (!share.maproot_group.isNullOrEmpty()) add("Map Root Group" to share.maproot_group)
+                if (!share.mapall_user.isNullOrEmpty()) add("Map All User" to share.mapall_user)
+                if (!share.mapall_group.isNullOrEmpty()) add("Map All Group" to share.mapall_group)
+            }
+            mappings.forEachIndexed { index, (label, value) ->
+                if (index > 0) ExpressiveDivider()
+                InfoRow(label, value)
+            }
         }
     }
 }
 
 @Composable
-private fun NfsSecurityCard(share: Shares.NfsShare) {
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.Security, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                Text("Security Flavors", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface)
+private fun NfsSecuritySection(share: Shares.NfsShare) {
+    ExpressiveSection(title = "Security", icon = Icons.Default.Security) {
+        ExpressiveInfoCard {
+            share.security.forEachIndexed { index, flavor ->
+                if (index > 0) ExpressiveDivider()
+                ShareListItem(
+                    icon = Icons.Default.Security,
+                    text = flavor,
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
-            share.security.forEach { flavor ->
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Text(
-                        text = flavor,
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                    )
-                }
+        }
+    }
+}
+
+@Composable
+private fun NfsAliasesSection(share: Shares.NfsShare) {
+    ExpressiveSection(title = "Aliases", icon = Icons.AutoMirrored.Filled.Label) {
+        ExpressiveInfoCard {
+            share.aliases.forEachIndexed { index, alias ->
+                if (index > 0) ExpressiveDivider()
+                ShareListItem(
+                    icon = Icons.AutoMirrored.Filled.Label,
+                    text = alias,
+                    tint = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }

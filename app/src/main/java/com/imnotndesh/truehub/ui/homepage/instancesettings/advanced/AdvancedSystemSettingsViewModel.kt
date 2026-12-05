@@ -59,6 +59,8 @@ class AdvancedSystemSettingsViewModel @Inject constructor(
     fun refresh() = loadAll(forceRefresh = true)
 
     companion object {
+        private const val CACHE_KEY = "instance-settings/advanced"
+
         private var cachedGpuPciChoices: Map<String, String>? = null
         private var cachedSerialPortChoices: Map<String, String>? = null
         private var cachedSyslogCaChoices: Map<String, String>? = null
@@ -73,6 +75,18 @@ class AdvancedSystemSettingsViewModel @Inject constructor(
     }
 
     fun loadAll(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<AdvancedSystemSettingsUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isSaving = false,
+                    error = null,
+                    saveSuccess = false
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
@@ -122,6 +136,7 @@ class AdvancedSystemSettingsViewModel @Inject constructor(
                         sedPasswordIsSet = (sedPasswordIsSetResult as? ApiResult.Success)?.data ?: false
                     )
                 }
+                manager.contentCache.put(CACHE_KEY, _uiState.value)
             } catch (e: Exception) {
                 _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = e.message ?: "Unknown error") }
             }
@@ -140,6 +155,7 @@ class AdvancedSystemSettingsViewModel @Inject constructor(
                             saveSuccess = true
                         )
                     }
+                    manager.contentCache.put(CACHE_KEY, _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isSaving = false, error = result.message) }

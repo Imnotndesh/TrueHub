@@ -60,6 +60,13 @@ class ApiKeyViewModel @Inject constructor(
     private val manager: TrueNASApiManager
 ) : ViewModel() {
 
+    companion object {
+        private const val ALL_KEYS_CACHE_KEY = "instance-settings/api-keys"
+        private const val MY_KEYS_CACHE_KEY = "instance-settings/api-keys/mine"
+
+        private fun detailCacheKey(keyId: Int) = "instance-settings/api-key/$keyId"
+    }
+
     private val _listState = MutableStateFlow(ApiKeyListUiState())
     val listState: StateFlow<ApiKeyListUiState> = _listState.asStateFlow()
 
@@ -69,12 +76,25 @@ class ApiKeyViewModel @Inject constructor(
     private val _createState = MutableStateFlow(ApiKeyCreateUiState())
     val createState: StateFlow<ApiKeyCreateUiState> = _createState.asStateFlow()
 
-    fun loadKeys() {
+    fun loadKeys(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<ApiKeyListUiState>(ALL_KEYS_CACHE_KEY)?.let { cached ->
+                _listState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _listState.value = _listState.value.copy(isLoading = true, error = null)
             when (val r = manager.system.queryApiKeysWithResult()) {
-                is ApiResult.Success -> _listState.value = _listState.value.copy(
-                    isLoading = false, keys = r.data)
+                is ApiResult.Success -> {
+                    _listState.value = _listState.value.copy(
+                        isLoading = false, keys = r.data)
+                    manager.contentCache.put(ALL_KEYS_CACHE_KEY, _listState.value)
+                }
                 is ApiResult.Error -> _listState.value = _listState.value.copy(
                     isLoading = false, error = r.message)
                 is ApiResult.Loading -> {}
@@ -82,30 +102,33 @@ class ApiKeyViewModel @Inject constructor(
         }
     }
 
-    fun refreshKeys() {
-        viewModelScope.launch {
-            _listState.value = _listState.value.copy(isRefreshing = true, error = null)
-            when (val r = manager.system.queryApiKeysWithResult()) {
-                is ApiResult.Success -> _listState.value = _listState.value.copy(
-                    isRefreshing = false, keys = r.data)
-                is ApiResult.Error -> _listState.value = _listState.value.copy(
-                    isRefreshing = false, error = r.message)
-                is ApiResult.Loading -> {}
-            }
-        }
-    }
+    fun refreshKeys() = loadKeys(forceRefresh = true)
+
     fun toggleMyKeys() {
         val newVal = !_listState.value.showMyKeys
         _listState.value = _listState.value.copy(showMyKeys = newVal)
         if (newVal) loadMyKeys() else loadKeys()
     }
 
-    private fun loadMyKeys() {
+    private fun loadMyKeys(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<ApiKeyListUiState>(MY_KEYS_CACHE_KEY)?.let { cached ->
+                _listState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _listState.value = _listState.value.copy(isLoading = true, error = null)
             when (val r = manager.system.getMyApiKeysWithResult()) {
-                is ApiResult.Success -> _listState.value = _listState.value.copy(
-                    isLoading = false, keys = r.data)
+                is ApiResult.Success -> {
+                    _listState.value = _listState.value.copy(
+                        isLoading = false, keys = r.data)
+                    manager.contentCache.put(MY_KEYS_CACHE_KEY, _listState.value)
+                }
                 is ApiResult.Error -> _listState.value = _listState.value.copy(
                     isLoading = false, error = r.message)
                 is ApiResult.Loading -> {}
@@ -121,11 +144,27 @@ class ApiKeyViewModel @Inject constructor(
     fun setFilterLocal(v: Boolean?) { _listState.value = _listState.value.copy(filterLocal = v) }
     fun clearListError() { _listState.value = _listState.value.copy(error = null) }
 
-    fun loadDetail(keyId: Int) {
+    fun loadDetail(keyId: Int, forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<ApiKeyDetailUiState>(detailCacheKey(keyId))?.let { cached ->
+                _detailState.value = cached.copy(
+                    isLoading = false,
+                    isDeleting = false,
+                    isResetting = false,
+                    resetResult = null,
+                    deleteResult = null,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _detailState.value = ApiKeyDetailUiState(isLoading = true)
             when (val r = manager.system.getApiKeyInstanceWithResult(keyId)) {
-                is ApiResult.Success -> _detailState.value = ApiKeyDetailUiState(key = r.data)
+                is ApiResult.Success -> {
+                    _detailState.value = ApiKeyDetailUiState(key = r.data)
+                    manager.contentCache.put(detailCacheKey(keyId), _detailState.value)
+                }
                 is ApiResult.Error -> _detailState.value = ApiKeyDetailUiState(error = r.message)
                 is ApiResult.Loading -> {}
             }
@@ -136,8 +175,13 @@ class ApiKeyViewModel @Inject constructor(
         viewModelScope.launch {
             _detailState.value = _detailState.value.copy(isDeleting = true, error = null)
             when (val r = manager.system.deleteApiKeyWithResult(keyId)) {
-                is ApiResult.Success -> _detailState.value = _detailState.value.copy(
-                    isDeleting = false, deleteResult = true)
+                is ApiResult.Success -> {
+                    _detailState.value = _detailState.value.copy(
+                        isDeleting = false, deleteResult = true)
+                    manager.contentCache.invalidate(detailCacheKey(keyId))
+                    manager.contentCache.invalidate(ALL_KEYS_CACHE_KEY)
+                    manager.contentCache.invalidate(MY_KEYS_CACHE_KEY)
+                }
                 is ApiResult.Error -> _detailState.value = _detailState.value.copy(
                     isDeleting = false, error = r.message)
                 is ApiResult.Loading -> {}
@@ -150,8 +194,13 @@ class ApiKeyViewModel @Inject constructor(
             _detailState.value = _detailState.value.copy(isResetting = true, error = null)
             val update = System.ApiKeyUpdate(reset = true)
             when (val r = manager.system.updateApiKeyWithResult(keyId, update)) {
-                is ApiResult.Success -> _detailState.value = _detailState.value.copy(
-                    isResetting = false, resetResult = r.data)
+                is ApiResult.Success -> {
+                    _detailState.value = _detailState.value.copy(
+                        isResetting = false, resetResult = r.data)
+                    manager.contentCache.invalidate(detailCacheKey(keyId))
+                    manager.contentCache.invalidate(ALL_KEYS_CACHE_KEY)
+                    manager.contentCache.invalidate(MY_KEYS_CACHE_KEY)
+                }
                 is ApiResult.Error -> _detailState.value = _detailState.value.copy(
                     isResetting = false, error = r.message)
                 is ApiResult.Loading -> {}
@@ -163,8 +212,12 @@ class ApiKeyViewModel @Inject constructor(
         viewModelScope.launch {
             _createState.value = _createState.value.copy(isCreating = true, error = null)
             when (val r = manager.system.createApiKeyWithResult(create)) {
-                is ApiResult.Success -> _createState.value = _createState.value.copy(
-                    isCreating = false, createResult = r.data)
+                is ApiResult.Success -> {
+                    _createState.value = _createState.value.copy(
+                        isCreating = false, createResult = r.data)
+                    manager.contentCache.invalidate(ALL_KEYS_CACHE_KEY)
+                    manager.contentCache.invalidate(MY_KEYS_CACHE_KEY)
+                }
                 is ApiResult.Error -> _createState.value = _createState.value.copy(
                     isCreating = false, error = r.message)
                 is ApiResult.Loading -> {}

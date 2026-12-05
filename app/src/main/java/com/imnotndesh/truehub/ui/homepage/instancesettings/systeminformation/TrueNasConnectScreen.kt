@@ -3,20 +3,19 @@ package com.imnotndesh.truehub.ui.homepage.instancesettings.systeminformation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -44,6 +43,11 @@ import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveDivider
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
+import com.imnotndesh.truehub.ui.components.expressive.InfoRow
 
 @Composable
 fun TrueNasConnectScreen(
@@ -54,11 +58,14 @@ fun TrueNasConnectScreen(
     val uiState by vm.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var enabled by remember { mutableStateOf(false) }
+    var enabledBaseline by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) { vm.refresh() }
+    LaunchedEffect(Unit) { vm.load() }
 
     LaunchedEffect(uiState.config?.enabled) {
-        enabled = uiState.config?.enabled ?: false
+        val current = uiState.config?.enabled ?: false
+        enabled = current
+        enabledBaseline = current
     }
 
     LaunchedEffect(uiState.actionMessage) {
@@ -67,6 +74,8 @@ fun TrueNasConnectScreen(
             vm.clearActionMessage()
         }
     }
+
+    val hasChanges = enabled != enabledBaseline
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -81,19 +90,32 @@ fun TrueNasConnectScreen(
             onRefresh = { vm.refresh() },
             refreshing = uiState.isRefreshing,
             modifier = Modifier.fillMaxSize(),
+            bottomBar = {
+                if (uiState.config != null) {
+                    FormActionToolbar(
+                        onCancel = onNavigateBack,
+                        onUndo = { enabled = enabledBaseline },
+                        onSave = {
+                            vm.updateConfig(System.TNConnectUpdateArgs(enabled = enabled))
+                        },
+                        undoEnabled = hasChanges,
+                        saveEnabled = hasChanges,
+                        isSaving = uiState.isActing,
+                        cancelDescription = "Discard changes",
+                        saveDescription = "Save connection changes"
+                    )
+                }
+            },
             content = {
                 if (uiState.isLoading && uiState.config == null) {
                     Column(Modifier.fillMaxWidth().height(320.dp)) {
                         LoadingScreen("Loading TrueNAS Connect...")
                     }
                 } else {
-                    val onToggleEnabled: (Boolean) -> Unit = {
-                        vm.updateConfig(System.TNConnectUpdateArgs(enabled = it))
-                    }
                     TrueNasConnectContent(
                         uiState = uiState,
                         enabled = enabled,
-                        onToggleEnabled = onToggleEnabled,
+                        onToggleEnabled = { enabled = it },
                         onGenerateClaimToken = { vm.generateClaimToken() },
                         onLoadRegistrationUri = { vm.loadRegistrationUri() }
                     )
@@ -101,16 +123,6 @@ fun TrueNasConnectScreen(
             }
         )
     }
-}
-
-@Composable
-private fun SectionLabel(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
-    )
 }
 
 @Composable
@@ -124,125 +136,112 @@ private fun TrueNasConnectContent(
     val config = uiState.config
     if (config != null) {
         CascadeItem(index = 0) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = enabled,
-                    role = Role.Switch,
-                    onValueChange = onToggleEnabled
-                )
-                .padding(vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    if (config.enabled) "Enabled" else "Disabled",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Text(
-                    config.status,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+            ExpressiveSection(title = "Status", icon = Icons.Default.Link) {
+                ExpressiveInfoCard {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .toggleable(
+                                value = enabled,
+                                role = Role.Switch,
+                                onValueChange = onToggleEnabled
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                if (config.enabled) "Enabled" else "Disabled",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                config.status,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Switch(checked = enabled, onCheckedChange = null)
+                    }
+                }
             }
-            Switch(checked = enabled, onCheckedChange = null)
-        }
         }
 
         CascadeItem(index = 1) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        SectionLabel("Connection")
-        InfoRow("Status", config.status)
-        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-        InfoRow("Account Base URL", config.accountServiceBaseUrl!!)
-        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-        InfoRow("TNC Base URL", config.tncBaseUrl!!)
-        HorizontalDivider(Modifier.padding(vertical = 12.dp))
-        InfoRow("Heartbeat URL", config.heartbeatUrl!!)
-        }
+            ExpressiveSection(title = "Connection", icon = Icons.Default.Link) {
+                ExpressiveInfoCard {
+                    InfoRow("Status", config.status)
+                    ExpressiveDivider()
+                    InfoRow("Account Base URL", config.accountServiceBaseUrl!!)
+                    ExpressiveDivider()
+                    InfoRow("TNC Base URL", config.tncBaseUrl!!)
+                    ExpressiveDivider()
+                    InfoRow("Heartbeat URL", config.heartbeatUrl!!)
+                }
+            }
         }
 
         if (config.interfaces.isNotEmpty()) {
             CascadeItem(index = 2) {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionLabel("Interfaces")
-            InfoRow("Use All Interfaces", if (config.useAllInterfaces!!) "Yes" else "No")
-            HorizontalDivider(Modifier.padding(vertical = 12.dp))
-            InfoRow("Interfaces", config.interfaces.joinToString(", "))
-            if (config.interfacesIps.isNotEmpty()) {
-                HorizontalDivider(Modifier.padding(vertical = 12.dp))
-                InfoRow("Interface IPs", config.interfacesIps.joinToString(", "))
-            }
-            }
+                ExpressiveSection(title = "Interfaces", icon = Icons.Default.Dns) {
+                    ExpressiveInfoCard {
+                        InfoRow("Use All Interfaces", if (config.useAllInterfaces!!) "Yes" else "No")
+                        ExpressiveDivider()
+                        InfoRow("Interfaces", config.interfaces.joinToString(", "))
+                        if (config.interfacesIps.isNotEmpty()) {
+                            ExpressiveDivider()
+                            InfoRow("Interface IPs", config.interfacesIps.joinToString(", "))
+                        }
+                    }
+                }
             }
         }
-    }
 
-    CascadeItem(index = 3) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-    SectionLabel("Registration")
-    Text(
-        "Generate a claim token, then fetch the registration URI to claim this system.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant
-    )
-    Spacer(Modifier.height(12.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Button(
-            onClick = onGenerateClaimToken,
-            enabled = !uiState.isActing,
-            modifier = Modifier.weight(1f).height(52.dp),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Icon(Icons.Default.Key, null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Generate Claim", fontWeight = FontWeight.SemiBold)
+        CascadeItem(index = 3) {
+            ExpressiveSection(title = "Registration", icon = Icons.Default.Key) {
+                ExpressiveInfoCard {
+                    Text(
+                        "Generate a claim token, then fetch the registration URI to claim this system.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Button(
+                            onClick = onGenerateClaimToken,
+                            enabled = !uiState.isActing,
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(Icons.Default.Key, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Generate Claim", fontWeight = FontWeight.SemiBold)
+                        }
+                        OutlinedButton(
+                            onClick = onLoadRegistrationUri,
+                            enabled = !uiState.isActing,
+                            modifier = Modifier.weight(1f).height(52.dp),
+                            shape = RoundedCornerShape(16.dp)
+                        ) {
+                            Icon(Icons.Default.Link, null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Registration", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                    uiState.claimToken?.let {
+                        Spacer(Modifier.height(16.dp))
+                        InfoRow("Claim Token", it)
+                    }
+                    uiState.registrationUri?.let {
+                        Spacer(Modifier.height(8.dp))
+                        InfoRow("Registration URI", it)
+                    }
+                }
+            }
         }
-        OutlinedButton(
-            onClick = onLoadRegistrationUri,
-            enabled = !uiState.isActing,
-            modifier = Modifier.weight(1f).height(52.dp),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Icon(Icons.Default.Link, null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Registration", fontWeight = FontWeight.SemiBold)
-        }
-    }
-    uiState.claimToken?.let {
-        Spacer(Modifier.height(16.dp))
-        InfoRow("Claim Token", it)
-    }
-    uiState.registrationUri?.let {
-        Spacer(Modifier.height(8.dp))
-        InfoRow("Registration URI", it)
-    }
-    }
-    }
-}
-
-@Composable
-private fun InfoRow(label: String, value: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.Top
-    ) {
-        Text(
-            label,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(0.4f)
-        )
-        Text(
-            value,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.weight(0.6f)
-        )
     }
 }

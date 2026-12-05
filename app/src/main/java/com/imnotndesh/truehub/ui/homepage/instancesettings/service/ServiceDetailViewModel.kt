@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+private const val CACHE_KEY_PREFIX = "instance-settings/service-detail/"
+
 data class ServiceDetailUiState(
     val service: System.ServiceQueryResponse,
     val isLoading: Boolean = false,
@@ -36,12 +38,30 @@ class ServiceDetailViewModel @AssistedInject constructor(
         refreshInstance()
     }
 
-    private fun refreshInstance() {
+    private fun cacheKey() = "$CACHE_KEY_PREFIX${_uiState.value.service.id}"
+
+    fun refresh() = refreshInstance(forceRefresh = true)
+
+    private fun refreshInstance(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<ServiceDetailUiState>(cacheKey())?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isControlling = false,
+                    isSavingStartOnBoot = false,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true) }
             when (val result = manager.system.getInstanceServiceInstance(_uiState.value.service.id)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(service = result.data, isLoading = false) }
+                    if (_uiState.value.error == null) {
+                        manager.contentCache.put(cacheKey(), _uiState.value)
+                    }
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isLoading = false, error = result.message) }
@@ -70,6 +90,9 @@ class ServiceDetailViewModel @AssistedInject constructor(
             when (val instanceResult = manager.system.getInstanceServiceInstance(service.id)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(service = instanceResult.data, isControlling = false) }
+                    if (_uiState.value.error == null) {
+                        manager.contentCache.put(cacheKey(), _uiState.value)
+                    }
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isControlling = false, error = instanceResult.message) }
@@ -96,6 +119,9 @@ class ServiceDetailViewModel @AssistedInject constructor(
                             service = it.service.copy(enable = enabled),
                             isSavingStartOnBoot = false
                         )
+                    }
+                    if (_uiState.value.error == null) {
+                        manager.contentCache.put(cacheKey(), _uiState.value)
                     }
                 }
                 is ApiResult.Error -> {

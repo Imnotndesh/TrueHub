@@ -1,9 +1,7 @@
 package com.imnotndesh.truehub.ui.homepage.instancesettings.general
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,19 +9,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Cancel
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.SettingsEthernet
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -58,6 +54,24 @@ import com.imnotndesh.truehub.data.models.System
 import com.imnotndesh.truehub.ui.components.CascadeItem
 import com.imnotndesh.truehub.ui.components.CollapsingScreen
 import com.imnotndesh.truehub.ui.components.LoadingScreen
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveInfoCard
+import com.imnotndesh.truehub.ui.components.expressive.ExpressiveSection
+import com.imnotndesh.truehub.ui.components.expressive.FormActionToolbar
+
+private data class GeneralFormValues(
+    val uiPort: String,
+    val uiHttpsPort: String,
+    val uiHttpsRedirect: Boolean,
+    val uiConsoleMsg: Boolean,
+    val uiXFrameOptions: String,
+    val timezone: String,
+    val kbdMap: String,
+    val uiAddress: String,
+    val uiV6Address: String,
+    val uiAllowlist: String,
+    val httpsProtocols: String,
+    val dsAuth: Boolean
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,6 +125,62 @@ fun GeneralSystemSettingsEditScreen(
     }
     var dsAuth by remember(config) { mutableStateOf(config?.dsAuth ?: false) }
 
+    var baseline by remember(config) {
+        mutableStateOf(
+            config?.let {
+                GeneralFormValues(
+                    uiPort = uiPort,
+                    uiHttpsPort = uiHttpsPort,
+                    uiHttpsRedirect = uiHttpsRedirect,
+                    uiConsoleMsg = uiConsoleMsg,
+                    uiXFrameOptions = uiXFrameOptions,
+                    timezone = selectedTimezone,
+                    kbdMap = selectedKbdMap,
+                    uiAddress = uiAddressText,
+                    uiV6Address = uiV6AddressText,
+                    uiAllowlist = uiAllowlistText,
+                    httpsProtocols = selectedHttpsProtocols,
+                    dsAuth = dsAuth
+                )
+            }
+        )
+    }
+
+    val current = GeneralFormValues(
+        uiPort = uiPort,
+        uiHttpsPort = uiHttpsPort,
+        uiHttpsRedirect = uiHttpsRedirect,
+        uiConsoleMsg = uiConsoleMsg,
+        uiXFrameOptions = uiXFrameOptions,
+        timezone = selectedTimezone,
+        kbdMap = selectedKbdMap,
+        uiAddress = uiAddressText,
+        uiV6Address = uiV6AddressText,
+        uiAllowlist = uiAllowlistText,
+        httpsProtocols = selectedHttpsProtocols,
+        dsAuth = dsAuth
+    )
+    val baselineValues = baseline
+    val hasChanges = baselineValues != null && current != baselineValues
+
+    val onSave: () -> Unit = {
+        val settings = buildSettings(
+            uiPort = uiPort,
+            uiHttpsPort = uiHttpsPort,
+            uiHttpsRedirect = uiHttpsRedirect,
+            uiConsoleMsg = uiConsoleMsg,
+            uiXFrameOptions = uiXFrameOptions,
+            uiAddress = uiAddressText,
+            uiV6Address = uiV6AddressText,
+            uiAllowlist = uiAllowlistText,
+            timezone = selectedTimezone,
+            kbdMap = selectedKbdMap,
+            httpsProtocols = selectedHttpsProtocols,
+            dsAuth = dsAuth
+        )
+        vm.updateSettings(settings)
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         modifier = Modifier.fillMaxSize(),
@@ -123,55 +193,30 @@ fun GeneralSystemSettingsEditScreen(
             modifier = Modifier.fillMaxSize(),
             bottomBar = if (config != null) {
                 {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        OutlinedButton(
-                            onClick = onNavigateBack,
-                            modifier = Modifier.weight(1f).height(56.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            enabled = !uiState.isSaving
-                        ) {
-                            Icon(Icons.Default.Cancel, contentDescription = null, modifier = Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Discard", fontWeight = FontWeight.SemiBold)
-                        }
-                        Button(
-                            onClick = {
-                                val settings = buildSettings(
-                                    uiPort = uiPort,
-                                    uiHttpsPort = uiHttpsPort,
-                                    uiHttpsRedirect = uiHttpsRedirect,
-                                    uiConsoleMsg = uiConsoleMsg,
-                                    uiXFrameOptions = uiXFrameOptions,
-                                    uiAddress = uiAddressText,
-                                    uiV6Address = uiV6AddressText,
-                                    uiAllowlist = uiAllowlistText,
-                                    timezone = selectedTimezone,
-                                    kbdMap = selectedKbdMap,
-                                    httpsProtocols = selectedHttpsProtocols,
-                                    dsAuth = dsAuth
-                                )
-                                vm.updateSettings(settings)
-                            },
-                            modifier = Modifier.weight(1f).height(56.dp),
-                            shape = RoundedCornerShape(20.dp),
-                            enabled = !uiState.isSaving
-                        ) {
-                            if (uiState.isSaving) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    modifier = Modifier.size(20.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            } else {
-                                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text("Save Changes")
+                    FormActionToolbar(
+                        onCancel = onNavigateBack,
+                        onUndo = {
+                            baselineValues?.let { values ->
+                                uiPort = values.uiPort
+                                uiHttpsPort = values.uiHttpsPort
+                                uiHttpsRedirect = values.uiHttpsRedirect
+                                uiConsoleMsg = values.uiConsoleMsg
+                                uiXFrameOptions = values.uiXFrameOptions
+                                selectedTimezone = values.timezone
+                                selectedKbdMap = values.kbdMap
+                                uiAddressText = values.uiAddress
+                                uiV6AddressText = values.uiV6Address
+                                uiAllowlistText = values.uiAllowlist
+                                selectedHttpsProtocols = values.httpsProtocols
+                                dsAuth = values.dsAuth
                             }
-                        }
-                    }
+                        },
+                        onSave = onSave,
+                        undoEnabled = hasChanges,
+                        saveEnabled = config != null,
+                        isSaving = uiState.isSaving,
+                        saveSuccess = uiState.saveSuccess
+                    )
                 }
             } else {
                 null
@@ -186,133 +231,143 @@ fun GeneralSystemSettingsEditScreen(
                     config != null -> {
                         if (uiState.checkinWaiting != null) {
                             CascadeItem(index = 0) {
-                            ExpressiveSection(title = "Rollback Pending", icon = Icons.Default.Info) {
-                                RollbackInfoBanner(seconds = uiState.checkinWaiting!!, onCheckIn = { vm.doCheckin() })
-                            }
+                                ExpressiveSection(title = "Rollback Pending", icon = Icons.Default.Timer) {
+                                    ExpressiveInfoCard {
+                                        RollbackInfoBanner(seconds = uiState.checkinWaiting!!, onCheckIn = { vm.doCheckin() })
+                                    }
+                                }
                             }
                         }
 
                         CascadeItem(index = 1) {
-                        ExpressiveSection(title = "Web Interface", icon = Icons.Default.Visibility) {
-                            OutlinedTextField(
-                                value = uiPort,
-                                onValueChange = { uiPort = it },
-                                label = { Text("HTTP Port") },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            OutlinedTextField(
-                                value = uiHttpsPort,
-                                onValueChange = { uiHttpsPort = it },
-                                label = { Text("HTTPS Port") },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            ToggleRow(
-                                label = "HTTPS Redirect",
-                                description = "Redirect HTTP traffic to HTTPS",
-                                checked = uiHttpsRedirect,
-                                onCheckedChange = { uiHttpsRedirect = it }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            OutlinedTextField(
-                                value = selectedHttpsProtocols,
-                                onValueChange = { selectedHttpsProtocols = it },
-                                label = { Text("HTTPS Protocols") },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                supportingText = { Text("e.g. TLSv1.2, TLSv1.3") }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            ToggleRow(
-                                label = "Console Messages",
-                                description = "Show console messages on the UI",
-                                checked = uiConsoleMsg,
-                                onCheckedChange = { uiConsoleMsg = it }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            OutlinedTextField(
-                                value = uiXFrameOptions,
-                                onValueChange = { uiXFrameOptions = it },
-                                label = { Text("X-Frame-Options") },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                supportingText = { Text("SAMEORIGIN, DENY, or ALLOWALL") }
-                            )
-                        }
+                            ExpressiveSection(title = "Web Interface", icon = Icons.Default.Visibility) {
+                                ExpressiveInfoCard {
+                                    OutlinedTextField(
+                                        value = uiPort,
+                                        onValueChange = { uiPort = it },
+                                        label = { Text("HTTP Port") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    OutlinedTextField(
+                                        value = uiHttpsPort,
+                                        onValueChange = { uiHttpsPort = it },
+                                        label = { Text("HTTPS Port") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    ToggleRow(
+                                        label = "HTTPS Redirect",
+                                        description = "Redirect HTTP traffic to HTTPS",
+                                        checked = uiHttpsRedirect,
+                                        onCheckedChange = { uiHttpsRedirect = it }
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    OutlinedTextField(
+                                        value = selectedHttpsProtocols,
+                                        onValueChange = { selectedHttpsProtocols = it },
+                                        label = { Text("HTTPS Protocols") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        supportingText = { Text("e.g. TLSv1.2, TLSv1.3") }
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    ToggleRow(
+                                        label = "Console Messages",
+                                        description = "Show console messages on the UI",
+                                        checked = uiConsoleMsg,
+                                        onCheckedChange = { uiConsoleMsg = it }
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    OutlinedTextField(
+                                        value = uiXFrameOptions,
+                                        onValueChange = { uiXFrameOptions = it },
+                                        label = { Text("X-Frame-Options") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        supportingText = { Text("SAMEORIGIN, DENY, or ALLOWALL") }
+                                    )
+                                }
+                            }
                         }
 
                         CascadeItem(index = 2) {
-                        ExpressiveSection(title = "Network Addresses", icon = Icons.Default.SettingsEthernet) {
-                            OutlinedTextField(
-                                value = uiAddressText,
-                                onValueChange = { uiAddressText = it },
-                                label = { Text("IPv4 Addresses") },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                supportingText = { Text("Comma separated. Leave empty for all (0.0.0.0)") }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            OutlinedTextField(
-                                value = uiV6AddressText,
-                                onValueChange = { uiV6AddressText = it },
-                                label = { Text("IPv6 Addresses") },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                supportingText = { Text("Comma separated. Leave empty for all (::)") }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            OutlinedTextField(
-                                value = uiAllowlistText,
-                                onValueChange = { uiAllowlistText = it },
-                                label = { Text("Allow List") },
-                                modifier = Modifier.fillMaxWidth(),
-                                singleLine = true,
-                                shape = RoundedCornerShape(12.dp),
-                                supportingText = { Text("IPs allowed to access the web interface") }
-                            )
-                        }
+                            ExpressiveSection(title = "Network Addresses", icon = Icons.Default.SettingsEthernet) {
+                                ExpressiveInfoCard {
+                                    OutlinedTextField(
+                                        value = uiAddressText,
+                                        onValueChange = { uiAddressText = it },
+                                        label = { Text("IPv4 Addresses") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        supportingText = { Text("Comma separated. Leave empty for all (0.0.0.0)") }
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    OutlinedTextField(
+                                        value = uiV6AddressText,
+                                        onValueChange = { uiV6AddressText = it },
+                                        label = { Text("IPv6 Addresses") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        supportingText = { Text("Comma separated. Leave empty for all (::)") }
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    OutlinedTextField(
+                                        value = uiAllowlistText,
+                                        onValueChange = { uiAllowlistText = it },
+                                        label = { Text("Allow List") },
+                                        modifier = Modifier.fillMaxWidth(),
+                                        singleLine = true,
+                                        shape = RoundedCornerShape(12.dp),
+                                        supportingText = { Text("IPs allowed to access the web interface") }
+                                    )
+                                }
+                            }
                         }
 
                         CascadeItem(index = 3) {
-                        ExpressiveSection(title = "Localization", icon = Icons.Default.Language) {
-                            SearchableDropdown(
-                                label = "Timezone",
-                                selectedKey = selectedTimezone,
-                                choices = uiState.timezoneChoices,
-                                isLoading = uiState.timezoneChoices.isEmpty() && uiState.isLoading,
-                                onSelected = { selectedTimezone = it }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            SearchableDropdown(
-                                label = "Keyboard Map",
-                                selectedKey = selectedKbdMap,
-                                choices = uiState.kbdmapChoices,
-                                isLoading = uiState.kbdmapChoices.isEmpty() && uiState.isLoading,
-                                onSelected = { selectedKbdMap = it }
-                            )
-                        }
+                            ExpressiveSection(title = "Localization", icon = Icons.Default.Language) {
+                                ExpressiveInfoCard {
+                                    SearchableDropdown(
+                                        label = "Timezone",
+                                        selectedKey = selectedTimezone,
+                                        choices = uiState.timezoneChoices,
+                                        isLoading = uiState.timezoneChoices.isEmpty() && uiState.isLoading,
+                                        onSelected = { selectedTimezone = it }
+                                    )
+                                    Spacer(Modifier.height(12.dp))
+                                    SearchableDropdown(
+                                        label = "Keyboard Map",
+                                        selectedKey = selectedKbdMap,
+                                        choices = uiState.kbdmapChoices,
+                                        isLoading = uiState.kbdmapChoices.isEmpty() && uiState.isLoading,
+                                        onSelected = { selectedKbdMap = it }
+                                    )
+                                }
+                            }
                         }
 
                         CascadeItem(index = 4) {
-                        ExpressiveSection(title = "Other", icon = Icons.Default.Security) {
-                            ToggleRow(
-                                label = "DS Auth",
-                                description = "Directory services authentication",
-                                checked = dsAuth,
-                                onCheckedChange = { dsAuth = it }
-                            )
-                        }
+                            ExpressiveSection(title = "Other", icon = Icons.Default.Security) {
+                                ExpressiveInfoCard {
+                                    ToggleRow(
+                                        label = "DS Auth",
+                                        description = "Directory services authentication",
+                                        checked = dsAuth,
+                                        onCheckedChange = { dsAuth = it }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -324,7 +379,7 @@ fun GeneralSystemSettingsEditScreen(
 @Composable
 private fun RollbackInfoBanner(seconds: Int, onCheckIn: () -> Unit) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -339,10 +394,10 @@ private fun RollbackInfoBanner(seconds: Int, onCheckIn: () -> Unit) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Spacer(Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         OutlinedButton(onClick = onCheckIn, shape = RoundedCornerShape(12.dp)) {
             Icon(Icons.Default.CheckCircle, null, Modifier.size(16.dp))
-            Spacer(Modifier.width(4.dp))
+            Spacer(modifier = Modifier.width(4.dp))
             Text("Check in", style = MaterialTheme.typography.labelSmall)
         }
     }

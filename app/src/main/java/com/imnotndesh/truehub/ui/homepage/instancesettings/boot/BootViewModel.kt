@@ -36,6 +36,18 @@ class BootViewModel @Inject constructor(
     init { loadAll() }
 
     fun loadAll(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<BootUiState>(CACHE_KEY)?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isRefreshing = false,
+                    isActing = false,
+                    error = null,
+                    actionMessage = null
+                )
+                return
+            }
+        }
         viewModelScope.launch(Dispatchers.IO) {
             _uiState.update {
                 if (forceRefresh) it.copy(isRefreshing = true, error = null)
@@ -65,6 +77,9 @@ class BootViewModel @Inject constructor(
                     environments = cachedEnvironments ?: emptyList()
                 )
             }
+            if (loadError == null) {
+                manager.contentCache.put(CACHE_KEY, _uiState.value)
+            }
         }
     }
 
@@ -76,6 +91,7 @@ class BootViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(isActing = false, actionMessage = "Scrub started on boot pool")
                     }
+                    manager.contentCache.invalidate(CACHE_KEY)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isActing = false, error = result.message) }
@@ -96,6 +112,7 @@ class BootViewModel @Inject constructor(
                             actionMessage = "Scrub interval set to ${result.data} days"
                         )
                     }
+                    manager.contentCache.invalidate(CACHE_KEY)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isActing = false, error = result.message) }
@@ -169,6 +186,8 @@ class BootViewModel @Inject constructor(
     }
 
     companion object {
+        private const val CACHE_KEY = "instance-settings/boot"
+
         private var cachedBootState: System.BootGetState? = null
         private var cachedDisks: List<String>? = null
         private var cachedEnvironments: List<System.BootEnvironmentQueryResultItem>? = null

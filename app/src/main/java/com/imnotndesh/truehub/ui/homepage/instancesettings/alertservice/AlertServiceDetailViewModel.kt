@@ -34,6 +34,10 @@ class AlertServiceDetailViewModel @Inject constructor(
 
     private val serviceId: Int = savedStateHandle.get<Int>("serviceId") ?: 0
 
+    companion object {
+        private fun cacheKey(serviceId: Int) = "instance-settings/alert-service/$serviceId"
+    }
+
     private val _uiState = MutableStateFlow(AlertServiceDetailUiState())
     val uiState: StateFlow<AlertServiceDetailUiState> = _uiState.asStateFlow()
 
@@ -41,7 +45,22 @@ class AlertServiceDetailViewModel @Inject constructor(
         loadService()
     }
 
-    fun loadService() {
+    fun loadService(forceRefresh: Boolean = false) {
+        if (!forceRefresh) {
+            manager.contentCache.get<AlertServiceDetailUiState>(cacheKey(serviceId))?.let { cached ->
+                _uiState.value = cached.copy(
+                    isLoading = false,
+                    isDeleting = false,
+                    isTesting = false,
+                    isUpdating = false,
+                    deleteResult = null,
+                    testResult = null,
+                    updateResult = null,
+                    error = null
+                )
+                return
+            }
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, error = null) }
             when (val result = manager.alertsService.getAlertServiceWithResult(serviceId)) {
@@ -49,6 +68,7 @@ class AlertServiceDetailViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(service = result.data, isLoading = false)
                     }
+                    manager.contentCache.put(cacheKey(serviceId), _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isLoading = false, error = result.message) }
@@ -66,6 +86,7 @@ class AlertServiceDetailViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(service = result.data, isUpdating = false, updateResult = true)
                     }
+                    manager.contentCache.put(cacheKey(serviceId), _uiState.value)
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isUpdating = false, updateResult = false, error = result.message) }
@@ -81,6 +102,7 @@ class AlertServiceDetailViewModel @Inject constructor(
             when (val result = manager.alertsService.deleteAlertServiceWithResult(serviceId)) {
                 is ApiResult.Success -> {
                     _uiState.update { it.copy(isDeleting = false, deleteResult = result.data) }
+                    manager.contentCache.invalidate(cacheKey(serviceId))
                 }
                 is ApiResult.Error -> {
                     _uiState.update { it.copy(isDeleting = false, deleteResult = false, error = result.message) }

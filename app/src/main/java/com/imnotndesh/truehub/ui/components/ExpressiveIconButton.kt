@@ -44,7 +44,7 @@ fun ExpressiveIconButton(
         colors = IconButtonDefaults.iconButtonColors(
             containerColor = containerColor,
             contentColor = tint,
-            disabledContainerColor = containerColor.copy(alpha = 0.5f),
+            disabledContainerColor = containerColor.copy(alpha = containerColor.alpha * 0.5f),
             disabledContentColor = tint.copy(alpha = 0.3f)
         ),
         modifier = modifier
